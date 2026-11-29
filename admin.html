@@ -3331,6 +3331,7 @@ function renderSheet(animate) {
         ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
         ${email ? `<div class="mgroup">${mrow('sign-out', '', '🚪', 'Log out', null, 'danger')}</div>` : ''}
         <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+        <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
         ${close()}`;
     } else if (page === 'account') {
       if (email) {
@@ -3372,7 +3373,7 @@ function renderSheet(animate) {
         <div class="formbtns"><button class="btn" data-act="set-page" data-id="account">‹ Account</button><button class="btn primary" data-act="pass-save">Save</button></div>`;
     } else if (page === 'acc-delete') {
       inner = `${title('Delete my account')}
-        <div class="banner warn"><span class="b-icon">⚠️</span><div class="sub" style="color:var(--ink)">This removes your profile, books and thoughts, and takes you out of every club. Clubs you own pass to another member. You won't be able to sign in with <b>${esc(email)}</b> again.</div></div>
+        <div class="banner warn"><span class="b-icon">⚠️</span><div class="sub" style="color:var(--ink)">This removes your profile, books and thoughts, and takes you out of every club. Clubs you own pass to another member. You won't be able to sign in with <b>${esc(email)}</b> again. Everything is permanently erased within 30 days. <a href="delete-account.html" target="_blank" rel="noopener">What gets deleted</a></div></div>
         <label class="hb-label" for="dl-pw">Type your password to confirm</label><input class="hb-input" id="dl-pw" type="password" autocomplete="current-password">
         <button class="btn danger block" style="margin-top:1rem" data-act="delete-me">Delete my account</button>
         <div class="formbtns"><button class="btn" data-act="set-page" data-id="account">‹ Account</button><button class="btn primary" data-act="close">Done</button></div>`;
@@ -3490,6 +3491,7 @@ function renderSheet(animate) {
       ${PILLARS}
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+      <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
       <button class="btn accent block" style="margin-top:1rem" data-act="about-invite">💌 Invite a friend</button>
       <div class="formbtns"><button class="btn" data-act="settings">‹ Settings</button><button class="btn primary" data-act="close">Done</button></div>`;
   }
