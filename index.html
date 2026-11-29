@@ -493,6 +493,7 @@ div.cr-card { cursor: default; }
 .cr-head b { font-size: .92rem; }
 .cr-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .15rem; line-height: 1.45; }
 .cr-spoiler { all: unset; cursor: pointer; display: block; margin-top: .3rem; padding: .55rem .75rem; border-radius: var(--radius-md); background: var(--soft); color: var(--muted); font-size: .88rem; border: 1px dashed var(--line); }
+.post-spoiler { margin: .5rem 0 .2rem; width: 100%; box-sizing: border-box; }
 .cr-spoiler:focus-visible, .cr-like:focus-visible, .cr-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cr-acts { display: flex; gap: .4rem; align-items: center; margin-top: .35rem; }
 .cr-like, .cr-more { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .25rem; min-height: 2rem; padding: 0 .6rem; border-radius: var(--radius-pill); border: 1px solid var(--line); font-size: .82rem; color: var(--ink); box-sizing: border-box; }
@@ -729,6 +730,7 @@ async function toggleLike(id) {
   const flip = () => { db.likes = on ? (db.likes || []).filter(l => !(l.p === id && l.u === ME)) : [...(db.likes || []), { p: id, u: ME }]; };
   flip(); rerenderLikes();
   const r = on ? await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', ME) : await sb.from('post_likes').insert({ post_id: id, user_id: ME });
+  if (!on && !r.error) ev('like', p.title);
   if (r.error && r.error.code !== '23505') {
     db.likes = on ? [...db.likes, { p: id, u: ME }] : db.likes.filter(l => !(l.p === id && l.u === ME)); rerenderLikes();
     toast(/relation|schema|exist|function/i.test(r.error.message) ? 'Likes need supabase-update-13.sql first' : "Couldn't save your like. Check your connection.");
@@ -1029,6 +1031,7 @@ function remindOfferHTML() {
 }
 /* links from a notification: ?open=today | add | book&id=… */
 function openFromLink(params) {
+  if (params.get('from') === 'push' && db && !params.get('__seen')) { params.set('__seen', '1'); ev('push_tap', (params.get('pt') || 'reminder').slice(0, 30)); }
   const what = params.get('open'); if (!what || !db) return false;
   try { history.replaceState(null, '', location.pathname); } catch (e) {}
   ui.clubPage = null; ui.tab = 'home'; render();
@@ -1081,6 +1084,41 @@ const wasReported = id => { try { return JSON.parse(localStorage.getItem(reporte
 
 /* ---------- private reading log: pages read per book per day ---------- */
 const dayStr = d => { const x = new Date(d || Date.now()); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+/* ---------- usage records (supabase-update-22) ----------
+   One small row per action in our own database (table events), for the admin portal's Usage and Activity views.
+   No outside tracker. People can't read these rows back; they're deleted after 180 days.
+   Demo clubs, previews and the admin portal itself are never counted. Kept on the phone until they're sent. */
+let evTimer = null, evBusy = false, evOff = false;
+const evQ = () => { try { return JSON.parse(localStorage.getItem('sm.evq') || '[]'); } catch (e) { return []; } };
+const evQSet = q => { try { localStorage.setItem('sm.evq', JSON.stringify(q.slice(-100))); } catch (e) {} };
+function ev(kind, ref = '', n = 0) {
+  if (!CLOUD || PREVIEW || PORTAL || evOff || !authUser) return;
+  const q = evQ(), r = String(ref || '').slice(0, 200), nn = Math.max(0, Math.min(100000, Math.round(+n || 0)));
+  const same = kind === 'pages' && q.find(x => x.kind === 'pages' && x.ref === r && x.user_id === authUser.id && Date.now() - Date.parse(x.at) < 3600000);
+  if (same) same.n = Math.min(100000, same.n + nn); else q.push({ k: uid(), user_id: authUser.id, kind, ref: r, n: nn, at: new Date().toISOString() });
+  evQSet(q);
+  clearTimeout(evTimer); evTimer = setTimeout(evFlush, 4000);
+}
+async function evFlush() {
+  if (evBusy || evOff || !sb || !authUser || OFFLINE || PREVIEW) return;
+  const q = evQ().filter(x => x.user_id === authUser.id); if (!q.length) return;
+  evBusy = true;
+  try {
+    const { error } = await sb.from('events').insert(q.map(({ k, ...x }) => x));
+    if (!error) { const done = new Set(q.map(x => x.k)); evQSet(evQ().filter(x => !done.has(x.k))); }
+    else if (/relation|schema|exist|column|violates check/i.test(error.message)) { evOff = true; evQSet([]); }   // supabase-update-22 not run yet
+  } catch (e) {}
+  evBusy = false;
+}
+/* "opened the app today": once a day per person */
+function evOpen() {
+  if (!authUser || PORTAL) return;
+  const k = 'sm.evOpen:' + authUser.id, d = dayStr();
+  if (localStorage.getItem(k) === d) return;
+  try { localStorage.setItem(k, d); } catch (e) {}
+  ev('open', isInstalled() ? 'installed' : 'browser');
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') evFlush(); else if (db) evOpen(); });
 function logPages(b, delta) {
   if (!db || !delta || !b || b.userId !== ME) return;
   db.log = db.log || [];
@@ -1088,6 +1126,7 @@ function logPages(b, delta) {
   let e = db.log.find(l => l.bookId === b.id && l.day === day);
   if (!e) { if (delta < 0) return; e = { id: uid(), bookId: b.id, title: b.title, day, pages: 0 }; db.log.push(e); }
   e.pages = Math.max(0, e.pages + delta); e.updatedAt = Date.now();
+  if (delta > 0) ev('pages', b.title, delta);
 }
 const pagesOn = day => (db.log || []).filter(l => l.day === day).reduce((n, l) => n + l.pages, 0);
 function progControl(b, pre) {
@@ -1131,12 +1170,12 @@ let synced = {};            // 'b:<id>' -> JSON of what Supabase has
 let syncTimer, syncing = false, syncAgain = false, syncErrShown = false;
 const iso = ts => new Date(ts || Date.now()).toISOString();
 const bookRow = b => ({ id: b.id, user_id: ME, title: b.title, author: b.author || '', pages: b.pages || 0, page: b.page || 0, percent: b.percent || 0, track: !!tracked(b), status: b.status, cover_url: b.coverUrl || '', photo_url: b.photo || '', from_note: b.from || '', genre: b.genre || '', updated_at: iso(b.updatedAt), ...(b.visibleTo !== undefined ? { visible_to: b.visibleTo } : {}), ...(b.upRank != null ? { up_rank: b.upRank } : {}) });
-const postRow = p => ({ id: p.id, user_id: ME, title: p.title, author: p.author || '', pages: p.pages || 0, cover_url: p.coverUrl || '', reaction: p.reaction, text: p.text || '', photo_url: p.photo || '', private: !!p.private, created_at: iso(p.createdAt), ...(p.visibleTo !== undefined ? { visible_to: p.visibleTo } : {}), ...(p.kind ? { kind: p.kind } : {}) });
+const postRow = p => ({ id: p.id, user_id: ME, title: p.title, author: p.author || '', pages: p.pages || 0, cover_url: p.coverUrl || '', reaction: p.reaction, text: p.text || '', photo_url: p.photo || '', private: !!p.private, created_at: iso(p.createdAt), ...(p.visibleTo !== undefined ? { visible_to: p.visibleTo } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.atPage ? { at_page: p.atPage } : {}), ...(p.spoiler !== undefined ? { spoiler: !!p.spoiler } : {}) });
 const groupRow = g => ({ id: g.id, name: g.name, code: g.code, created_by: ME, created_at: iso(g.createdAt) });
 const profileRow = () => ({ id: ME, name: db.me.name, show_progress: db.me.showProgress !== false, theme: db.me.theme || 'teal', daily_goal: db.me.goal || null, show_clubs: !!db.me.showClubs, avatar_url: db.me.avatar || '', bio: db.me.bio || '', fav_genres: db.me.genres || [], stamps: db.me.stamps || {}, show_stamps: !!db.me.showStamps, hidden_demos: db.me.hiddenDemos || [], ...(typeof db.me.showReadingNow === 'boolean' ? { show_reading_now: db.me.showReadingNow } : {}) });
 const logRow = l => ({ id: l.id, user_id: ME, book_id: l.bookId, title: l.title, day: l.day, pages: l.pages, updated_at: iso(l.updatedAt), ...(l.minutes ? { minutes: l.minutes } : {}) });
 const rowToBook = r => ({ cloud: true, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, page: r.page || 0, percent: r.percent || 0, track: r.track, status: r.status, coverUrl: r.cover_url || '', photo: r.photo_url || '', from: r.from_note || '', genre: r.genre || '', updatedAt: Date.parse(r.updated_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.up_rank != null ? { upRank: r.up_rank } : {}) });
-const rowToPost = r => ({ cloud: true, private: !!r.private, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', reaction: r.reaction, text: r.text || '', photo: r.photo_url || '', createdAt: Date.parse(r.created_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.kind ? { kind: r.kind } : {}) });
+const rowToPost = r => ({ cloud: true, private: !!r.private, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', reaction: r.reaction, text: r.text || '', photo: r.photo_url || '', createdAt: Date.parse(r.created_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.at_page ? { atPage: r.at_page } : {}), ...(r.spoiler ? { spoiler: true } : {}) });
 
 const lineRow = l => ({ id: l.id, user_id: ME, book_id: l.bookId || null, title: l.title || '', author: l.author || '', text: l.text || '', page: l.page ?? null, photo_path: l.photoPath || null, shared_post: l.sharedPost || null, created_at: iso(l.createdAt) });
 const sessRow = x => ({ id: x.id, user_id: ME, book_id: x.bookId || null, title: x.title || '', started_at: iso(x.start), minutes: x.mins || 0, pages: x.pages || 0 });
@@ -1365,7 +1404,7 @@ async function joinByCode(code) {
   await pull();
   ui.clubPage = data; ui.clubTab = 'books'; ui.sheet = null;
   render();
-  const g = db.groups.find(x => x.id === data); if (g) toast('You joined ' + g.name + ' 🎉', () => leaveClub(g.id)); setTimeout(() => maybeNudge('club'), 3000);
+  const g = db.groups.find(x => x.id === data); if (g) { ev('join_club', g.name); toast('You joined ' + g.name + ' 🎉', () => leaveClub(g.id)); } setTimeout(() => maybeNudge('club'), 3000);
   if (g && myClubs().filter(x => !x.demo).length === 1) offerJournal(g.name);
 }
 
@@ -1416,35 +1455,35 @@ function seed(name) {
   return { version: 3, me: { id: ME, name, showProgress: true, goal: 0 }, users: [], groups: [], books: [], posts: [], log: [] };
 }
 /* ---------- demo clubs ----------
-   Two pretend clubs everyone gets, on their own phone only. They never sync, never count in stats or stamps.
+   Two pretend clubs everyone gets (Council Rock Readers from The Jungle Book, and 221B); both use public-domain characters only, on their own phone only. They never sync, never count in stats or stamps.
    The admin can switch them off or edit them (Supabase table demo_clubs); otherwise the built-in version below is used. */
 const DEMO_BUILTIN = {
-  hp: {
-    name: 'Platform 9¾ Page Turners', emoji: '⚡',
-    about: 'A demo club. Five readers, one castle, a lot of opinions about each other’s books.',
+  jb: {
+    name: 'Council Rock Readers', emoji: '🐾',
+    about: 'A demo club. A man-cub, a bear, a panther, a python and a tiger nobody invited.',
     members: [
-      { k: 'dumbledore', name: 'Dumbledore', emoji: '🧙', bio: 'Owner. Mostly here for the sweets.', role: 'owner' },
-      { k: 'hermione', name: 'Hermione', emoji: '📚', bio: 'Has read the whole library. Twice.', role: 'mod' },
-      { k: 'harry', name: 'Harry', emoji: '⚡', bio: 'Reads under the covers. Old habits.' },
-      { k: 'ron', name: 'Ron', emoji: '🍗', bio: 'Page 12. Don’t ask.' },
-      { k: 'snape', name: 'Snape', emoji: '🧪', bio: 'Keeps his progress private. Obviously.', hideProgress: true }
+      { k: 'baloo', name: 'Baloo', emoji: '🐻', bio: 'Owner. Teaches the Law of the Jungle. Also the rules of this club.', role: 'owner' },
+      { k: 'bagheera', name: 'Bagheera', emoji: '🐈‍⬛', bio: 'Reads at night. Moves through chapters without a sound.', role: 'mod' },
+      { k: 'mowgli', name: 'Mowgli', emoji: '🌿', bio: 'Man-cub. Reads up a tree, mostly.' },
+      { k: 'kaa', name: 'Kaa', emoji: '🐍', bio: 'One page, then a month to digest it. Progress kept private.', hideProgress: true },
+      { k: 'sherekhan', name: 'Shere Khan', emoji: '🐅', bio: 'Nobody invited him. He joined anyway.' }
     ],
     books: [
-      { who: 'harry', title: 'Harry Potter and the Prisoner of Azkaban', author: 'J.K. Rowling', pages: 317, page: 140, status: 'reading', isbn: '9780439136365' },
-      { who: 'harry', title: 'Harry Potter and the Cursed Child', author: 'J.K. Rowling', pages: 330, page: 0, status: 'want', isbn: '9781338099133' },
-      { who: 'hermione', title: 'Harry Potter and the Half-Blood Prince', author: 'J.K. Rowling', pages: 652, page: 610, status: 'reading', isbn: '9780439785969' },
-      { who: 'hermione', title: 'Harry Potter and the Order of the Phoenix', author: 'J.K. Rowling', pages: 870, page: 870, status: 'finished', isbn: '9780439358071' },
-      { who: 'ron', title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', pages: 223, page: 12, status: 'reading', isbn: '9780747532699' },
-      { who: 'snape', title: 'Harry Potter and the Deathly Hallows', author: 'J.K. Rowling', pages: 759, page: 400, status: 'reading', isbn: '9780545010221' },
-      { who: 'dumbledore', title: 'Harry Potter and the Goblet of Fire', author: 'J.K. Rowling', pages: 636, page: 320, status: 'reading', isbn: '9780439139601' },
-      { who: 'dumbledore', title: 'Harry Potter and the Chamber of Secrets', author: 'J.K. Rowling', pages: 341, page: 341, status: 'finished', isbn: '9780439064873' }
+      { who: 'mowgli', title: 'The Jungle Book', author: 'Rudyard Kipling', pages: 277, page: 140, status: 'reading', isbn: '9780141325293', genre: 'classic' },
+      { who: 'mowgli', title: 'Hatchet', author: 'Gary Paulsen', pages: 208, page: 0, status: 'want', isbn: '9781416936473', genre: 'adventure' },
+      { who: 'baloo', title: 'The Jungle Book', author: 'Rudyard Kipling', pages: 277, page: 277, status: 'finished', isbn: '9780141325293', genre: 'classic' },
+      { who: 'baloo', title: 'The Laws of Human Nature', author: 'Robert Greene', pages: 624, page: 310, status: 'reading', isbn: '9780525428145', genre: 'nonfiction' },
+      { who: 'bagheera', title: 'Life of Pi', author: 'Yann Martel', pages: 319, page: 210, status: 'reading', isbn: '9780156027328', genre: 'fiction' },
+      { who: 'kaa', title: 'Wings of Fire', author: 'A.P.J. Abdul Kalam', pages: 196, page: 30, status: 'reading', isbn: '9788173711466', genre: 'memoir' },
+      { who: 'sherekhan', title: 'Life of Pi', author: 'Yann Martel', pages: 319, page: 319, status: 'finished', isbn: '9780156027328', genre: 'fiction' },
+      { who: 'sherekhan', title: 'The Art of War', author: 'Sun Tzu', pages: 273, page: 90, status: 'reading', isbn: '9781590302255', genre: 'classic' }
     ],
     posts: [
-      { who: 'hermione', title: 'Harry Potter and the Order of the Phoenix', author: 'J.K. Rowling', reaction: 'up', text: 'Finished it in a weekend. Ron, you can borrow my notes. All forty pages of them.', daysAgo: 1 },
-      { who: 'ron', title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', reaction: 'mid', text: 'Still on page 12. Hermione keeps telling me what happens, so honestly, why bother?', daysAgo: 1 },
-      { who: 'snape', title: 'Harry Potter and the Prisoner of Azkaban', author: 'J.K. Rowling', reaction: 'down', text: 'Overrated. Far too much sympathy for people who break the rules. Potter, stop showing off your progress bar.', daysAgo: 2 },
-      { who: 'harry', title: 'Harry Potter and the Prisoner of Azkaban', author: 'J.K. Rowling', reaction: 'up', text: 'Best one so far. And no, Professor, I won’t hide my progress bar.', daysAgo: 2 },
-      { who: 'dumbledore', title: 'Harry Potter and the Chamber of Secrets', author: 'J.K. Rowling', reaction: 'up', text: 'Started it in my office, finished it somewhere around midnight. Worth every page. Has anyone seen my sweets?', daysAgo: 4 }
+      { who: 'baloo', title: 'The Jungle Book', author: 'Rudyard Kipling', reaction: 'up', text: 'Read it again to check they got the Law right. They did. Mowgli, page 141 will not read itself.', daysAgo: 1 },
+      { who: 'mowgli', title: 'The Jungle Book', author: 'Rudyard Kipling', reaction: 'mid', text: 'Page 140. Baloo says I read like the Bandar-log: lots of noise, no finishing. I was up a tree. It counts.', daysAgo: 1 },
+      { who: 'sherekhan', title: 'Life of Pi', author: 'Yann Martel', reaction: 'down', text: 'A whole book with a tiger in a boat, and the tiger is not the hero. Two stars, out of pride.', daysAgo: 2 },
+      { who: 'bagheera', title: 'Life of Pi', author: 'Yann Martel', reaction: 'up', text: 'That ending. Two stories, and you get to choose which one you believe. I chose the one with the tiger. Shere Khan, you only disliked it because he had manners.', daysAgo: 2, spoiler: true },
+      { who: 'kaa', title: 'Wings of Fire', author: 'A.P.J. Abdul Kalam', reaction: 'up', text: 'Patience, little ones. I read one page and digest it for a month. Best book I have swallowed this year.', daysAgo: 4 }
     ]
   },
   sh: {
@@ -1462,16 +1501,16 @@ const DEMO_BUILTIN = {
       { who: 'watson', title: 'Sapiens', author: 'Yuval Noah Harari', pages: 443, page: 120, status: 'reading', isbn: '9780062316097', genre: 'nonfiction' },
       { who: 'watson', title: 'Atomic Habits', author: 'James Clear', pages: 320, page: 320, status: 'finished', isbn: '9780735211292', genre: 'nonfiction' },
       { who: 'lizzie', title: 'The Seven Husbands of Evelyn Hugo', author: 'Taylor Jenkins Reid', pages: 400, page: 210, status: 'reading', isbn: '9781501161933', genre: 'fiction' },
-      { who: 'lizzie', title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', pages: 223, page: 223, status: 'finished', isbn: '9780747532699', genre: 'fantasy' },
-      { who: 'darcy', title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', pages: 223, page: 3, status: 'reading', isbn: '9780747532699', genre: 'fantasy' },
+      { who: 'lizzie', title: 'The Jungle Book', author: 'Rudyard Kipling', pages: 277, page: 277, status: 'finished', isbn: '9780141325293', genre: 'classic' },
+      { who: 'darcy', title: 'The Jungle Book', author: 'Rudyard Kipling', pages: 277, page: 3, status: 'reading', isbn: '9780141325293', genre: 'classic' },
       { who: 'dracula', title: 'The Silent Patient', author: 'Alex Michaelides', pages: 336, page: 336, status: 'finished', isbn: '9781250301697', genre: 'thriller' },
       { who: 'dracula', title: 'Before the Coffee Gets Cold', author: 'Toshikazu Kawaguchi', pages: 272, page: 0, status: 'want', isbn: '9781335430991', genre: 'fiction' }
     ],
     posts: [
       { who: 'holmes', title: 'Atomic Habits', author: 'James Clear', reaction: 'up', text: 'Deduced the ending by chapter two. Still useful. Watson, you may stop leaving it on my chair.', daysAgo: 1 },
       { who: 'watson', title: 'Atomic Habits', author: 'James Clear', reaction: 'mid', text: 'He says he deduced it. He read the last page first. I was there.', daysAgo: 1 },
-      { who: 'lizzie', title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', reaction: 'up', text: 'Loved it. Mr Darcy refuses to read anything with a wizard in it. His loss.', daysAgo: 3 },
-      { who: 'darcy', title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', reaction: 'mid', text: 'I did not refuse. I am simply taking my time. Page three is a perfectly respectable place to be.', daysAgo: 2 },
+      { who: 'lizzie', title: 'The Jungle Book', author: 'Rudyard Kipling', reaction: 'up', text: 'Loved it. Mr Darcy refuses to read anything with a talking panther in it. His loss.', daysAgo: 3 },
+      { who: 'darcy', title: 'The Jungle Book', author: 'Rudyard Kipling', reaction: 'mid', text: 'I did not refuse. I am simply taking my time. Page three is a perfectly respectable place to be.', daysAgo: 2 },
       { who: 'dracula', title: 'The Silent Patient', author: 'Alex Michaelides', reaction: 'down', text: 'Far too much daylight in this one. Finished it at 3 a.m., as one does.', daysAgo: 5 }
     ],
     read: {
@@ -1531,7 +1570,7 @@ function applyDemos() {
       const bk = (d.books || []).find(b => norm(b.title) === norm(p.title));
       db.posts.push({ id: `demo_${c.key}_p${i}`, userId: mid(p.who), title: p.title.trim(), author: p.author || (bk && bk.author) || '', pages: bk ? parseInt(bk.pages, 10) || 0 : 0,
         coverUrl: (bk && (bk.coverUrl || (bk.isbn ? olCover(bk.isbn) : ''))) || '', reaction: REACT[p.reaction] ? p.reaction : 'up', text: p.text || '', photo: '',
-        createdAt: now - (Math.max(0, parseFloat(p.daysAgo) || 0)) * day - i * 60000, demo: true }); });
+        createdAt: now - (Math.max(0, parseFloat(p.daysAgo) || 0)) * day - i * 60000, ...(p.spoiler ? { spoiler: true } : {}), demo: true }); });
     applyDemoReads(c, d, mid, now);
   }
 }
@@ -1916,7 +1955,7 @@ const WELCOME_BOOKS = [
   { title: 'Atomic Habits', author: 'James Clear', coverUrl: olCover('9780735211292') },
   { title: 'The Silent Patient', author: 'Alex Michaelides', coverUrl: olCover('9781250301697') },
   { title: 'The God of Small Things', author: 'Arundhati Roy', coverUrl: olCover('9780679457312') },
-  { title: "Harry Potter and the Philosopher's Stone", author: 'J.K. Rowling', coverUrl: olCover('9780747532699') }];
+  { title: 'The Jungle Book', author: 'Rudyard Kipling', coverUrl: olCover('9780141325293') }];
 const PILLARS = `<div class="mgroup">
   <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>at your own pace, your own books</small></span></div>
   <div class="mrow static"><span class="mi">🧭</span><span class="mt">Discover<small>through friends, coworkers and family</small></span></div>
@@ -2076,14 +2115,30 @@ function readingCarousel(others) {
     </div>`;
   }).join('');
 }
+/* ---------- spoilers on shared thoughts and lines ----------
+   Hidden (tap to read) when you have the same book and you're behind the page it was written at,
+   or when the writer switched on "Has spoilers" and you haven't finished the book. Name, book, cover and reaction stay visible. */
+function spoilWhy(p) {
+  if (!p || p.userId === ME || (!p.text && !p.photo) || (ui.unspoil && ui.unspoil.has(p.id))) return '';
+  const mine = myBooks().find(b => norm(b.title) === norm(p.title));
+  if (mine && mine.status === 'finished') return '';
+  const at = p.atPage || 0, myPg = mine ? (mine.page || 0) : 0;
+  if (p.spoiler) return at && mine ? `Spoiler from page ${at}. You're on page ${myPg}` : 'Has spoilers';
+  if (mine && at && myPg < at) return `From page ${at}. You're on page ${myPg}`;
+  return '';
+}
+function postBodyHTML(p, textStyle = '') {
+  const why = spoilWhy(p);
+  if (why) return `<button class="cr-spoiler post-spoiler" data-act="unspoil" data-id="${p.id}" style="${textStyle}">🙈 ${esc(why)}. Tap to read</button>`;
+  return `${p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="Photo shared with ${esc(p.title)}">` : ''}${p.text ? (p.kind === 'line' ? `<blockquote class="line-quote">${esc(p.text)}</blockquote>` : `<p class="thought" style="${textStyle}">${esc(p.text)}</p>`) : ''}`;
+}
 function postCard(p, club) {
   const u = userById(p.userId) || { name: 'Member' }, isMe = p.userId === ME, saved = onMyShelf(p.title);
   const modBtn = !isMe && !p.demo && (CLOUD || (club && canManage(club))) ? `<button class="iconbtn" style="border:none;font-size:1.3rem;letter-spacing:1px" aria-label="Options for this thought" data-act="post-menu" data-club="${club ? club.id : ''}" data-id="${p.id}">⋯</button>` : '';
   return `<article class="card">
     <div class="row"><button style="all:unset;cursor:pointer" data-act="member" data-id="${p.userId}" aria-label="See ${esc(u.name)}'s shelf">${avatar(u)}</button><div class="grow"><div class="item-title">${isMe ? 'You' : esc(u.name)} <span style="font-weight:400;color:var(--muted)">${p.kind === 'line' ? 'saved a line' : 'shared a thought'}</span></div><div class="meta">${timeAgo(p.createdAt)}</div></div>
     ${isMe ? `<button class="iconbtn" style="border:none" aria-label="Delete this post" data-act="delete-post" data-id="${p.id}">🗑️</button>` : modBtn}</div>
-    ${p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="Photo shared with ${esc(p.title)}">` : ''}
-    ${p.text ? (p.kind === 'line' ? `<blockquote class="line-quote">${esc(p.text)}</blockquote>` : `<p class="thought">${esc(p.text)}</p>`) : ''}
+    ${postBodyHTML(p)}
     <div class="book-strip">${isMe ? coverHTML(p, 36, 54) : `<button class="cover-btn" data-act="fbook" data-k="p" data-id="${p.id}" aria-label="About ${esc(p.title)}">${coverHTML(p, 36, 54)}</button>`}
       <div class="grow">${isMe ? `<div class="item-title" style="font-size:.9rem">${esc(p.title)}</div>` : `<button class="cover-btn item-title" style="font-size:.9rem;text-align:left" data-act="fbook" data-k="p" data-id="${p.id}">${esc(p.title)} <span style="color:var(--muted);font-weight:400">›</span></button>`}<div class="meta">${postPill(p)}</div></div>
       ${isMe ? '' : saveBtn(p.title, 'save-post', p.id, '＋ Save', 'font-size:.78rem')}
@@ -2592,6 +2647,7 @@ async function crJoin(rid) {
   }
   const X = crData(); X.members = X.members.filter(m => !(m.readId === r.id && m.userId === ME)); X.members.push({ readId: r.id, userId: ME, bookId: b.id, demo: !!r.demo });
   if (pushAskOK()) ui.crAskPush = r.id;
+  if (!r.demo) ev('read_join', r.title);
   save(); render(); toast(`📖 You're in! ${r.title} is on your shelf`);
 }
 async function crSend(rid) {
@@ -2613,6 +2669,7 @@ async function crSend(rid) {
     const { data, error } = await sb.from('club_read_msgs').insert({ read_id: r.id, user_id: ME, text, page }).select('id,created_at').single();
     if (btn) btn.disabled = false;
     if (error) { toast("Couldn't send: " + error.message); return; }
+    ev('read_msg', r.title);
     m = { id: data.id, userId: ME, text, page, createdAt: Date.parse(data.created_at) || Date.now() };
   }
   if (CRX.id === r.id && !CRX.msgs.some(x => x.id === m.id)) CRX.msgs.push(m);
@@ -3008,12 +3065,15 @@ function lineSheetHTML(d) {
         : `<label class="btn" style="cursor:pointer">📷 Snap the page<input class="file" type="file" accept="image/*" capture="environment" data-line-photo-in="1"></label>`}
     </div>
     ${canShare ? `<label class="mrow static" style="margin-top:.8rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">Also share it with my clubs<small>Shared as a quote. The photo stays private.</small></span>
-      <span class="switch"><input type="checkbox" id="ln-share" ${d.share ? 'checked' : ''}><span></span></span></label>` : ''}
+      <span class="switch"><input type="checkbox" id="ln-share" ${d.share ? 'checked' : ''}><span></span></span></label>
+    <label class="mrow static" style="margin-top:.5rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished the book tap to read it. Lines are also hidden from friends behind your page.</small></span>
+      <span class="switch"><input type="checkbox" id="ln-spoil" ${d.spoil ? 'checked' : ''}><span></span></span></label>` : ''}
     <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="ln-save">Save</button></div>`;
 }
-function shareLine(l) {
+function shareLine(l, spoiler) {
   const b = db.books.find(x => x.id === l.bookId) || {};
-  const post = { id: uid(), userId: ME, title: l.title, author: l.author, pages: b.pages || 0, coverUrl: b.photo || b.coverUrl || '', reaction: 'up', kind: 'line', text: l.text, photo: '', createdAt: Date.now(), private: !!b.visibleTo && !b.visibleTo.length };
+  const atPage = l.page || (b.status !== 'finished' && tracked(b) ? b.page || 0 : 0);
+  const post = { id: uid(), userId: ME, title: l.title, author: l.author, pages: b.pages || 0, coverUrl: b.photo || b.coverUrl || '', reaction: 'up', kind: 'line', text: l.text, photo: '', createdAt: Date.now(), private: !!b.visibleTo && !b.visibleTo.length, ...(atPage ? { atPage } : {}), ...(spoiler ? { spoiler: true } : {}) };
   if (b.visibleTo !== undefined) post.visibleTo = b.visibleTo;
   db.posts.push(post); l.sharedPost = post.id; l.updatedAt = Date.now();
   return post;
@@ -3152,6 +3212,7 @@ const rtActions = {
     if (Number.isFinite(v) && tracked(b)) syncProgress(b.id, v, true);
     const pages = b.pages ? Math.max(0, (b.page || 0) - before) : 0;
     if (mins >= 1 || pages > 0) db.sessions = [...(db.sessions || []), { id: uid(), bookId: b.id, title: b.title, start: s.startedAt, mins, pages }].slice(-500);
+    if (mins >= 1) ev('session', b.title, mins);
     save(); checkStamps();
     s.step = 'done'; s.result = { mins, pages }; sessSet(s); sessRender(); rnPush(false);
   },
@@ -3176,7 +3237,8 @@ const rtActions = {
     const pg = parseInt(document.getElementById('ln-page')?.value, 10);
     const l = { id: uid(), bookId: b.id, title: b.title, author: b.author || '', text, page: Number.isFinite(pg) ? pg : null, photo: d.photo || '', createdAt: Date.now(), updatedAt: Date.now() };
     db.lines = [...(db.lines || []), l];
-    let post = null; if (share) post = shareLine(l);
+    let post = null; if (share) post = shareLine(l, !!document.getElementById('ln-spoil')?.checked);
+    ev('line', b.title, share ? 1 : 0);
     if (!save()) { db.lines = db.lines.filter(x => x.id !== l.id); if (post) db.posts = db.posts.filter(x => x.id !== post.id); return; }
     ui.sheet = null; ui.sheetData = {}; renderSheet(); render(); sessRender(); checkStamps();
     toast(share ? '✍️ Saved, and shared with your clubs' : '✍️ Line saved', () => { db.lines = db.lines.filter(x => x.id !== l.id); if (post) db.posts = db.posts.filter(x => x.id !== post.id); save(); render(); });
@@ -3212,8 +3274,8 @@ const rtActions = {
     } catch (e) { toast("Couldn't make the picture on this phone"); }
   }
 };
-const lnKeep = () => { const d = ui.sheetData; if (!d) return; const t = document.getElementById('ln-text'), p = document.getElementById('ln-page'), b = document.getElementById('ln-book'), s = document.getElementById('ln-share');
-  if (t) d.text = t.value; if (p) d.page = p.value; if (b) d.bookId = b.value; if (s) d.share = s.checked; };
+const lnKeep = () => { const d = ui.sheetData; if (!d) return; const t = document.getElementById('ln-text'), p = document.getElementById('ln-page'), b = document.getElementById('ln-book'), s = document.getElementById('ln-share'), sp = document.getElementById('ln-spoil');
+  if (sp) d.spoil = sp.checked; if (t) d.text = t.value; if (p) d.page = p.value; if (b) d.bookId = b.value; if (s) d.share = s.checked; };
 document.addEventListener('change', async e => {
   const t = e.target;
   if (t.dataset && t.dataset.linePhotoIn && t.files && t.files[0]) {
@@ -3228,7 +3290,7 @@ document.addEventListener('change', async e => {
 /* draft is kept on the phone as you type, so nothing is lost */
 const draftKey = () => 'sm.draft:' + ME;
 function draftLoad() { if (ui.draftLoaded || !db) return; ui.draftLoaded = true; try { const d = JSON.parse(localStorage.getItem(draftKey()) || 'null'); if (d) Object.assign(ui.share, d, { editId: null }); } catch (e) {} }
-function draftSave() { if (ui.share.editId) return; try { localStorage.setItem(draftKey(), JSON.stringify({ bookId: ui.share.bookId, reaction: ui.share.reaction, text: ui.share.text, photo: ui.share.photo, finished: ui.share.finished })); } catch (e) {} }
+function draftSave() { if (ui.share.editId) return; try { localStorage.setItem(draftKey(), JSON.stringify({ bookId: ui.share.bookId, reaction: ui.share.reaction, text: ui.share.text, photo: ui.share.photo, finished: ui.share.finished, spoiler: !!ui.share.spoiler })); } catch (e) {} }
 function draftClear() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
 const hasDraft = () => { draftLoad(); return !ui.share.editId && !!(ui.share.bookId || (ui.share.text || '').trim() || ui.share.photo); };
 function shareHTML() {
@@ -3261,6 +3323,7 @@ function composeFormHTML() {
     <div class="section-label">2 · How was it?</div>
     <div class="reacts">${['up', 'mid', 'down'].map(k => `<button class="react ${s.reaction === k ? 'on' : ''}" aria-pressed="${s.reaction === k}" data-act="react" data-id="${k}"><b>${REACT[k].emoji}</b>${REACT[k].label}</button>`).join('')}</div>
     ${(() => { const b = s.bookId && myBooks().find(x => x.id === s.bookId); return b && b.status !== 'finished' ? `<label class="mrow static" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem;cursor:pointer"><span class="mt">I finished this book<small>Leave off if you're still reading. Your thought is shared either way.</small></span><span class="switch"><input type="checkbox" id="share-finished" ${s.finished ? 'checked' : ''} data-share-fin="1"><span></span></span></label>` : ''; })()}
+    ${solo || (edit && edit.private) ? '' : `<button class="mrow" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem" role="switch" aria-checked="${!!s.spoiler}" data-act="share-spoil"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished this book tap to read it.</small></span><span class="switch" aria-hidden="true"><input type="checkbox" tabindex="-1" ${s.spoiler ? 'checked' : ''}><span></span></span></button>`}
     <div class="section-label"><label for="thought">3 · What stayed with you? <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label></div>
     <textarea class="hb-input" id="thought" rows="4" maxlength="1000" placeholder="One line is enough">${esc(s.text)}</textarea>
     <div style="margin-top:.5rem">${s.photo ? `<img class="photo" src="${esc(s.photo)}" alt="Your photo to share"><button class="btn" data-act="share-photo-remove">Remove photo</button>`
@@ -3539,7 +3602,7 @@ function renderSheet(animate) {
           <p class="sub" style="margin:0 0 .5rem">Owners can manage everything. Moderators can remove members and hide thoughts.</p>` : ''}
           <button class="btn danger block" data-act="club-remove" data-club="${g.id}" data-user="${d.id}">Remove from ${esc(g.name)}</button>`; })()}
       <div class="section-label">What stayed with ${isMe ? 'you' : 'them'}</div>
-      ${posts.length ? posts.map(p => `<div class="card"><div class="item-title" style="font-size:.9rem">${esc(p.title)} ${postPill(p)}</div>${p.text ? `<p class="thought" style="margin:.3rem 0 0">${esc(p.text)}</p>` : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`).join('') : '<div class="sub">Nothing shared yet.</div>'}
+      ${posts.length ? posts.map(p => `<div class="card"><div class="item-title" style="font-size:.9rem">${esc(p.title)} ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.3rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`).join('') : '<div class="sub">Nothing shared yet.</div>'}
       ${close()}`;
   }
 
@@ -3648,7 +3711,7 @@ function renderSheet(animate) {
         : info.failed ? `<p class="sub" style="margin:0">Couldn't load the description. Check your connection.</p><button class="link" style="padding-left:0" data-act="fbook-retry">Try again</button>`
         : '<p class="sub" style="margin:0">No description available for this one.</p>'}
       ${holders.length ? `<div class="section-label">In your clubs</div><div class="mgroup" style="margin-top:0">${holders.map(line).join('')}</div>` : ''}
-      ${thoughts.length ? `<div class="section-label">What stayed with them</div>${thoughts.map(p => { const u = userById(p.userId) || { name: 'Member' }; return `<div class="card"><div class="row">${avatar(u, 'sm')}<b style="font-size:.88rem">${esc(u.name)}</b> ${postPill(p)}</div>${p.text ? `<p class="thought" style="margin:.4rem 0 0">${esc(p.text)}</p>` : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`; }).join('')}` : ''}
+      ${thoughts.length ? `<div class="section-label">What stayed with them</div>${thoughts.map(p => { const u = userById(p.userId) || { name: 'Member' }; return `<div class="card"><div class="row">${avatar(u, 'sm')}<b style="font-size:.88rem">${esc(u.name)}</b> ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.4rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`; }).join('')}` : ''}
       <div class="section-label">More</div>
       <div class="mgroup" style="margin-top:0">
         <a class="mrow" href="https://www.google.com/search?q=${q}%20book" target="_blank" rel="noopener"><span class="mi">🔎</span><span class="mt">More about this book<small>Reviews, ratings and where to buy</small></span><span class="mc">↗</span></a>
@@ -3933,6 +3996,7 @@ function addBook({ title, author = '', pages = 0, coverUrl = '', photo = '', sta
   if ((ui.sheet === 'add' || ui.sheet === 'manual') && ui.addVis && ui.addVis !== 'all') b.visibleTo = ui.addVis === 'me' ? [] : [ui.addVis];
   if (OFFLINE) b.pendingNew = true;
   db.books.push(b); save();
+  ev('add_book', b.title);
   askSave('book');
   return b;
 }
@@ -3946,6 +4010,7 @@ function setBookVis(b, v, undoable = true) {
 }
 function updBook(id, patch) {
   const b = db.books.find(x => x.id === id); if (!b) return;
+  if (patch.status === 'finished' && b.status !== 'finished' && b.userId === ME) ev('finish', b.title);
   Object.assign(b, patch, { updatedAt: Date.now() }); save();
 }
 function saveFromOther(x, userId) {
@@ -4152,7 +4217,7 @@ const actions = {
     if (!name) { toast('Give your club a name'); return; }
     const g = { id: uid(), name, code: joinCode(), members: [ME], createdBy: ME, createdAt: Date.now() };
     const wasSolo = isSolo();
-    db.groups.push(g); save();
+    db.groups.push(g); save(); ev('create_club', g.name);
     ui.clubPage = g.id; ui.clubTab = 'members'; ui.sheet = null; render();
     openSheet('invite', { id: g.id });
     toast('Club started. Invite a few people.');
@@ -4318,7 +4383,7 @@ const actions = {
   'entry-edit'(id) {
     const p = db.posts.find(x => x.id === id); if (!p) return;
     ui.shareKeep = { ...ui.share };
-    ui.share = { bookId: null, reaction: p.reaction, text: p.text || '', photo: p.photo || '', editId: id };
+    ui.share = { bookId: null, reaction: p.reaction, text: p.text || '', photo: p.photo || '', editId: id, spoiler: !!p.spoiler };
     openSheet('compose');
   },
   pause(id) {
@@ -4361,6 +4426,8 @@ const actions = {
     db.posts = db.posts.filter(x => x.id !== id); save(); render(); recheckStamps([], true);
     toast('Post deleted', () => { db.posts.push(p); save(); render(); checkStamps(); });
   },
+  unspoil(id) { (ui.unspoil = ui.unspoil || new Set()).add(id); if (ui.sheet) renderSheet(); render(); },
+  'share-spoil'() { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.spoiler = !ui.share.spoiler; draftSave(); render(); },
   'share-book'(id) { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.bookId = id; draftSave(); render(); },
   react(k) { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.reaction = k; draftSave(); render(); },
   'share-photo-remove'() { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.photo = ''; draftSave(); render(); },
@@ -4369,8 +4436,8 @@ const actions = {
     if (s.editId) {
       const p = db.posts.find(x => x.id === s.editId); if (!p || !s.reaction) return;
       if (!p.private && !langOK(document.getElementById('thought')?.value || '')) return;
-      const before = { reaction: p.reaction, text: p.text, photo: p.photo };
-      Object.assign(p, { reaction: s.reaction, text: (document.getElementById('thought')?.value || '').trim(), photo: s.photo });
+      const before = { reaction: p.reaction, text: p.text, photo: p.photo, spoiler: p.spoiler };
+      Object.assign(p, { reaction: s.reaction, text: (document.getElementById('thought')?.value || '').trim(), photo: s.photo, spoiler: !!s.spoiler });
       save(); ui.share = ui.shareKeep || { bookId: null, reaction: null, text: '', photo: '' }; ui.shareKeep = null; ui.sheet = null; ui.sheetData = {}; render();
       toast('Entry updated', () => { Object.assign(p, before); save(); render(); });
       return;
@@ -4383,14 +4450,16 @@ const actions = {
     const markDone = b.status !== 'finished' && !!document.getElementById('share-finished')?.checked;
     if (markDone && b.pages && tracked(b)) logPages(b, b.pages - b.page);
     const solo = isSolo();
-    const post = { id: uid(), userId: ME, title: b.title, author: b.author, pages: b.pages, coverUrl: b.photo || b.coverUrl, reaction: s.reaction, text, photo: s.photo, createdAt: Date.now(), private: solo || (!!b.visibleTo && !b.visibleTo.length) };
+    const atPage = markDone || b.status === 'finished' ? (b.pages || 0) : (tracked(b) ? b.page || 0 : 0);
+    const post = { id: uid(), userId: ME, title: b.title, author: b.author, pages: b.pages, coverUrl: b.photo || b.coverUrl, reaction: s.reaction, text, photo: s.photo, createdAt: Date.now(), private: solo || (!!b.visibleTo && !b.visibleTo.length), ...(atPage ? { atPage } : {}), ...(s.spoiler && !solo ? { spoiler: true } : {}) };
     if (b.visibleTo !== undefined) post.visibleTo = b.visibleTo;
     db.posts.push(post);
     setTimeout(() => { if (db && db.posts.some(x => x.id === post.id)) queueDemoLikes(post.id); }, 0);
-    if (markDone) Object.assign(b, { status: 'finished', page: b.pages || b.page, percent: 100, updatedAt: Date.now() });
+    if (markDone) { Object.assign(b, { status: 'finished', page: b.pages || b.page, percent: 100, updatedAt: Date.now() }); ev('finish', b.title); }
+    ev('post', b.title, post.private ? 1 : 0);
     if (OFFLINE) post.pendingNew = true;
     if (!save()) { db.posts.pop(); return; }
-    ui.share = { bookId: null, reaction: null, text: '', photo: '' }; draftClear();
+    ui.share = { bookId: null, reaction: null, text: '', photo: '', spoiler: false }; draftClear();
     ui.sheet = null; ui.sheetData = {}; ui.clubPage = null; ui.tab = 'share'; render(); scrollTo(0, 0);
     askSave('post');
     toast(solo ? 'Saved to your journal 🔒' : 'Shared with your clubs', () => {
@@ -4457,7 +4526,7 @@ async function createAccount(email, password) {
   r = await sb.auth.updateUser({ password });
   if (r.error) { toast(r.error.message); return false; }
   authUser = r.data.user || authUser;
-  toast('Account created ☁️ Your books are safe.'); setTimeout(checkStamps, 500);
+  ev('account'); toast('Account created ☁️ Your books are safe.'); setTimeout(checkStamps, 500);
   return true;
 }
 
@@ -4649,7 +4718,7 @@ applyDisplay();
     else render();
     const qs = new URLSearchParams(location.search), pvKind = qs.get('preview');
     const fromLink = !PORTAL && openFromLink(qs);
-    if (!PORTAL) { countOpen(); if (fromLink || pvKind) dailyPending = false; else setTimeout(dailyAsk, 900); }
+    if (!PORTAL) { countOpen(); evOpen(); setTimeout(evFlush, 1500); if (fromLink || pvKind) dailyPending = false; else setTimeout(dailyAsk, 900); }
     if (pvKind && isAdmin && PREVIEWS[pvKind]) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startPreview(pvKind); }
     if (!db && pendingJoin) {
       const { data } = await sb.rpc('club_preview', { p_code: pendingJoin });

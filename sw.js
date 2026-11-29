@@ -1,6 +1,6 @@
 // Shelfmates & Me: lets the app open offline. Always tries the network first,
 // so new versions you upload show up straight away.
-const CACHE = 'shelfmates-v4';
+const CACHE = 'shelfmates-v5';
 const CDN = ['cdn.jsdelivr.net', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });
@@ -32,7 +32,12 @@ self.addEventListener('push', e => {
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
+  // tagged so the app can note which kind of notification was tapped (admin Usage view)
+  const tag = e.notification.tag || '', u = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope);
+  u.searchParams.set('from', 'push');
+  u.searchParams.set('pt', tag.startsWith('crmsg-') ? 'clubread_msg' : tag.startsWith('crmeet-') ? 'meetup' : tag.startsWith('cr-') ? 'clubread'
+    : tag.startsWith('mates-') ? 'clubmates' : tag.startsWith('club-') ? 'club' : 'reminder');
+  const url = u.href;
   e.waitUntil(clients.matchAll({ type: 'window', includeUncontrolled: true }).then(list => {
     const open = list.find(c => c.url.startsWith(self.registration.scope));
     if (open) { open.postMessage({ type: 'open', url }); return open.focus(); }
