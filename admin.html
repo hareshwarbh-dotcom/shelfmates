@@ -514,6 +514,7 @@ div.cr-card { cursor: default; }
 .cr-head b { font-size: .92rem; }
 .cr-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .15rem; line-height: 1.45; }
 .cr-spoiler { all: unset; cursor: pointer; display: block; margin-top: .3rem; padding: .55rem .75rem; border-radius: var(--radius-md); background: var(--soft); color: var(--muted); font-size: .88rem; border: 1px dashed var(--line); }
+a.mrow { text-decoration: none; color: inherit; }
 .post-spoiler { margin: .5rem 0 .2rem; width: 100%; box-sizing: border-box; }
 .cr-spoiler:focus-visible, .cr-like:focus-visible, .cr-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cr-acts { display: flex; gap: .4rem; align-items: center; margin-top: .35rem; }
@@ -873,6 +874,9 @@ async function loadAppCfg() {
   if (error) return;   // table not there yet
   try { localStorage.setItem('sm.appCfg', JSON.stringify(Object.fromEntries((data || []).map(r => [r.key, r.value])))); } catch (e) {}
 }
+/* WhatsApp channel for product news: the link is set in the admin portal (App settings). Hidden when empty. */
+const waLink = () => { const u = String((appCfg().whatsapp || {}).url || '').trim(); return /^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(u) ? u : ''; };
+const waRow = () => waLink() ? `<div class="mgroup"><a class="mrow" href="${esc(waLink())}" target="_blank" rel="noopener"><span class="mi">📣</span><span class="mt">What's new<small>Follow ${APP.first} ${esc(APP.second)} on WhatsApp for updates</small></span><span class="mc" aria-hidden="true">↗</span></a></div>` : '';
 const DAILY_KEY = 'sm.dailyAsk';
 const dailyGet = () => { try { return JSON.parse(localStorage.getItem(DAILY_KEY) || '{}'); } catch (e) { return {}; } };
 const dailySet = v => { try { localStorage.setItem(DAILY_KEY, JSON.stringify(v)); } catch (e) {} };
@@ -3391,6 +3395,7 @@ function renderSheet(animate) {
           ${mrow('about', '', 'ℹ️', 'About ' + APP.first + ' ' + esc(APP.second), '')}
           ${mrow('feedback', '', '💬', 'Send feedback', 'Ideas, bugs, anything')}
         </div>
+        ${waRow()}
         ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
         ${email ? `<div class="mgroup">${mrow('sign-out', '', '🚪', 'Log out', null, 'danger')}</div>` : ''}
         <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
@@ -3556,6 +3561,7 @@ function renderSheet(animate) {
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
       <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
       <button class="btn accent block" style="margin-top:1rem" data-act="about-invite">💌 Invite a friend</button>
+      ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
       <div class="formbtns"><button class="btn" data-act="settings">‹ Settings</button><button class="btn primary" data-act="close">Done</button></div>`;
   }
 
@@ -5366,6 +5372,12 @@ function settingsHTML() {
       ${sw('set-pop-install', pop.install !== false, '📲 "Install the app"', 'Asks signed-in phone users in a browser to install, at most once a day')}</div>
     <div class="actions"><button class="btn primary" data-act="set-pop">Save pop-ups</button></div>
 
+    <div class="section-label">📣 WhatsApp channel</div>
+    <p class="sub" style="margin-top:0">For product news. When a link is saved, "What's new" appears in Settings and on the About page. Leave it empty to hide it.</p>
+    <label class="sr" for="set-wa">WhatsApp channel link</label>
+    <input class="hb-input" id="set-wa" type="url" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc((s.whatsapp || {}).url || '')}">
+    <div class="actions"><button class="btn primary" data-act="set-wa">Save link</button></div>
+
     <div class="section-label">⭐ Staff picks · ${picks.length}</div>
     <p class="sub" style="margin-top:0">Shown in Discover and "Need ideas?" when there aren't enough popular books yet. Six are shown each week, rotating.</p>
     <div class="card tbl-wrap"><table class="tbl picks"><thead><tr><th>Title</th><th>Author</th><th>ISBN (for the cover)</th><th>Pages</th><th>Genre</th><th></th></tr></thead><tbody>
@@ -5413,6 +5425,11 @@ Object.assign(actions, {
     if (err) { toast("Couldn't send: " + err); return; }
     const ph = data.phones ?? data.sent; toast(test ? 'Test sent to your phone 📱' : ph ? `Sent to ${data.sent} of ${ph} ${ph === 1 ? 'phone' : 'phones'} 🎉` : 'No members have club celebrations on yet');
     if (!test) { adm.cs = { club: c.id, title: '', body: '' }; paintPortalMain(); }
+  },
+  async 'set-wa'() {
+    const url = (document.getElementById('set-wa')?.value || '').trim();
+    if (url && !/^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(url)) { toast('That should be a channel link, like https://whatsapp.com/channel/…'); return; }
+    await setSetting('whatsapp', { url }, url ? 'Channel link saved' : 'Channel link removed');
   },
   async 'set-pop'() { await setSetting('popups', { save: document.getElementById('set-pop-save').checked, install: document.getElementById('set-pop-install').checked }, 'Pop-ups saved'); },
   'pk-add'() { adm.picks.push({ title: '', author: '', isbn: '', pages: '', genre: '' }); paintPortalMain(); const ins = document.querySelectorAll('[data-pk$=".title"]'); ins[ins.length - 1]?.focus(); },
