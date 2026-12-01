@@ -515,6 +515,10 @@ div.cr-card { cursor: default; }
 .cr-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .15rem; line-height: 1.45; }
 .cr-spoiler { all: unset; cursor: pointer; display: block; margin-top: .3rem; padding: .55rem .75rem; border-radius: var(--radius-md); background: var(--soft); color: var(--muted); font-size: .88rem; border: 1px dashed var(--line); }
 a.mrow { text-decoration: none; color: inherit; }
+.terms-box { display: flex; gap: .55rem; align-items: flex-start; margin: .8rem 0 .2rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-md); font-size: .86rem; line-height: 1.4; cursor: pointer; }
+.terms-box input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; accent-color: var(--accent); }
+.terms-box.shake { animation: tshake .5s; border-color: var(--danger, #c0392b); }
+@keyframes tshake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 .post-spoiler { margin: .5rem 0 .2rem; width: 100%; box-sizing: border-box; }
 .cr-spoiler:focus-visible, .cr-like:focus-visible, .cr-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .cr-acts { display: flex; gap: .4rem; align-items: center; margin-top: .35rem; }
@@ -1109,6 +1113,58 @@ const wasReported = id => { try { return JSON.parse(localStorage.getItem(reporte
 
 /* ---------- private reading log: pages read per book per day ---------- */
 const dayStr = d => { const x = new Date(d || Date.now()); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0'); };
+/* ---------- club rules (Terms of Use, supabase-update-23) ----------
+   Google Play needs people to agree to the rules before they first post anything others can see.
+   Asked once with a tick box beside the button (Share, Send, Start club, Save profile). Kept on the profile and on this phone. */
+const termsKey = () => 'sm.terms:' + ME;
+const termsAgreed = () => !!(db && db.me && db.me.termsAt) || (() => { try { return !!localStorage.getItem(termsKey()); } catch (e) { return false; } })();
+const termsBox = id => termsAgreed() ? '' : `<label class="terms-box"><input type="checkbox" id="${id}"> <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">club rules</a>: be kind, no hate, nothing explicit or illegal.</span></label>`;
+function termsOk(id) {
+  if (termsAgreed()) return true;
+  const el = document.getElementById(id);
+  if (el && el.checked) { db.me.termsAt = Date.now(); try { localStorage.setItem(termsKey(), String(db.me.termsAt)); } catch (e) {} save(); return true; }
+  toast('Please tick “I agree to the club rules” first'); if (el) { el.closest('.terms-box')?.classList.add('shake'); el.focus(); setTimeout(() => el.closest('.terms-box')?.classList.remove('shake'), 600); }
+  return false;
+}
+/* ---------- blocking a person (supabase-update-23) ----------
+   db.blocks.hide: everyone to hide from me, both ways (people I blocked and people who blocked me).
+   Their books, thoughts, lines, likes, club read messages and "reading now" are dropped when data loads. */
+const blockHide = () => new Set((db && db.blocks && db.blocks.hide) || []);
+const iBlocked = id => !!(db && db.blocks && (db.blocks.blocked || []).includes(id));
+const hiddenPerson = id => id !== ME && blockHide().has(id);
+/* ---------- Android back button (and swipe-back in browsers) ----------
+   While anything is open (a sheet, a club, a club read, the reading screen, a celebration, or a tab other than Home),
+   one extra history entry is kept, so Back closes that thing instead of leaving the app. */
+let navArmed = false, navSkip = false;
+function navOpenNow() {
+  if (PORTAL || !db) return false;
+  const cele = document.getElementById('cele-root'), sess = document.getElementById('session-root');
+  return !!(ui.sheet || ui.clubPage || ui.readPage || (cele && cele.innerHTML.trim()) || (sess && sess.querySelector('.sess')) || (ui.tab && ui.tab !== 'home'));
+}
+function navSync() {
+  if (PORTAL || navSkip) return;
+  const open = navOpenNow();
+  if (open && !navArmed) { try { history.pushState({ smNav: 1 }, ''); navArmed = true; } catch (e) {} }
+  else if (!open && navArmed) { navArmed = false; navSkip = true; history.back(); }
+}
+function navBack() {
+  const cele = document.getElementById('cele-root');
+  if (cele && cele.innerHTML.trim()) { cele.innerHTML = ''; return; }
+  if (ui.sheet) { closeSheet(); return; }
+  if (document.querySelector('#session-root .sess')) { actions['sess-min'](); return; }
+  if (ui.readPage) { actions['cr-back'](); return; }
+  if (ui.clubPage) { actions['club-back'](); return; }
+  if (ui.tab && ui.tab !== 'home') { ui.tab = 'home'; render(); scrollTo(0, 0); }
+}
+['render', 'renderSheet', 'sessRender'].forEach(n => { const f = window[n]; window[n] = function () { const r = f.apply(this, arguments); setTimeout(navSync, 0); return r; }; });
+try { const mo = new MutationObserver(() => setTimeout(navSync, 0)); ['cele-root', 'session-root'].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true }); }); } catch (e) {}
+addEventListener('popstate', () => {
+  if (PORTAL) return;
+  if (navSkip) { navSkip = false; setTimeout(navSync, 0); return; }
+  navArmed = false;
+  navBack();
+  setTimeout(navSync, 0);
+});
 /* ---------- usage records (supabase-update-22) ----------
    One small row per action in our own database (table events), for the admin portal's Usage and Activity views.
    No outside tracker. People can't read these rows back; they're deleted after 180 days.
@@ -1141,7 +1197,8 @@ function evOpen() {
   const k = 'sm.evOpen:' + authUser.id, d = dayStr();
   if (localStorage.getItem(k) === d) return;
   try { localStorage.setItem(k, d); } catch (e) {}
-  ev('open', isInstalled() ? 'installed' : 'browser');
+  const ua = navigator.userAgent, os = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : platform().replace('-other', '');
+  ev('open', (isInstalled() ? 'installed' : 'browser') + '|' + os);   // supabase-update-23 reads how and phone
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') evFlush(); else if (db) evOpen(); });
 function logPages(b, delta) {
@@ -1197,7 +1254,7 @@ const iso = ts => new Date(ts || Date.now()).toISOString();
 const bookRow = b => ({ id: b.id, user_id: ME, title: b.title, author: b.author || '', pages: b.pages || 0, page: b.page || 0, percent: b.percent || 0, track: !!tracked(b), status: b.status, cover_url: b.coverUrl || '', photo_url: b.photo || '', from_note: b.from || '', genre: b.genre || '', updated_at: iso(b.updatedAt), ...(b.visibleTo !== undefined ? { visible_to: b.visibleTo } : {}), ...(b.upRank != null ? { up_rank: b.upRank } : {}) });
 const postRow = p => ({ id: p.id, user_id: ME, title: p.title, author: p.author || '', pages: p.pages || 0, cover_url: p.coverUrl || '', reaction: p.reaction, text: p.text || '', photo_url: p.photo || '', private: !!p.private, created_at: iso(p.createdAt), ...(p.visibleTo !== undefined ? { visible_to: p.visibleTo } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.atPage ? { at_page: p.atPage } : {}), ...(p.spoiler !== undefined ? { spoiler: !!p.spoiler } : {}) });
 const groupRow = g => ({ id: g.id, name: g.name, code: g.code, created_by: ME, created_at: iso(g.createdAt) });
-const profileRow = () => ({ id: ME, name: db.me.name, show_progress: db.me.showProgress !== false, theme: db.me.theme || 'teal', daily_goal: db.me.goal || null, show_clubs: !!db.me.showClubs, avatar_url: db.me.avatar || '', bio: db.me.bio || '', fav_genres: db.me.genres || [], stamps: db.me.stamps || {}, show_stamps: !!db.me.showStamps, hidden_demos: db.me.hiddenDemos || [], ...(typeof db.me.showReadingNow === 'boolean' ? { show_reading_now: db.me.showReadingNow } : {}) });
+const profileRow = () => ({ ...(db.me.termsAt ? { terms_at: new Date(db.me.termsAt).toISOString() } : {}), id: ME, name: db.me.name, show_progress: db.me.showProgress !== false, theme: db.me.theme || 'teal', daily_goal: db.me.goal || null, show_clubs: !!db.me.showClubs, avatar_url: db.me.avatar || '', bio: db.me.bio || '', fav_genres: db.me.genres || [], stamps: db.me.stamps || {}, show_stamps: !!db.me.showStamps, hidden_demos: db.me.hiddenDemos || [], ...(typeof db.me.showReadingNow === 'boolean' ? { show_reading_now: db.me.showReadingNow } : {}) });
 const logRow = l => ({ id: l.id, user_id: ME, book_id: l.bookId, title: l.title, day: l.day, pages: l.pages, updated_at: iso(l.updatedAt), ...(l.minutes ? { minutes: l.minutes } : {}) });
 const rowToBook = r => ({ cloud: true, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, page: r.page || 0, percent: r.percent || 0, track: r.track, status: r.status, coverUrl: r.cover_url || '', photo: r.photo_url || '', from: r.from_note || '', genre: r.genre || '', updatedAt: Date.parse(r.updated_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.up_rank != null ? { upRank: r.up_rank } : {}) });
 const rowToPost = r => ({ cloud: true, private: !!r.private, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', reaction: r.reaction, text: r.text || '', photo: r.photo_url || '', createdAt: Date.parse(r.created_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.at_page ? { atPage: r.at_page } : {}), ...(r.spoiler ? { spoiler: true } : {}) });
@@ -1357,7 +1414,7 @@ async function pull() {
   }
   const userIds = [...new Set([ME, ...members.map(m => m.user_id)])];
   const since = dayStr(Date.now() - 400 * 86400000);
-  const [profs, books, posts, admin, log, likesRes, msRes, crRes, linesRes, sessRes] = await Promise.all([
+  const [profs, books, posts, admin, log, likesRes, msRes, crRes, linesRes, sessRes, blkRes] = await Promise.all([
     sb.from('profiles').select('id,name,show_progress,avatar_url,bio,fav_genres,stamps,show_stamps').in('id', userIds).is('deleted_at', null),
     sb.from('books').select('*').in('user_id', userIds).is('deleted_at', null),
     sb.from('posts').select('*').in('user_id', userIds).is('deleted_at', null).order('created_at', { ascending: false }).limit(300),
@@ -1367,10 +1424,13 @@ async function pull() {
     sb.from('club_milestones').select('group_id,n,reached_at').gte('reached_at', new Date(Date.now() - 7 * 86400000).toISOString()),
     sb.rpc('club_read_summary'),
     sb.from('lines').select('*').eq('user_id', ME).order('created_at', { ascending: false }).limit(2000),
-    sb.from('reading_sessions').select('*').eq('user_id', ME).order('started_at', { ascending: false }).limit(500)
+    sb.from('reading_sessions').select('*').eq('user_id', ME).order('started_at', { ascending: false }).limit(500),
+    sb.rpc('my_blocks')
   ]);
   if (profs.error) throw profs.error; if (books.error) throw books.error; if (posts.error) throw posts.error;
   isAdmin = !!admin.data;
+  const blocks = blkRes && !blkRes.error && blkRes.data ? { blocked: blkRes.data.blocked || [], hide: blkRes.data.hide || [] } : ((db || load() || {}).blocks || { blocked: [], hide: [] });
+  const hideSet = new Set(blocks.hide), keep = r => r.user_id === ME || !hideSet.has(r.user_id);
 
   const prev = db || load();
   // keep any of my local changes that haven't reached the cloud yet
@@ -1378,17 +1438,18 @@ async function pull() {
 
   db = {
     version: 3,
-    me: { id: ME, name: prof.name, showProgress: prof.show_progress !== false, theme: prof.theme || 'teal', goal: prof.daily_goal || 0, showClubs: !!prof.show_clubs, avatar: prof.avatar_url || '', bio: prof.bio || '', genres: prof.fav_genres || [], stamps: prof.stamps || {}, showStamps: !!prof.show_stamps, hiddenDemos: prof.hidden_demos || (prev && prev.me && prev.me.hiddenDemos) || [], showReadingNow: typeof prof.show_reading_now === 'boolean' ? prof.show_reading_now : (prev && prev.me ? prev.me.showReadingNow : undefined) },
+    me: { termsAt: prof.terms_at ? Date.parse(prof.terms_at) : 0, id: ME, name: prof.name, showProgress: prof.show_progress !== false, theme: prof.theme || 'teal', goal: prof.daily_goal || 0, showClubs: !!prof.show_clubs, avatar: prof.avatar_url || '', bio: prof.bio || '', genres: prof.fav_genres || [], stamps: prof.stamps || {}, showStamps: !!prof.show_stamps, hiddenDemos: prof.hidden_demos || (prev && prev.me && prev.me.hiddenDemos) || [], showReadingNow: typeof prof.show_reading_now === 'boolean' ? prof.show_reading_now : (prev && prev.me ? prev.me.showReadingNow : undefined) },
     log: (log.data || []).map(r => ({ id: r.id, bookId: r.book_id, title: r.title, day: r.day, pages: r.pages, ...(r.minutes ? { minutes: r.minutes } : {}), updatedAt: Date.parse(r.updated_at) || 0 })),
     users: [...profs.data.filter(p => p.id !== ME).map(p => ({ id: p.id, name: p.name, showProgress: p.show_progress !== false, avatar: p.avatar_url || '', bio: p.bio || '', genres: p.fav_genres || [], stamps: p.show_stamps ? (p.stamps || {}) : null }))],
     groups: [...groups.map(g => { const gm = members.filter(m => m.group_id === g.id && (m.user_id === ME || profs.data.some(p => p.id === m.user_id)));
       return { id: g.id, name: g.name, code: g.code, about: g.about || '', photo: g.photo_url || '', createdBy: g.created_by, createdAt: Date.parse(g.created_at),
         members: gm.map(m => m.user_id), roles: Object.fromEntries(gm.map(m => [m.user_id, m.role || 'member'])),
         hidden: hiddenRows.filter(x => x.group_id === g.id).map(x => x.post_id) }; })],
-    books: books.data.map(rowToBook),
-    posts: posts.data.map(rowToPost),
+    books: books.data.filter(keep).map(rowToBook),
+    posts: posts.data.filter(keep).map(rowToPost),
+    blocks,
     milestones: msRes && !msRes.error ? msRes.data : (prev && prev.milestones) || [],
-    likes: likesRes && !likesRes.error ? likesRes.data.map(r => ({ p: r.post_id, u: r.user_id })) : (prev && prev.likes) || [],
+    likes: likesRes && !likesRes.error ? likesRes.data.filter(keep).map(r => ({ p: r.post_id, u: r.user_id })) : (prev && prev.likes) || [],
     reads: crRes && !crRes.error && crRes.data && crRes.data.reads ? readsFromSummary(crRes.data) : (prev && prev.reads) || { reads: [], members: [], rsvp: [], suggestions: [] },
     lines: linesRes && !linesRes.error ? linesRes.data.map(r => ({ id: r.id, bookId: r.book_id, title: r.title, author: r.author || '', text: r.text || '', page: r.page, photoPath: r.photo_path || '', sharedPost: r.shared_post || null, createdAt: Date.parse(r.created_at) || Date.now(), cloud: true })) : (prev && prev.lines) || [],
     sessions: sessRes && !sessRes.error ? sessRes.data.map(r => ({ id: r.id, bookId: r.book_id, title: r.title, start: Date.parse(r.started_at), mins: r.minutes, pages: r.pages, cloud: true })).reverse() : (prev && prev.sessions) || []
@@ -1999,7 +2060,7 @@ function welcomeHTML() {
     <label class="hb-label" for="ob-name">What should your clubs call you?</label>
     <input class="hb-input" id="ob-name" placeholder="Your first name" autocomplete="given-name" maxlength="40" enterkeyhint="go">
     <button class="btn primary block" style="margin-top:.7rem" data-act="onboard">${pendingJoin ? 'Join the club' : 'Continue as guest'}</button>
-    <p class="sub" style="text-align:center;margin:.5rem 0 1rem">No sign-up needed. Save your shelf with an account anytime.</p>
+    <p class="sub" style="text-align:center;margin:.5rem 0 1rem">No sign-up needed. Save your shelf with an account anytime.<br><span class="small">See our <a href="terms.html" target="_blank" rel="noopener">club rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</span></p>
     <div class="mgroup">
       ${CLOUD ? `<button class="mrow" data-act="w-create"><span class="mi">☁️</span><span class="mt">Create free account<small>Use your books on any phone or laptop</small></span><span class="mc">›</span></button>` : ''}
       ${CLOUD && !pendingJoin ? `<button class="mrow" data-act="w-join"><span class="mi">🔑</span><span class="mt">Join with code<small>A friend gave you a club code</small></span><span class="mc">›</span></button>` : ''}
@@ -2418,6 +2479,7 @@ async function crLoad(rid, quiet) {
   if (r.demo || PREVIEW || !CLOUD || !sb) { const x = r.demo ? demoReadMsgs(r) : { msgs: [], likes: [] }; CRX.msgs = x.msgs; CRX.likes = x.likes; crPaint(); return; }
   if (!quiet) { CRX.loading = true; crPaint(); }
   const m = await sb.from('club_read_msgs').select('id,read_id,user_id,text,page,created_at,hidden_at').eq('read_id', rid).order('created_at', { ascending: true }).limit(500);
+  if (m.data) m.data = m.data.filter(x => !hiddenPerson(x.user_id));
   CRX.loading = false;
   if (m.error) { CRX.err = "Couldn't load the discussion. Pull down to refresh, or check your connection."; crPaint(); return; }
   const ids = m.data.map(x => x.id);
@@ -2529,6 +2591,7 @@ function readPageHTML(g, r) {
             <input class="hb-input" id="cr-page" type="number" inputmode="numeric" min="0" max="100000" value="${ui.crPage ?? (Number.isFinite(myPageIn(r)) ? myPageIn(r) : (r.pages || 0))}" aria-label="Page"></label>
           <button class="btn primary" data-act="cr-send" data-id="${r.id}">Send</button>
         </div>
+        ${termsBox('terms-cr')}
         <p class="small" style="margin:.35rem 0 0">Tick 🙈 if it gives away anything past a page. People who haven't got there yet see it blurred.</p>
       </div>`
       : `<div class="banner info"><span class="b-icon">📕</span><div class="sub" style="color:var(--ink)">This club read has ended. The discussion stays here to read.</div></div>`}`;
@@ -2679,6 +2742,7 @@ async function crSend(rid) {
   const r = readById(rid), g = r && db.groups.find(x => x.id === r.groupId), ta = document.getElementById('cr-text'); if (!r || !g || !ta) return;
   const text = ta.value.trim(); if (!text) { ta.focus(); return; }
   if (r.endedAt) return;
+  if (!termsOk('terms-cr')) return;
   const c = langCheck(text);
   if (c === 'block') { toast("That has a word that isn't allowed on Shelfmates. Please edit it before sending."); ta.focus(); return; }
   if (c === 'strong' && !confirm('Heads up: this has a strong word, and your club will see it.\n\nOK to send anyway, or Cancel to edit.')) return;
@@ -3012,7 +3076,8 @@ async function rnPush(on) {
 }
 async function rnRefresh() {
   if (!CLOUD || !sb || PREVIEW || !db || !authUser) return;
-  const { data, error } = await sb.from('reading_now').select('user_id,title,until').gt('until', new Date().toISOString());
+  const res = await sb.from('reading_now').select('user_id,title,until').gt('until', new Date().toISOString());
+  const error = res.error, data = res.data && res.data.filter(x => !hiddenPerson(x.user_id));
   if (error) return;
   const mates = new Set(myClubs().filter(g => !g.demo).flatMap(g => g.members));
   const list = (data || []).filter(r => r.user_id !== ME && r.title && mates.has(r.user_id) && userById(r.user_id)).map(r => ({ userId: r.user_id, title: r.title }));
@@ -3093,6 +3158,7 @@ function lineSheetHTML(d) {
       <span class="switch"><input type="checkbox" id="ln-share" ${d.share ? 'checked' : ''}><span></span></span></label>
     <label class="mrow static" style="margin-top:.5rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished the book tap to read it. Lines are also hidden from friends behind your page.</small></span>
       <span class="switch"><input type="checkbox" id="ln-spoil" ${d.spoil ? 'checked' : ''}><span></span></span></label>` : ''}
+    ${canShare ? termsBox('terms-line') : ''}
     <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="ln-save">Save</button></div>`;
 }
 function shareLine(l, spoiler) {
@@ -3262,6 +3328,7 @@ const rtActions = {
     const pg = parseInt(document.getElementById('ln-page')?.value, 10);
     const l = { id: uid(), bookId: b.id, title: b.title, author: b.author || '', text, page: Number.isFinite(pg) ? pg : null, photo: d.photo || '', createdAt: Date.now(), updatedAt: Date.now() };
     db.lines = [...(db.lines || []), l];
+    if (share && !termsOk('terms-line')) return;
     let post = null; if (share) post = shareLine(l, !!document.getElementById('ln-spoil')?.checked);
     ev('line', b.title, share ? 1 : 0);
     if (!save()) { db.lines = db.lines.filter(x => x.id !== l.id); if (post) db.posts = db.posts.filter(x => x.id !== post.id); return; }
@@ -3357,6 +3424,7 @@ function composeFormHTML() {
   return `${formBody}
     <p class="sub" style="text-align:center;margin-top:.8rem">${(edit ? edit.private : solo) ? '🔒 Only you can see this.' : '👥 Shows in every club you’re in.'}${edit ? '' : ' Your draft saves as you type.'}</p>
     ${edit ? `<button class="link" style="display:block;margin:.2rem auto 0;color:var(--danger,#c0392b)" data-act="delete-post" data-id="${edit.id}">🗑 Delete this entry</button>` : ''}
+    ${edit || solo ? '' : termsBox('terms-post')}
     <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="post" ${canPost ? '' : 'disabled'}>${edit ? 'Save' : solo ? 'Save' : 'Share'}</button></div>`;
 }
 
@@ -3399,7 +3467,7 @@ function renderSheet(animate) {
         ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
         ${email ? `<div class="mgroup">${mrow('sign-out', '', '🚪', 'Log out', null, 'danger')}</div>` : ''}
         <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
-        <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
+        <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html" target="_blank" rel="noopener">Club rules</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
         ${close()}`;
     } else if (page === 'account') {
       if (email) {
@@ -3464,6 +3532,7 @@ function renderSheet(animate) {
         <details class="stampbox" id="my-stamps" ${localStorage.getItem('sm.stampsOpen') === '0' ? '' : 'open'}><summary class="section-label">My stamps · ${earnedKeys(db.me.stamps).length} of ${STAMPS.length}</summary>
         ${stampGridHTML(db.me.stamps)}</details>
         <p class="sub">${db.me.showStamps ? '🏷️ People in your clubs can see the stamps you’ve earned.' : '🔒 Only you see your stamps. You can share them in Preferences.'}</p>
+        ${termsBox('terms-profile')}
         <div class="formbtns"><button class="btn" data-act="set-page" data-id="">‹ Settings</button><button class="btn primary" data-act="profile-save">Save</button></div>`;
     } else if (page === 'name') {
       inner = `${title('Your name')}<p class="sub">This is how people in your clubs see you.</p>
@@ -3559,7 +3628,7 @@ function renderSheet(animate) {
       ${PILLARS}
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
-      <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
+      <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html" target="_blank" rel="noopener">Club rules</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
       <button class="btn accent block" style="margin-top:1rem" data-act="about-invite">💌 Invite a friend</button>
       ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
       <div class="formbtns"><button class="btn" data-act="settings">‹ Settings</button><button class="btn primary" data-act="close">Done</button></div>`;
@@ -3591,6 +3660,7 @@ function renderSheet(animate) {
     inner = `${title('Start a club')}
       <label class="hb-label" for="g-name">Club name</label><input class="hb-input" id="g-name" maxlength="40" placeholder="e.g. Weekend Readers" enterkeyhint="done">
       <p class="sub">You'll get a link and a code to invite people next.</p>
+      ${termsBox('terms-club')}
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="create-save">Start club</button></div>`;
   }
   if (ui.sheet === 'invite') {
@@ -3600,6 +3670,13 @@ function renderSheet(animate) {
       <div class="card"><div class="code" aria-label="Club code ${esc(g.code)}">${esc(g.code.toUpperCase())}</div><p class="sub" style="text-align:center;margin:0">Friends can tap the link, or type this code in “Join with code”. No sign-up needed.</p></div>
       <div class="formbtns"><button class="btn" data-act="copy-link" data-id="${g.id}">${d.copied ? '✓ Copied' : '🔗 Copy link'}</button><button class="btn accent" data-act="whatsapp" data-id="${g.id}">Send on WhatsApp</button></div>
       ${close()}`;
+  }
+  if (ui.sheet === 'block-ask') {
+    const u = userById(d.id) || { name: 'this person' };
+    inner = `${title('Block ' + esc(u.name) + '?')}
+      <p class="sub" style="margin-top:0">You won't see ${esc(u.name)}'s books, thoughts, lines or club read messages, and they won't see yours. You'll both stay in any clubs you share, and they aren't told.</p>
+      <p class="sub">If they're bothering you, you can also report them, so the Shelfmates team can look into it.</p>
+      <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn danger" data-act="block-do" data-id="${d.id}">Block</button></div>`;
   }
   if (ui.sheet === 'member') {
     const u = userById(d.id) || { id: d.id, name: 'Member' };
@@ -3617,6 +3694,7 @@ function renderSheet(animate) {
       ${isMe ? `<p class="sub" style="margin:.4rem 0 0">${db.me.showClubs ? '👥 Your clubs are visible to people you share a club with.' : '👥 Your other clubs are private.'}</p>`
         : d.clubs && d.clubs.length ? `<p class="sub" style="margin:.4rem 0 0">👥 Also in: ${d.clubs.map(esc).join(', ')}</p>` : ''}
       ${(() => { const ks = earnedKeys(isMe ? db.me.stamps : u.stamps); return ks.length ? `<div class="stamp-row" aria-label="Stamps">${ks.map(k => `<span title="${esc(STAMP[k][1])}" role="img" aria-label="${esc(STAMP[k][1])}">${stampSVG(k)}</span>`).join('')}</div>` : ''; })()}
+      ${!isMe && iBlocked(d.id) ? `<div class="card" style="margin-top:.8rem"><b>🚫 You blocked ${esc(u.name)}</b><p class="sub" style="margin:.3rem 0 .6rem">You don't see each other's books, thoughts, lines or messages. You're both still in the same clubs.</p><button class="btn block" data-act="unblock" data-id="${d.id}">Unblock ${esc(u.name)}</button></div>` : ''}
       <div class="section-label">Reading now</div>
       ${now.length ? `<div class="shelf">${now.map(tile).join('')}</div>` : '<div class="sub">Nothing on the go right now.</div>'}
       <div class="section-label">Finished</div>
@@ -3628,6 +3706,11 @@ function renderSheet(animate) {
           ${isOwner(g) ? `<div class="chips" style="margin:0 0 .5rem">${[['owner', '👑 Owner'], ['mod', '🛡️ Moderator'], ['member', 'Member']].map(([k, l]) => `<button class="chip sm ${theirs === k ? 'on' : ''}" aria-pressed="${theirs === k}" data-act="club-role" data-club="${g.id}" data-user="${d.id}" data-id="${k}">${l}</button>`).join('')}</div>
           <p class="sub" style="margin:0 0 .5rem">Owners can manage everything. Moderators can remove members and hide thoughts.</p>` : ''}
           <button class="btn danger block" data-act="club-remove" data-club="${g.id}" data-user="${d.id}">Remove from ${esc(g.name)}</button>`; })()}
+      ${!isMe && !u.demo && CLOUD && !iBlocked(d.id) ? `<div class="mgroup" style="margin-top:1rem">
+        <button class="mrow danger" data-act="block-ask" data-id="${d.id}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}<small>You won't see each other's books, thoughts or messages</small></span></button>
+        ${wasReported('u:' + d.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates team has it.</small></span></div>`
+          : `<button class="mrow danger" data-act="report-user" data-id="${d.id}"><span class="mi">🚩</span><span class="mt">Report ${esc(u.name)}<small>Sends it to the Shelfmates team. They aren't told who reported them.</small></span></button>`}
+      </div>` : ''}
       <div class="section-label">What stayed with ${isMe ? 'you' : 'them'}</div>
       ${posts.length ? posts.map(p => `<div class="card"><div class="item-title" style="font-size:.9rem">${esc(p.title)} ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.3rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`).join('') : '<div class="sub">Nothing shared yet.</div>'}
       ${close()}`;
@@ -3779,6 +3862,7 @@ function renderSheet(animate) {
         ${g && canManage(g) ? `<button class="mrow" data-act="club-hide" data-club="${g.id}" data-id="${p.id}"><span class="mi">🙈</span><span class="mt">Hide from ${esc(g.name)}<small>It stays on ${esc(u.name)}'s profile and in other clubs. You can show it again from About.</small></span></button>` : ''}
         ${CLOUD ? (wasReported(p.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates team has it.</small></span></div>`
           : `<button class="mrow danger" data-act="post-report" data-id="${p.id}"><span class="mi">🚩</span><span class="mt">Report this thought<small>Sends it to the Shelfmates team. ${esc(u.name)} isn't told who reported it.</small></span></button>`) : ''}
+        ${CLOUD && !p.demo && p.userId !== ME ? `<button class="mrow danger" data-act="block-ask" data-id="${p.userId}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}<small>You won't see each other's books, thoughts or messages</small></span></button>` : ''}
       </div>
       ${close('Cancel')}`;
   }
@@ -3933,7 +4017,8 @@ const EV_GROUPS = { all: ['All', null], reading: ['📖 Reading', ['session', 'p
 function evText(e) {
   const b = `<i>${esc(e.ref || 'a book')}</i>`, n = e.n || 0, pt = (PUSH_T[e.ref] || 'a').toLowerCase();
   return ({
-    open: ['👋', `opened the app${e.ref === 'installed' ? ' (home screen app)' : ' (browser)'}`],
+    open: ['👋', (() => { const [how, os] = String(e.ref || '').split('|'); const OS = { android: 'Android', ios: 'iPhone', ipad: 'iPad', desktop: 'computer' };
+      return `opened the app (${how === 'play' ? 'Play Store app' : how === 'installed' ? 'home screen app' : 'browser'}${OS[os] ? ' · ' + OS[os] : ''})`; })()],
     session: ['⏱', `read for ${n} min · ${b}`],
     pages: ['📖', `read ${n} ${n === 1 ? 'page' : 'pages'} · ${b}`],
     finish: ['🎉', `finished ${b}`],
@@ -4006,7 +4091,9 @@ function usageHTML(u) {
       <tr><td>📖 Club read joins</td><td>${wk.read_joins}</td></tr><tr><td>💬 Club read messages</td><td>${wk.read_msgs}</td></tr>
       <tr><td>☁️ Guests who created an account</td><td>${wk.accounts}</td></tr></tbody></table></div>
     <div class="section-label">How people open it (last 30 days)</div>
-    <div class="stats"><div class="stat"><div class="n">${ins.installed}</div><div class="l">Home screen app</div></div><div class="stat"><div class="n">${ins.browser}</div><div class="l">Browser</div></div><div class="stat"><div class="n">${ins.push_on}</div><div class="l">Notifications on</div></div></div>
+    <div class="stats">${ins.play ? `<div class="stat"><div class="n">${ins.play}</div><div class="l">Play Store app</div></div>` : ''}<div class="stat"><div class="n">${ins.installed}</div><div class="l">Home screen app</div></div><div class="stat"><div class="n">${ins.browser}</div><div class="l">Browser</div></div><div class="stat"><div class="n">${ins.push_on}</div><div class="l">Notifications on</div></div></div>
+    ${ins.android !== undefined ? `<div class="stats" style="margin-top:.5rem"><div class="stat"><div class="n">${ins.android}</div><div class="l">🤖 Android</div></div><div class="stat"><div class="n">${ins.iphone}</div><div class="l">🍎 iPhone or iPad</div></div><div class="stat"><div class="n">${ins.computer}</div><div class="l">💻 Computer</div></div>${ins.unknown ? `<div class="stat"><div class="n">${ins.unknown}</div><div class="l">Not known yet</div></div>` : ''}</div>
+    <p class="small" style="margin:.3rem 0 0">Based on each person's latest visit. Phone type is recorded from 1 Dec, so earlier visitors show as "not known yet" until they open the app again.</p>` : ''}
     <div class="section-label">Notifications (last 30 days)</div>
     <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Type</th><th>Sent</th><th>Tapped</th><th>Tap rate</th></tr></thead><tbody>${push || '<tr><td colspan="4">None sent yet</td></tr>'}</tbody></table></div>`;
 }
@@ -4015,7 +4102,7 @@ function personActivityHTML(pa) {
   if (!pa) return '<div class="section-label">Activity</div><div class="sub">Run supabase-update-22.sql in Supabase to see activity here.</div>';
   const mm = n => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}` : `${n} min`;
   return `<div class="section-label">Activity</div>
-    <div class="meta">${pa.last_seen ? 'Last active ' + agoShort(pa.last_seen) : 'Not active yet'}${pa.last_open ? ' · last opened the app ' + agoShort(pa.last_open) : ''}${pa.installed === true ? ' · 📱 home screen app' : pa.installed === false ? ' · 🌐 browser' : ''}${pa.push_on ? ' · 🔔 notifications on' : ''}</div>
+    <div class="meta">${pa.last_seen ? 'Last active ' + agoShort(pa.last_seen) : 'Not active yet'}${pa.last_open ? ' · last opened the app ' + agoShort(pa.last_open) : ''}${pa.how === 'play' ? ' · 📱 Play Store app' : pa.installed === true ? ' · 📱 home screen app' : pa.installed === false ? ' · 🌐 browser' : ''}${({ android: ' · 🤖 Android', ios: ' · 🍎 iPhone', ipad: ' · 🍎 iPad', desktop: ' · 💻 computer' })[pa.os] || ''}${pa.terms_at ? '' : ' · club rules not agreed yet'}${pa.blocked_by ? ` · 🚫 blocked by ${pa.blocked_by} ${pa.blocked_by === 1 ? 'person' : 'people'}` : ''}${pa.push_on ? ' · 🔔 notifications on' : ''}</div>
     <div class="card tbl-wrap" style="margin-top:.5rem"><table class="tbl"><thead><tr><th></th><th>Last 30 days</th><th>All time</th></tr></thead><tbody>
       <tr><td>Days active</td><td>${pa.days_30}</td><td></td></tr>
       <tr><td>Pages read</td><td>${pa.pages_30}</td><td>${pa.pages_all}</td></tr>
@@ -4769,6 +4856,7 @@ const actions = {
   'create-save'() {
     const name = document.getElementById('g-name').value.trim();
     if (!name) { toast('Give your club a name'); return; }
+    if (!termsOk('terms-club')) return;
     const g = { id: uid(), name, code: joinCode(), members: [ME], createdBy: ME, createdAt: Date.now() };
     const wasSolo = isSolo();
     db.groups.push(g); save(); ev('create_club', g.name);
@@ -4822,6 +4910,33 @@ const actions = {
   'pv-restart'() { startPreview('new'); },
   'pv-exit'() { exitPreview(); },
   'post-menu'(id, el) { openSheet('post-menu', { club: el.dataset.club, id }); },
+  'block-ask'(id) { openSheet('block-ask', { id }); },
+  async 'block-do'(id) {
+    if (!CLOUD || !sb || !authUser) { toast("Can't block right now. Check your connection."); return; }
+    const { error } = await sb.from('blocks').insert({ blocker: ME, blocked: id });
+    if (error && !/duplicate/i.test(error.message)) { toast(/relation|exist|schema/i.test(error.message) ? 'Blocking needs a quick app update. Try again later.' : "Couldn't block: " + error.message); return; }
+    const u = userById(id) || { name: 'They' };
+    ui.sheet = null; ui.sheetData = {};
+    await clubRefresh();
+    toast(`Blocked ${u.name}`, () => actions.unblock(id));
+  },
+  async unblock(id) {
+    if (!sb || !authUser) return;
+    const { error } = await sb.from('blocks').delete().eq('blocker', ME).eq('blocked', id);
+    if (error) { toast("Couldn't unblock: " + error.message); return; }
+    ui.sheet = null; ui.sheetData = {};
+    await clubRefresh(); toast('Unblocked');
+  },
+  async 'report-user'(id) {
+    if (!CLOUD || !sb || !authUser) { toast("Can't report right now. Check your connection."); return; }
+    const u = userById(id) || { name: 'Member' }, g = ui.clubPage && db.groups.find(x => x.id === ui.clubPage);
+    const message = `🚩 Reported person\nName: ${u.name}\n${g ? 'Club: ' + g.name + '\n' : ''}Person id: ${id}`;
+    const device = (innerWidth >= 900 ? 'laptop' : 'phone') + ' · ' + platform() + (isInstalled() ? ' · app' : '');
+    const { error } = await sb.from('feedback').insert({ user_id: ME, name: db.me.name || '', email: signedInEmail() || null, message, images: [], page: 'report', device });
+    if (error) { toast("Couldn't send: " + error.message); return; }
+    try { const r = JSON.parse(localStorage.getItem(reportedKey()) || '[]'); r.push('u:' + id); localStorage.setItem(reportedKey(), JSON.stringify(r.slice(-200))); } catch (e) {}
+    renderSheet(); toast('Reported. Thanks for letting us know.');
+  },
   async 'post-report'(pid) {
     const p = db.posts.find(x => x.id === pid); if (!p || p.demo) return;
     if (!CLOUD || !sb || !authUser) { toast("Can't report right now. Check your connection."); return; }
@@ -5002,6 +5117,7 @@ const actions = {
     if (!b || !s.reaction) return;
     const text = (document.getElementById('thought')?.value || '').trim();
     if (!isSolo() && !langOK(text)) return;
+    if (!isSolo() && !termsOk('terms-post')) return;
     const draft = { ...s, text }, bSnap = { status: b.status, page: b.page, percent: b.percent, updatedAt: b.updatedAt }, logSnap = JSON.parse(JSON.stringify(db.log || []));
     const markDone = b.status !== 'finished' && !!document.getElementById('share-finished')?.checked;
     if (markDone && b.pages && tracked(b)) logPages(b, b.pages - b.page);
@@ -5059,6 +5175,8 @@ const actions = {
   'profile-save'() {
     const dr = ui.sheetData.draft, name = document.getElementById('pf-name').value.trim();
     if (!name) { toast("Name can't be empty"); return; }
+    const bio = document.getElementById('pf-bio').value.trim();
+    if ((bio || dr.avatar) && (bio !== (db.me.bio || '') || dr.avatar !== (db.me.avatar || '')) && !termsOk('terms-profile')) return;
     Object.assign(db.me, { name, bio: document.getElementById('pf-bio').value.trim(), genres: dr.genres, avatar: dr.avatar });
     save(); render(); backToMenu(); toast('Profile saved');
   },
