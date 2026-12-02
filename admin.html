@@ -528,6 +528,7 @@ a.mrow { text-decoration: none; color: inherit; }
 .me-av .av { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
 .nav-av { position: relative; display: inline-flex; }
 .nav-av .av { width: 1.55rem; height: 1.55rem; font-size: .8rem; }
+.amz-btn { display: inline-flex; margin-top: .5rem; text-decoration: none; }
 .nb-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--amber,#e0a030); margin-right: .35rem; vertical-align: .05rem; }
 .nav-av .syncdot { position: absolute; top: -.15rem; right: -.25rem; }
 .hb-nav button.on .nav-av .av { box-shadow: 0 0 0 2px var(--accent); }
@@ -654,7 +655,21 @@ const PORTAL = /\/admin(\.html)?$/.test(location.pathname);   // the admin porta
 
 const APP = { first: 'Shelfmates', second: '& Me' };
 // Amazon Associates tag (e.g. 'shelfmates-21'). Leave '' until you have one; a "Buy on Amazon" button appears once set.
-const AMAZON_TAG = '';
+/* Amazon affiliate: the tag can be changed or cleared in Admin portal → App settings */
+const AMAZON_DEFAULT = 'shelfmates01-21';
+const amzTag = () => { const c = appCfg().amazon; const t = String(c ? c.tag || '' : AMAZON_DEFAULT).trim(); return /^[A-Za-z0-9-]{3,40}$/.test(t) ? t : ''; };
+function isbn10(raw) {
+  const d = String(raw || '').replace(/[^0-9Xx]/g, '').toUpperCase();
+  if (d.length === 10) return d;
+  if (d.length !== 13 || !d.startsWith('978')) return '';
+  const b = d.slice(3, 12); let sum = 0; for (let i = 0; i < 9; i++) sum += (10 - i) * +b[i];
+  const c = (11 - sum % 11) % 11; return b + (c === 10 ? 'X' : String(c));
+}
+function amazonUrl(title, author, isbn) {
+  const tag = amzTag(); if (!tag) return '';
+  /* a title + author search always finds the Indian editions; an ISBN page can be a foreign edition that isn't sold here */
+  return `https://www.amazon.in/s?k=${encodeURIComponent([title, author].filter(Boolean).join(' '))}&i=stripbooks&tag=${encodeURIComponent(tag)}`;
+}
 const STORE_KEY = 'bookclub.v1';
 let ME = 'me';
 let sb = null, authUser = null, isAdmin = false;
@@ -3685,6 +3700,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
       <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html" rel="noopener">Deleting your data</a></p>
+      ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, Shelfmates earns from qualifying purchases. It helps keep Shelfmates running.</p>' : ''}
       ${isInstalled() ? '' : '<button class="btn primary block" style="margin-top:1rem" data-act="settings" data-id="install">📲 Install as app</button>'}
       <button class="btn accent block" style="margin-top:${isInstalled() ? '1' : '.5'}rem" data-act="about-invite">💌 Invite a friend</button>
       ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
@@ -3870,7 +3886,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         ${fcover(x)}
         <div><h2 class="sheet-title" style="margin:0 0 .2rem">${esc(x.title)}</h2><div class="sub">${esc(x.author || '')}</div>
           <div class="small" style="margin-top:.3rem">${[x.pages || (info && info.pages) ? (x.pages || info.pages) + ' pages' : '', info && info.year ? 'First published ' + info.year : ''].filter(Boolean).join(' · ')}</div>
-          <div style="margin-top:.5rem">${mine && mine.status !== 'want' ? '<span class="pill ok">✓ On your shelf</span>' : saveBtn(x.title, d.k === 'x' ? 'save-pick' : d.k === 'p' ? 'save-post' : 'save-book', d.k === 'x' ? d.id : x.id, '🔖 Want to read', 'font-size:.85rem')}</div></div>
+          <div style="margin-top:.5rem">${mine && mine.status !== 'want' ? '<span class="pill ok">✓ On your shelf</span>' : saveBtn(x.title, d.k === 'x' ? 'save-pick' : d.k === 'p' ? 'save-post' : 'save-book', d.k === 'x' ? d.id : x.id, '🔖 Want to read', 'font-size:.85rem')}</div>${amazonUrl(x.title, x.author) ? `<a class="btn sm amz-btn" href="${esc(amazonUrl(x.title, x.author))}" target="_blank" rel="noopener sponsored">🛒 Buy on Amazon</a><div class="small" style="margin-top:.2rem">Helps keep Shelfmates running</div>` : ''}</div>
       </div>
       <div class="section-label">About the book</div>
       ${!info ? '<div class="skel" style="height:.8rem;width:95%"></div><div class="skel" style="height:.8rem;width:85%;margin-top:.4rem"></div><div class="skel" style="height:.8rem;width:60%;margin-top:.4rem"></div>'
@@ -3882,7 +3898,6 @@ ${settingsRootHTML(false)}        ${close()}`;
       <div class="section-label">More</div>
       <div class="mgroup" style="margin-top:0">
         <a class="mrow" href="https://www.google.com/search?q=${q}%20book" target="_blank" rel="noopener"><span class="mi">🔎</span><span class="mt">More about this book<small>Reviews, ratings and where to buy</small></span><span class="mc">↗</span></a>
-        ${AMAZON_TAG ? `<a class="mrow" href="https://www.amazon.in/s?k=${q}&tag=${encodeURIComponent(AMAZON_TAG)}" target="_blank" rel="noopener sponsored"><span class="mi">🛒</span><span class="mt">Buy on Amazon<small>We may earn a small commission</small></span><span class="mc">↗</span></a>` : ''}
       </div>
       ${close()}`;
     tall = true;
@@ -5611,6 +5626,12 @@ function settingsHTML() {
     <input class="hb-input" id="set-wa" type="url" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc((s.whatsapp || {}).url || '')}">
     <div class="actions"><button class="btn primary" data-act="set-wa">Save link</button></div>
 
+    <div class="section-label">🛒 Amazon affiliate</div>
+    <p class="sub" style="margin-top:0">Your Associate ID, added to every "Buy on Amazon" link on book cards. Leave it empty and save to hide the buttons.</p>
+    <label class="sr" for="set-amz">Amazon Associate ID</label>
+    <input class="hb-input" id="set-amz" placeholder="shelfmates01-21" value="${esc(s.amazon ? s.amazon.tag || '' : AMAZON_DEFAULT)}">
+    <div class="actions"><button class="btn primary" data-act="set-amz">Save ID</button></div>
+
     <div class="section-label">⭐ Staff picks · ${picks.length}</div>
     <p class="sub" style="margin-top:0">Shown in Discover and "Need ideas?" when there aren't enough popular books yet. Six are shown each week, rotating.</p>
     <div class="card tbl-wrap"><table class="tbl picks"><thead><tr><th>Title</th><th>Author</th><th>ISBN (for the cover)</th><th>Pages</th><th>Genre</th><th></th></tr></thead><tbody>
@@ -5658,6 +5679,11 @@ Object.assign(actions, {
     if (err) { toast("Couldn't send: " + err); return; }
     const ph = data.phones ?? data.sent; toast(test ? 'Test sent to your phone 📱' : ph ? `Sent to ${data.sent} of ${ph} ${ph === 1 ? 'phone' : 'phones'} 🎉` : 'No members have club celebrations on yet');
     if (!test) { adm.cs = { club: c.id, title: '', body: '' }; paintPortalMain(); }
+  },
+  async 'set-amz'() {
+    const tag = (document.getElementById('set-amz')?.value || '').trim();
+    if (tag && !/^[A-Za-z0-9-]{3,40}$/.test(tag)) { toast('That doesn\'t look like an Associate ID, like shelfmates01-21'); return; }
+    await setSetting('amazon', { tag }, tag ? 'Amazon ID saved' : 'Amazon buttons hidden');
   },
   async 'set-wa'() {
     const url = (document.getElementById('set-wa')?.value || '').trim();
