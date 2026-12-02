@@ -533,6 +533,24 @@ body.in-session { overflow: hidden; }
 .sess.idle .sess-fade { opacity: 0; pointer-events: none; }
 .sess.idle { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .sess-fade { transition: none; } }
+/* sideways phone: the running timer becomes one big clock, edge to edge (bedside-clock style) */
+@media (orientation: landscape) and (max-height: 540px) {
+  .sess.focus { display: flex; flex-direction: column; overflow: hidden; padding: calc(env(safe-area-inset-top) + .4rem) calc(1.2rem + env(safe-area-inset-right)) calc(env(safe-area-inset-bottom) + .5rem) calc(1.2rem + env(safe-area-inset-left)); }
+  .sess.focus .sess-top { max-width: none; width: 100%; }
+  .sess.focus .sess-body { flex: 1; max-width: none; width: 100%; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; }
+  .sess.focus .sess-cover.small-cover { position: absolute; left: 0; top: 0; width: 2.6rem; margin: 0; opacity: .5; }
+  .sess.focus .sess-book { position: absolute; left: 3.3rem; top: .15rem; max-width: 40vw; text-align: left; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sess.focus .sess-time { font-size: min(30vw, 62vh); margin: 0; letter-spacing: .01em; font-weight: 400; }
+  .sess.focus .sess-time.soft { font-size: min(12vw, 22vh); }
+  .sess.focus .sess-count { margin-top: .1rem !important; }
+  .sess.focus .sess-fade .actions { margin-top: .5rem !important; max-width: 36rem; margin-left: auto; margin-right: auto; }
+  .sess.focus .sess-fade .btn.big { display: none; }
+  .sess.focus .sess-fade .actions .btn { white-space: nowrap; min-height: 2.7rem; padding: 0 1rem; }
+  .sess.focus .sess-fade .land-done { display: inline-flex !important; }
+  .sess.focus .sess-fade > p.small { display: none; }
+  .sess.focus .banner { position: absolute; bottom: 0; left: 0; right: 0; margin: 0 !important; z-index: 2; }
+}
+.land-done { display: none !important; }
 /* minimised: a small bar above the bottom menu */
 .sess-mini { position: fixed; z-index: 12; left: calc(1rem + env(safe-area-inset-left)); right: 5.4rem; bottom: calc(5rem + env(safe-area-inset-bottom)); max-width: 22rem;
   display: flex; align-items: center; gap: .55rem; padding: .55rem .9rem; border-radius: var(--radius-pill); border: none; cursor: pointer;
@@ -3000,7 +3018,7 @@ function sessHTML(s) {
   const started = new Date(s.startedAt).toLocaleTimeString('en-IN', { hour: 'numeric', minute: '2-digit' });
   return `<div class="sess-top sess-fade"><button class="iconbtn" data-act="sess-min" aria-label="Minimise. The timer keeps running">⌄</button>
       <span class="small">🔒 Only you see your reading time</span>
-      <span class="row" style="gap:.2rem"><button class="iconbtn" data-act="sess-hide" aria-label="${s.hidden ? 'Show the timer' : 'Hide the timer'}">${s.hidden ? '⏱' : '🙈'}</button>
+      <span class="row" style="gap:.2rem">${fsOK() ? `<button class="iconbtn" data-act="sess-fs" aria-label="${document.fullscreenElement ? 'Leave full screen' : 'Full screen, sideways'}">${document.fullscreenElement ? '🗗' : '⛶'}</button>` : ''}<button class="iconbtn" data-act="sess-hide" aria-label="${s.hidden ? 'Show the timer' : 'Hide the timer'}">${s.hidden ? '⏱' : '🙈'}</button>
       <button class="iconbtn" data-act="sess-cancel" aria-label="Stop without saving">✕</button></span></div>
     <div class="sess-body">
       <div class="sess-cover small-cover">${fcover(b)}</div>
@@ -3012,7 +3030,8 @@ function sessHTML(s) {
           <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
           <div class="actions" style="margin-top:.5rem"><button class="btn primary" data-act="rn-choose" data-id="1">Yes, show them</button><button class="btn" data-act="rn-choose" data-id="0">Not now</button></div></div></div>` : ''}
       <div class="sess-fade"><div class="actions" style="margin-top:1.4rem"><button class="btn" style="flex:1" data-act="sess-pause">${paused ? '▶ Resume' : '⏸ Pause'}</button>
-        <button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button></div>
+        <button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>
+        <button class="btn accent land-done" style="flex:1" data-act="sess-done">Done reading</button></div>
       <button class="btn accent block big" style="margin-top:.6rem" data-act="sess-done">Done reading</button>
       <p class="small" style="text-align:center;margin:.7rem 0 0">Tap ⌄ to use the app while the timer runs</p></div>
     </div>`;
@@ -3046,7 +3065,11 @@ function sessWake() { sessIdleAt = Date.now(); document.querySelector('.sess.idl
 let sessSwallow = 0;   // the tap that wakes the buttons doesn't also press one
 ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, e => { if (document.querySelector('.sess.idle') && e.target.closest && e.target.closest('.sess')) { sessWake(); if (ev === 'pointerdown') sessSwallow = Date.now(); } else if (document.querySelector('.sess')) sessIdleAt = Date.now(); }, true));
 document.addEventListener('click', e => { if (sessSwallow && Date.now() - sessSwallow < 700) { sessSwallow = 0; e.preventDefault(); e.stopPropagation(); } }, true);
-function sessEnd() { sessSet(null); keepAwake(false); rnPush(false); sessRender(); render(); }
+function sessEnd() { fsExit(); sessSet(null); keepAwake(false); rnPush(false); sessRender(); render(); }
+/* ⛶ full screen + sideways (Android; iPhones don't allow it for web apps, turning the phone works there) */
+const fsOK = () => !!(document.fullscreenEnabled && document.documentElement.requestFullscreen) && !/iPhone|iPad|iPod/.test(navigator.userAgent);
+function fsExit() { try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch (e) {} if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); }
+document.addEventListener('fullscreenchange', () => { if (document.querySelector('.sess.focus')) sessRender(); });
 document.addEventListener('visibilitychange', () => { const s = db && sessGet(); if (document.visibilityState === 'visible' && s && s.step === 'run' && !s.pausedAt && !s.min) keepAwake(true); });
 
 /* ---------- 🟢 reading right now ---------- */
@@ -3274,7 +3297,13 @@ async function storyImage(span, withCovers = true) {
 const rtActions = {
   'sess-start'(id) { sessStart(id || sessCurrentBookId()); },
   'read-along'() { const id = sessCurrentBookId(); if (id) { sessStart(id); toast('📖 Reading along. Enjoy!'); } else { openSheet('add'); toast('Add the book you’re reading, then read along'); } },
-  'sess-min'() { const s = sessGet(); if (!s) return; s.min = true; sessSet(s); keepAwake(false); sessRender(); render(); },
+  async 'sess-fs'() {
+    if (document.fullscreenElement) { fsExit(); return; }
+    try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { toast("Full screen isn't available here. Turn your phone sideways instead."); return; }
+    try { await screen.orientation.lock('landscape'); } catch (e) {}
+  },
+  'sess-min'() {
+    fsExit(); const s = sessGet(); if (!s) return; s.min = true; sessSet(s); keepAwake(false); sessRender(); render(); },
   'sess-max'() { const s = sessGet(); if (!s) return; s.min = false; sessSet(s); sessRender(); if (!s.pausedAt) keepAwake(true); },
   'sess-pause'() { const s = sessGet(); if (!s) return; if (s.pausedAt) { s.pausedMs = (s.pausedMs || 0) + (Date.now() - s.pausedAt); s.pausedAt = null; } else s.pausedAt = Date.now(); sessSet(s); sessRender(); rnPush(!s.pausedAt); },
   'sess-hide'() { const s = sessGet(); if (!s) return; s.hidden = !s.hidden; sessSet(s); sessRender(); },
