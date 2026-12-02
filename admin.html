@@ -523,6 +523,13 @@ div.cr-card { cursor: default; }
 .cr-text { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: .15rem; line-height: 1.45; }
 .cr-spoiler { all: unset; cursor: pointer; display: block; margin-top: .3rem; padding: .55rem .75rem; border-radius: var(--radius-md); background: var(--soft); color: var(--muted); font-size: .88rem; border: 1px dashed var(--line); }
 a.mrow { text-decoration: none; color: inherit; }
+.me-head { display: flex; align-items: center; gap: .9rem; margin-top: .4rem; }
+.me-av { all: unset; cursor: pointer; border-radius: 50%; }
+.me-av .av { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
+.nav-av { position: relative; display: inline-flex; }
+.nav-av .av { width: 1.55rem; height: 1.55rem; font-size: .8rem; }
+.nav-av .syncdot { position: absolute; top: -.15rem; right: -.25rem; }
+.hb-nav button.on .nav-av .av { box-shadow: 0 0 0 2px var(--accent); }
 .terms-box { display: flex; gap: .55rem; align-items: flex-start; margin: .8rem 0 .2rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-md); font-size: .86rem; line-height: 1.4; cursor: pointer; }
 .terms-box input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; accent-color: var(--accent); }
 .terms-box.shake { animation: tshake .5s; border-color: var(--danger, #c0392b); }
@@ -1180,6 +1187,7 @@ function navBack() {
   if (document.querySelector('#session-root .sess')) { actions['sess-min'](); return; }
   if (ui.readPage) { actions['cr-back'](); return; }
   if (ui.clubPage) { actions['club-back'](); return; }
+  if (ui.tab === 'share') { ui.tab = 'me'; render(); scrollTo(0, 0); return; }
   if (ui.tab && ui.tab !== 'home') { ui.tab = 'home'; render(); scrollTo(0, 0); }
 }
 ['render', 'renderSheet', 'sessRender'].forEach(n => { const f = window[n]; window[n] = function () { const r = f.apply(this, arguments); setTimeout(navSync, 0); return r; }; });
@@ -2033,24 +2041,24 @@ function render() {
   if (!render.st) { render.st = 1; setTimeout(checkStamps, 800); }
   if (display.mood === 'match') applyDisplay();
   if (ui.club !== 'all' && !db.groups.find(g => g.id === ui.club)) ui.club = 'all';
-  const titles = { home: '', shelf: 'My shelf', discover: 'Discover', share: isSolo() ? 'My reading journal' : 'My thoughts' };
+  const titles = { home: '', shelf: 'My shelf', discover: 'Discover', me: 'Me', share: isSolo() ? 'My reading journal' : 'My thoughts' };
   const club = ui.clubPage ? db.groups.find(g => g.id === ui.clubPage) : null;
   if (ui.clubPage && !club) ui.clubPage = null;
   if (!ui.clubPage) ui.readPage = null;
-  const body = club ? clubPageHTML(club) : ui.tab === 'shelf' ? shelfHTML() : ui.tab === 'discover' ? discoverHTML() : ui.tab === 'share' ? shareHTML() : homeHTML();
-  const tab = (k, ic, label) => `<button class="${ui.tab === k && !club ? 'on' : ''}" data-act="tab" data-id="${k}" ${ui.tab === k ? 'aria-current="page"' : ''}><span class="ic">${ic}</span>${label}</button>`;
+  const body = club ? clubPageHTML(club) : ui.tab === 'shelf' ? shelfHTML() : ui.tab === 'discover' ? discoverHTML() : ui.tab === 'share' ? shareHTML() : ui.tab === 'me' ? meHTML() : homeHTML();
+  const onTab = k => !club && (ui.tab === k || (k === 'me' && ui.tab === 'share'));
+  const tab = (k, ic, label) => `<button class="${onTab(k) ? 'on' : ''}" data-act="tab" data-id="${k}" ${onTab(k) ? 'aria-current="page"' : ''}><span class="ic">${ic}</span>${label}</button>`;
   app.innerHTML = `
     <header class="hb-header">
       ${club ? `<div class="row grow" style="gap:.4rem;min-width:0"><button class="iconbtn" style="border:none" aria-label="Back" data-act="${ui.readPage ? 'cr-back' : 'club-back'}">‹</button>${clubBadge(club, 'sm')}<h1 class="hb-logo" style="font-size:1.3rem">${esc(club.name)}</h1></div>
         ${club.demo ? '' : `<button class="btn accent" data-act="invite" data-id="${club.id}">💌 Invite</button>`}` : ui.tab === 'home' ? `<h1 class="hb-logo" style="margin:0"><button data-act="about" aria-label="About ${APP.first} ${esc(APP.second)}" style="all:unset;cursor:pointer">${APP.first} <span>${esc(APP.second)}</span></button></h1>` : `<h1 class="hb-logo">${titles[ui.tab]}</h1>`}
-      ${club ? '' : `<button class="iconbtn" aria-label="Settings" data-act="settings">⚙︎`}${CLOUD ? `<span class="syncdot ${dotClass()}" id="syncdot"></span>` : ''}${club ? '' : '</button>'}
+      ${ui.tab === 'share' && !club ? '<button class="btn" data-act="tab" data-id="me">‹ Me</button>' : ''}
     </header>
-    <main class="hb-main">${ui.offline ? `<div class="banner warn" style="margin-top:.4rem"><span class="b-icon">📡</span><div class="sub" style="color:var(--ink)"><b>You're offline.</b> Showing your saved shelf. New books and thoughts are kept and sync when you're back.</div></div>` : ''}${body}<div class="fb-foot"><button data-act="feedback">💬 Send feedback</button></div></main>
-    ${club || ui.tab !== 'share' ? '<button class="fab fixed" aria-label="Add a book" data-act="add-open">+</button>' : ''}
+    <main class="hb-main">${ui.offline ? `<div class="banner warn" style="margin-top:.4rem"><span class="b-icon">📡</span><div class="sub" style="color:var(--ink)"><b>You're offline.</b> Showing your saved shelf. New books and thoughts are kept and sync when you're back.</div></div>` : ''}${body}${ui.tab === 'me' && !club ? '' : '<div class="fb-foot"><button data-act="feedback">💬 Send feedback</button></div>'}</main>
+    ${club || (ui.tab !== 'share' && ui.tab !== 'me') ? '<button class="fab fixed" aria-label="Add a book" data-act="add-open">+</button>' : ''}
     <nav class="hb-nav fixed" aria-label="Sections"><div class="inner">
       <div class="side-logo">${APP.first} <span>${esc(APP.second)}</span></div>
-      ${tab('home', '🏠', 'Home')}${tab('shelf', '📚', 'Shelf')}${tab('discover', '🧭', 'Discover')}${tab('share', '✍️', isSolo() ? 'Journal' : 'Thoughts')}
-      <button class="side-only" data-act="settings"><span class="ic">⚙️</span>Settings</button>
+      ${tab('home', '🏠', 'Home')}${tab('shelf', '📚', 'Shelf')}${tab('discover', '🧭', 'Discover')}${tab('me', `<span class="nav-av">${avatar(db.me, 'xs')}${CLOUD ? `<span class="syncdot ${dotClass()}" id="syncdot"></span>` : ''}</span>`, 'Me')}
     </div></nav>`;
   renderSheet();
 }
@@ -3031,8 +3039,9 @@ function sessHTML(s) {
       <p class="sess-sum">${r.mins >= 1 ? `⏱ ${fmtMins(r.mins)}` : ''}${r.mins >= 1 && r.pages > 0 ? ' · ' : ''}${r.pages > 0 ? `📖 ${r.pages} ${r.pages === 1 ? 'page' : 'pages'}` : ''}</p>
       <p class="sub" style="text-align:center;margin:.2rem 0 0">This week: ${fmtMins(weekMinutes())} · 🔒 only you see this</p>
       ${atEnd ? `<button class="btn accent block" style="margin-top:1rem" data-act="sess-finish" data-id="${b.id}">✓ I finished it</button>` : ''}
-      <div class="actions" style="margin-top:${atEnd ? '.5' : '1'}rem"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>
-        <button class="btn ${atEnd ? '' : 'primary'}" style="flex:1" data-act="sess-close">Close</button></div>
+      <div class="actions" style="margin-top:${atEnd ? '.5' : '1'}rem"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">🔖 Save a line</button>
+        <button class="btn" style="flex:1" data-act="sess-share" data-id="${b.id}">💬 ${isSolo() ? 'Write an entry' : 'Share a thought'}</button></div>
+      <button class="btn ${atEnd ? '' : 'primary'} block" style="margin-top:.5rem" data-act="sess-close">Close</button>
     </div>`;
   }
   const ask = db.me.showReadingNow == null && CLOUD && !PREVIEW && realClubs().length;
@@ -3422,6 +3431,30 @@ function draftLoad() { if (ui.draftLoaded || !db) return; ui.draftLoaded = true;
 function draftSave() { if (ui.share.editId) return; try { localStorage.setItem(draftKey(), JSON.stringify({ bookId: ui.share.bookId, reaction: ui.share.reaction, text: ui.share.text, photo: ui.share.photo, finished: ui.share.finished, spoiler: !!ui.share.spoiler })); } catch (e) {} }
 function draftClear() { try { localStorage.removeItem(draftKey()); } catch (e) {} }
 const hasDraft = () => { draftLoad(); return !ui.share.editId && !!(ui.share.bookId || (ui.share.text || '').trim() || ui.share.photo); };
+/* ---------- 👤 Me tab: you, your stuff, and settings ---------- */
+function meHTML() {
+  const yr = new Date().getFullYear(), solo = isSolo();
+  const fin = myBooks().filter(b => b.status === 'finished' && new Date(b.updatedAt || 0).getFullYear() === yr).length;
+  const mins = (db.log || []).filter(l => String(l.day || '').startsWith(yr + '-')).reduce((n, l) => n + (l.minutes || 0), 0);
+  const nStamps = Object.keys(db.me.stamps || {}).length;
+  const nThoughts = db.posts.filter(p => p.userId === ME && !p.demo).length, nLines = myLines().length;
+  const bits = [`${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}`, mins ? fmtMins(mins) + ' read' : '', nStamps ? `🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}` : ''].filter(Boolean);
+  return `<div class="card me-head">
+      <button class="me-av" data-act="settings" data-id="profile" aria-label="Edit your profile">${avatar(db.me, 'lg')}</button>
+      <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${esc(db.me.name)}</div>
+        ${db.me.bio ? `<div class="sub" style="margin:.1rem 0 0">${esc(db.me.bio)}</div>` : ''}
+        <div class="meta" style="margin-top:.3rem">${bits.join(' · ')}</div></div>
+      <button class="btn" data-act="settings" data-id="profile">Edit</button>
+    </div>
+    <div class="section-label">Your reading</div>
+    <div class="mgroup" style="margin-top:0">
+      <button class="mrow" data-act="tab" data-id="share"><span class="mi">${solo ? '📓' : '✍️'}</span><span class="mt">${solo ? 'My journal' : 'My thoughts'}<small>${solo ? 'Your private notes on each book' : 'What you shared, plus private entries'}</small></span><span class="ms">${nThoughts || ''}</span><span class="mc">›</span></button>
+      <button class="mrow" data-act="lines-open"><span class="mi">🔖</span><span class="mt">My lines<small>Sentences you saved</small></span><span class="ms">${nLines || ''}</span><span class="mc">›</span></button>
+      <button class="mrow" data-act="story-open"><span class="mi">📈</span><span class="mt">My reading story<small>This month and this year</small></span><span class="mc">›</span></button>
+    </div>
+    <div class="section-label">Settings</div>
+    <div class="me-settings">${settingsRootHTML(true)}</div>`;
+}
 function shareHTML() {
   draftLoad();
   const solo = isSolo();
@@ -3486,26 +3519,7 @@ function renderSheet(animate) {
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!page) {
       inner = `${title('Settings')}
-        <div class="mgroup">
-          ${CLOUD ? (email ? mrow('set-page', 'account', '☁️', 'Account &amp; sync', email) : `<button class="mrow" data-act="set-page" data-id="account"><span class="mi">☁️</span><span class="mt">Create account / Sign in<small>Use on other devices</small></span><span class="ms" style="color:var(--warning);font-weight:600">● Not backed up</span><span class="mc">›</span></button>`) : ''}
-          <button class="mrow" data-act="set-page" data-id="profile"><span class="mi" style="width:auto">${avatar(db.me, 'sm')}</span><span class="mt">Your profile<small>${esc(db.me.name)}${db.me.bio ? ' · ' + esc(db.me.bio) : ''}</small></span><span class="mc">›</span></button>
-        </div>
-        <div class="mgroup">
-          ${mrow('set-page', 'prefs', '🔔', 'Preferences', [db.me.showProgress ? 'Progress shared' : 'Progress hidden', db.me.goal ? 'Goal ' + db.me.goal : ''].filter(Boolean).join(' · '))}
-          ${mrow('story-open', '', '📈', 'My reading story', 'This month and this year')}
-          ${mrow('set-page', 'display', '🎨', 'Reading mood &amp; display', (display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + { dark: 'Dark', light: 'Light', auto: 'Auto' }[display.mode])}
-          ${mrow('set-page', 'data', '💾', 'Data &amp; backup', CLOUD ? (syncState === 'error' ? 'Not synced' : 'Synced') : 'This phone only')}
-          ${standalone ? '' : mrow('set-page', 'install', '📲', 'Install as app', '')}
-          ${mrow('set-page', 'help', '📖', 'How to use', '')}
-          ${mrow('about', '', 'ℹ️', 'About ' + APP.first + ' ' + esc(APP.second), '')}
-          ${mrow('feedback', '', '💬', 'Send feedback', 'Ideas, bugs, anything')}
-        </div>
-        ${waRow()}
-        ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
-        ${email ? `<div class="mgroup">${mrow('sign-out', '', '🚪', 'Log out', null, 'danger')}</div>` : ''}
-        <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
-        <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html" target="_blank" rel="noopener">Club rules</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
-        ${close()}`;
+${settingsRootHTML(false)}        ${close()}`;
     } else if (page === 'account') {
       if (email) {
         inner = `${title('Account &amp; sync')}
@@ -3991,6 +4005,33 @@ function sheetHeader(sh) {
   head.appendChild(right);
   sh.prepend(head);
   if (!last.querySelector('button')) last.remove();
+}
+/* the Settings list: in the Settings sheet, and on the 👤 Me tab (inPage: rows open the Settings sheet at that page) */
+function settingsRootHTML(inPage) {
+  const email = signedInEmail();
+  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+  const mrow = (act, id, mi, mt, ms, cls = '') => { if (inPage && act === 'set-page') act = 'settings';
+    return `<button class="mrow ${cls}" data-act="${act}" data-id="${id}"><span class="mi">${mi}</span><span class="mt">${mt}</span>${ms !== null ? `<span class="ms">${esc(ms || '')}</span><span class="mc">›</span>` : ''}</button>`; };
+  const html = `        <div class="mgroup">
+          ${CLOUD ? (email ? mrow('set-page', 'account', '☁️', 'Account &amp; sync', email) : `<button class="mrow" data-act="${inPage ? 'settings' : 'set-page'}" data-id="account"><span class="mi">☁️</span><span class="mt">Create account / Sign in<small>Use on other devices</small></span><span class="ms" style="color:var(--warning);font-weight:600">● Not backed up</span><span class="mc">›</span></button>`) : ''}
+          ${inPage ? '' : `<button class="mrow" data-act="${inPage ? 'settings' : 'set-page'}" data-id="profile"><span class="mi" style="width:auto">${avatar(db.me, 'sm')}</span><span class="mt">Your profile<small>${esc(db.me.name)}${db.me.bio ? ' · ' + esc(db.me.bio) : ''}</small></span><span class="mc">›</span></button>`}
+        </div>
+        <div class="mgroup">
+          ${mrow('set-page', 'prefs', '🔔', 'Preferences', [db.me.showProgress ? 'Progress shared' : 'Progress hidden', db.me.goal ? 'Goal ' + db.me.goal : ''].filter(Boolean).join(' · '))}
+          ${inPage ? '' : mrow('story-open', '', '📈', 'My reading story', 'This month and this year')}
+          ${mrow('set-page', 'display', '🎨', 'Reading mood &amp; display', (display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + { dark: 'Dark', light: 'Light', auto: 'Auto' }[display.mode])}
+          ${mrow('set-page', 'data', '💾', 'Data &amp; backup', CLOUD ? (syncState === 'error' ? 'Not synced' : 'Synced') : 'This phone only')}
+          ${standalone ? '' : mrow('set-page', 'install', '📲', 'Install as app', '')}
+          ${mrow('set-page', 'help', '📖', 'How to use', '')}
+          ${mrow('about', '', 'ℹ️', 'About ' + APP.first + ' ' + esc(APP.second), '')}
+          ${mrow('feedback', '', '💬', 'Send feedback', 'Ideas, bugs, anything')}
+        </div>
+        ${waRow()}
+        ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
+        ${email ? `<div class="mgroup">${mrow('sign-out', '', '🚪', 'Log out', null, 'danger')}</div>` : ''}
+        <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+        <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html" target="_blank" rel="noopener">Club rules</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>`;
+  return html;
 }
 /* swipe a sheet down by its top bar to close it (phones) */
 (() => {
@@ -5110,6 +5151,7 @@ const actions = {
     celebrate('finish', b, () => { db.log = logSnap; updBook(id, snap); render(); recheckStamps(); toast('Back to Reading now'); });
   },
   'share-this'(id) { composeFor(id); },
+  'sess-share'(id) { sessEnd(); composeFor(id); },
   'compose-open'() { draftLoad(); ui.share.editId = null; openSheet('compose'); },
   'entry-edit'(id) {
     const p = db.posts.find(x => x.id === id); if (!p) return;
