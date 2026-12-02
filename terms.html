@@ -22,6 +22,7 @@ h1 { font-family: Fraunces, Georgia, serif; font-size: 2.2rem; line-height: 1.15
 h2 { font-family: Fraunces, Georgia, serif; font-size: 1.35rem; margin: 2rem 0 .4rem; }
 .sub { color: var(--muted); margin: 0 0 1.5rem; }
 a { color: var(--accent); }
+.back { display: inline-block; margin: 0 0 1rem; padding: .5rem .9rem .5rem .6rem; border-radius: 999px; background: color-mix(in srgb, var(--accent) 12%, transparent); text-decoration: none; font-weight: 600; font-size: .95rem; }
 ul, ol { padding-left: 1.3rem; } li { margin: .3rem 0; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 1rem; padding: 1rem 1.2rem; margin: 1rem 0; }
 table { width: 100%; border-collapse: collapse; font-size: .95rem; } th, td { text-align: left; vertical-align: top; padding: .55rem .5rem; border-bottom: 1px solid var(--line); } th { color: var(--muted); font-weight: 600; }
@@ -30,6 +31,7 @@ footer { margin-top: 3rem; color: var(--muted); font-size: .9rem; }
 </head>
 <body>
 <main>
+<a class="back" href="./" onclick="if(history.length>1&&document.referrer.indexOf(location.host)>-1){history.back();return false}">‹ Back to the app</a>
 <header><img src="icon-192.png" alt=""><a href="./">Shelfmates <span>&amp; Me</span></a></header>
 <h1>Club rules and terms of use</h1>
 <p class="sub">Last updated 1 December 2026</p>

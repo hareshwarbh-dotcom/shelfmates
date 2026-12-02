@@ -528,6 +528,7 @@ a.mrow { text-decoration: none; color: inherit; }
 .me-av .av { width: 3.6rem; height: 3.6rem; font-size: 1.5rem; }
 .nav-av { position: relative; display: inline-flex; }
 .nav-av .av { width: 1.55rem; height: 1.55rem; font-size: .8rem; }
+.nb-dot { display: inline-block; width: .5rem; height: .5rem; border-radius: 50%; background: var(--amber,#e0a030); margin-right: .35rem; vertical-align: .05rem; }
 .nav-av .syncdot { position: absolute; top: -.15rem; right: -.25rem; }
 .hb-nav button.on .nav-av .av { box-shadow: 0 0 0 2px var(--accent); }
 .terms-box { display: flex; gap: .55rem; align-items: flex-start; margin: .8rem 0 .2rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-md); font-size: .86rem; line-height: 1.4; cursor: pointer; }
@@ -1058,31 +1059,36 @@ async function updateReminder(patch) {
 const matesOn = r => !!(r && (r.on || r.celebrate || r.clubmatesSet) && r.clubmates !== false);
 const readsOn = r => !!(r && (r.on || r.celebrate || r.clubmatesSet || r.clubreadSet) && r.clubread !== false);
 const notifSummary = () => { const r = remGet() || {}; return [r.on ? `Reminder ${daysLabel(r.days).toLowerCase()} at ${timeLabel(r.time)}` : 'Reminder off', r.celebrate ? '🎉 club celebrations' : '', matesOn(r) ? '📖 clubmates' : '', readsOn(r) ? '💬 club reads' : ''].filter(Boolean).join(' · '); };
-function remindPageHTML(title, subEnd) {
+function remindPageHTML(title, subEnd, part) {
   const r = { days: [0, 1, 2, 3, 4, 5, 6], time: '21:00', ...(remGet() || {}) }, on = !!r.on, cel = !!r.celebrate;
   const blocked = pushSupported() && Notification.permission === 'denied', off = !pushSupported() || blocked;
   const note = !pushSupported() ? `<div class="banner info"><span class="b-icon">ℹ️</span><div class="sub" style="color:var(--ink)">This browser can't show notifications. Try Chrome on Android, or the installed app on iPhone.</div></div>`
     : pushNeedsInstall() ? `<div class="banner info"><span class="b-icon">📲</span><div class="grow"><div class="sub" style="color:var(--ink)">On iPhone, notifications work in the <b>installed app</b> (iOS 16.4 or newer).</div><div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="set-page" data-id="install">Install as app</button></div></div></div>`
     : blocked ? `<div class="banner info"><span class="b-icon">🔕</span><div class="sub" style="color:var(--ink)">Notifications are blocked for Shelfmates. Turn them on in your phone's settings (Settings → Notifications), then come back here.</div></div>` : '';
   const quick = [['Every day', [0, 1, 2, 3, 4, 5, 6]], ['Weekdays', [1, 2, 3, 4, 5]], ['Weekends', [0, 6]]];
-  return `${title('Notifications')}
-    <p class="sub">Only what you switch on, and only for you.</p>
-    ${note}
-    <div class="section-label">📖 Reading reminder</div>
+  const g = db.me.goal || 0, goals = [0, 10, 20, 30, 50];
+  const goalHTML = `<div class="section-label">🎯 Daily goal</div>
+    <div class="chips" style="margin:0">${goals.map(x => `<button class="chip sm ${g === x ? 'on' : ''}" data-act="goal-set" data-id="${x}">${x ? x + ' pages' : 'Off'}</button>`).join('')}
+      <button class="chip sm ${g && !goals.includes(g) ? 'on' : ''}" data-act="goal-custom">${g && !goals.includes(g) ? g + ' pages' : 'Other…'}</button></div>
+    <p class="small" style="margin:.4rem .1rem 0">Optional. No streaks, no pressure.</p>`;
+  const head = part === 'habit' ? `${title('Reading habit')}${goalHTML}` : part === 'clubs' ? `${title('Club notifications')}${note}` : `${title('Notifications')}${note}`;
+  return `${head}
+    ${part === 'clubs' ? '' : `${part === 'habit' ? note : ''}<div class="section-label">⏰ Reading reminder</div>
     <div class="mgroup" style="margin-top:0"><label class="mrow static"><span class="mi">🔔</span><span class="mt">Remind me to read<small>${on ? `${esc(daysLabel(r.days))} at ${timeLabel(r.time)}` : 'On days you pick'}</small></span>
       <span class="switch"><input type="checkbox" data-remind-on ${on ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="Remind me to read"><span></span></span></label></div>
     ${on ? `<div class="chips" style="margin:.5rem 0 .4rem" role="group" aria-label="Days">${DAY_SHORT.map((l, i) => `<button class="chip ${r.days.includes(i) ? 'on' : ''}" style="min-width:2.6rem;justify-content:center" aria-label="${DAY_LONG[i]}" aria-pressed="${r.days.includes(i)}" data-act="rem-day" data-id="${i}">${l}</button>`).join('')}</div>
       <div class="chips" style="margin:0">${quick.map(([l, d]) => `<button class="chip sm ${[...r.days].sort().join() === d.join() ? 'on' : ''}" data-act="rem-days" data-id="${d.join(',')}">${l}</button>`).join('')}</div>
       <label class="hb-label" for="rem-time">What time</label>
       <input class="hb-input" id="rem-time" type="time" step="900" value="${esc(r.time)}" data-remind-time style="max-width:10rem">
-      <button class="btn block" style="margin-top:.7rem" data-act="rem-test">Send me a test now</button>` : ''}
-    <div class="section-label">👥 From your clubs</div>
+      <button class="btn block" style="margin-top:.7rem" data-act="rem-test">Send me a test now</button>` : ''}`}
+    ${part === 'habit' ? '' : `${part === 'clubs' ? '' : '<div class="section-label">👥 From your clubs</div>'}
     <div class="mgroup" style="margin-top:0"><label class="mrow static"><span class="mi">🎉</span><span class="mt">Club celebrations<small>Milestones in your clubs</small></span>
       <span class="switch"><input type="checkbox" data-celeb-on ${cel ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="Club celebrations"><span></span></span></label>
     <label class="mrow static"><span class="mi">📖</span><span class="mt">New books from clubmates<small>When a clubmate starts a book</small></span>
       <span class="switch"><input type="checkbox" data-mates-on ${matesOn(r) ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="New books from clubmates"><span></span></span></label>
     <label class="mrow static"><span class="mi">💬</span><span class="mt">Club read messages<small>New messages in club reads you've joined</small></span>
       <span class="switch"><input type="checkbox" data-reads-on ${readsOn(r) ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="Club read messages"><span></span></span></label></div>
+    ${part === 'clubs' && pushSupported() && !blocked && !pushNeedsInstall() ? '<button class="btn block" style="margin-top:.7rem" data-act="rem-test">Send me a test now</button>' : ''}`}
     ${subEnd}`;
 }
 function remindOfferHTML() {
@@ -3438,7 +3444,7 @@ function meHTML() {
   const mins = (db.log || []).filter(l => String(l.day || '').startsWith(yr + '-')).reduce((n, l) => n + (l.minutes || 0), 0);
   const nStamps = Object.keys(db.me.stamps || {}).length;
   const nThoughts = db.posts.filter(p => p.userId === ME && !p.demo).length, nLines = myLines().length;
-  const bits = [`${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}`, mins ? fmtMins(mins) + ' read' : '', nStamps ? `🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}` : ''].filter(Boolean);
+  const bits = [`${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}`, mins ? fmtMins(mins) + ' read' : '', nStamps ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
   return `<div class="card me-head">
       <button class="me-av" data-act="settings" data-id="profile" aria-label="Edit your profile">${avatar(db.me, 'lg')}</button>
       <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${esc(db.me.name)}</div>
@@ -3451,6 +3457,7 @@ function meHTML() {
       <button class="mrow" data-act="tab" data-id="share"><span class="mi">${solo ? '📓' : '✍️'}</span><span class="mt">${solo ? 'My journal' : 'My thoughts'}<small>${solo ? 'Your private notes on each book' : 'What you shared, plus private entries'}</small></span><span class="ms">${nThoughts || ''}</span><span class="mc">›</span></button>
       <button class="mrow" data-act="lines-open"><span class="mi">🔖</span><span class="mt">My lines<small>Sentences you saved</small></span><span class="ms">${nLines || ''}</span><span class="mc">›</span></button>
       <button class="mrow" data-act="story-open"><span class="mi">📈</span><span class="mt">My reading story<small>This month and this year</small></span><span class="mc">›</span></button>
+      <button class="mrow" data-act="settings" data-id="stamps"><span class="mi">🏅</span><span class="mt">My stamps<small>Little moments you've earned</small></span><span class="ms">${nStamps} of ${STAMPS.length}</span><span class="mc">›</span></button>
     </div>
     <div class="section-label">Settings</div>
     <div class="me-settings">${settingsRootHTML(true)}</div>`;
@@ -3514,7 +3521,8 @@ function renderSheet(animate) {
   if (ui.sheet === 'settings') {
     const page = d.page || '';
     const email = signedInEmail();
-    const subEnd = `<div class="formbtns"><button class="btn" data-act="set-page" data-id="">‹ Settings</button><button class="btn primary" data-act="close">Done</button></div>`;
+    const back = d.root ? '<button class="btn" data-act="set-page" data-id="">‹ Settings</button>' : '<button class="btn" data-act="close">‹ Back</button>';
+    const subEnd = `<div class="formbtns">${back}<button class="btn primary" data-act="close">Done</button></div>`;
     const mrow = (act, id, mi, mt, ms, cls = '') => `<button class="mrow ${cls}" data-act="${act}" data-id="${id}"><span class="mi">${mi}</span><span class="mt">${mt}</span>${ms !== null ? `<span class="ms">${esc(ms || '')}</span><span class="mc">›</span>` : ''}</button>`;
     const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
     if (!page) {
@@ -3522,10 +3530,11 @@ function renderSheet(animate) {
 ${settingsRootHTML(false)}        ${close()}`;
     } else if (page === 'account') {
       if (email) {
-        inner = `${title('Account &amp; sync')}
+        inner = `${title('Account &amp; backup')}
           <div class="card"><div class="row"><span style="font-size:1.3rem">${syncState === 'error' ? '⚠️' : '✅'}</span><div class="grow"><div class="item-title">${syncState === 'error' ? 'Not synced yet' : 'Synced'}</div><div class="meta">${esc(email)} · you are ${esc(db.me.name)}</div></div></div></div>
           <div class="actions"><button class="btn" data-act="sync-now">🔄 Sync now</button></div>
           <p class="sub">Sign in with the same email and password on any other phone or laptop.</p>
+          ${backupRowsHTML()}
           <div class="mgroup">
             ${mrow('set-page', 'acc-email', '✉️', 'Change email', '')}
             ${mrow('set-page', 'acc-pass', '🔑', 'Change password', '')}
@@ -3545,8 +3554,10 @@ ${settingsRootHTML(false)}        ${close()}`;
           <label class="hb-label" for="acc-pw">Password <span class="sub">(at least 6 characters)</span></label><input class="hb-input" id="acc-pw" type="password" autocomplete="new-password">
           <button class="btn accent block" style="margin-top:.9rem" data-act="acc-create">Create account</button>
           <button class="link" style="display:block;margin:.3rem auto 0" data-act="acc-mode">Already have an account? Sign in</button>
-          ${subEnd}`;
+          ${backupRowsHTML()}${subEnd}`;
       }
+    } else if (page === 'data') {
+      ui.sheetData.page = 'account'; return renderSheet();
     } else if (page === 'acc-email') {
       inner = `${title('Change email')}
         <p class="sub">Now: <b style="color:var(--ink)">${esc(email)}</b></p>
@@ -3580,37 +3591,31 @@ ${settingsRootHTML(false)}        ${close()}`;
         <div class="hb-label">Favourite genres <span class="sub">(optional)</span></div>
         <div class="chips" style="flex-wrap:wrap">${GENRES.map(([v, l]) => `<button class="chip sm ${p.genres.includes(v) ? 'on' : ''}" aria-pressed="${p.genres.includes(v)}" data-act="pf-genre" data-id="${v}">${l}</button>`).join('')}</div>
         <p class="sub">🔒 Only people in your clubs see your profile.</p>
-        <details class="stampbox" id="my-stamps" ${localStorage.getItem('sm.stampsOpen') === '0' ? '' : 'open'}><summary class="section-label">My stamps · ${earnedKeys(db.me.stamps).length} of ${STAMPS.length}</summary>
-        ${stampGridHTML(db.me.stamps)}</details>
-        <p class="sub">${db.me.showStamps ? '🏷️ People in your clubs can see the stamps you’ve earned.' : '🔒 Only you see your stamps. You can share them in Preferences.'}</p>
         ${termsBox('terms-profile')}
-        <div class="formbtns"><button class="btn" data-act="set-page" data-id="">‹ Settings</button><button class="btn primary" data-act="profile-save">Save</button></div>`;
+        <div class="formbtns">${back.replace('‹ Back', 'Cancel')}<button class="btn primary" data-act="profile-save">Save</button></div>`;
+    } else if (page === 'stamps') {
+      inner = `${title('My stamps · ' + earnedKeys(db.me.stamps).length + ' of ' + STAMPS.length)}
+        ${stampGridHTML(db.me.stamps)}
+        <p class="sub" style="text-align:center">${db.me.showStamps ? '👥 Your clubs can see your stamps.' : '🔒 Only you see your stamps.'} <button class="link" data-act="set-page" data-id="privacy">Change</button></p>${subEnd}`;
     } else if (page === 'name') {
       inner = `${title('Your name')}<p class="sub">This is how people in your clubs see you.</p>
         <label class="sr" for="s-name">Your name</label><input class="hb-input" id="s-name" maxlength="40" value="${esc(db.me.name)}">
         <div class="formbtns"><button class="btn" data-act="set-page" data-id="">‹ Settings</button><button class="btn primary" data-act="name-save">Save</button></div>`;
-    } else if (page === 'prefs') {
-      const g = db.me.goal || 0;
-      const goals = [0, 10, 20, 30, 50];
-      const row = (key, on, label, onTxt) => `<label class="mrow static"><span class="mt">${label}<small>${on ? '👥 ' + onTxt : '🔒 Only you'}</small></span><span class="switch"><input type="checkbox" data-pref="${key}" ${on ? 'checked' : ''}><span></span></span></label>`;
-      inner = `${title('Preferences')}
-        <div class="section-label">Privacy</div>
+    } else if (page === 'prefs' || page === 'privacy') {
+      const row = (key, on, label, onTxt) => `<label class="mrow static"><span class="mt">${label}<small>${on ? onTxt : 'Only you'}</small></span><span class="switch"><input type="checkbox" data-pref="${key}" ${on ? 'checked' : ''}><span></span></span></label>`;
+      inner = `${title('Privacy')}
+        <p class="sub" style="margin-top:0">What people in your clubs can see.</p>
         <div class="mgroup" style="margin-top:0">
-          ${row('progress', db.me.showProgress !== false, 'Reading progress', 'Your clubs see how far you are')}
-          ${row('clubs', !!db.me.showClubs, 'My clubs list', 'People in your clubs see your other clubs')}
-          ${row('stamps', !!db.me.showStamps, 'My stamps', 'Your clubs see the stamps you’ve earned')}
-          ${row('readnow', !!db.me.showReadingNow, 'When I’m reading', 'Your clubs see 🟢 while a reading session is on')}
+          ${row('progress', db.me.showProgress !== false, 'Reading progress', 'How far you are')}
+          ${row('readnow', !!db.me.showReadingNow, 'When I’m reading', '🟢 while you read')}
+          ${row('stamps', !!db.me.showStamps, 'My stamps', 'Stamps you’ve earned')}
+          ${row('clubs', !!db.me.showClubs, 'My other clubs', 'Which clubs you’re in')}
         </div>
-        <p class="sub" style="margin:.5rem .2rem 0">🔒 Always private: your Today page, calendar, reading time, daily goal, saved lines and journal entries.</p>
-        <p class="sub" style="margin:.4rem .2rem 0">👁 Each book can be seen by all your clubs, only some, or only you. Change it in the book's details.</p>
-        <p class="sub" style="margin:.4rem .2rem 0">❤️ Likes: people in your clubs see who liked a thought. Nobody outside your clubs sees your likes.</p>
-        <div class="section-label">Reading</div>
-        <div class="mgroup" style="margin-top:0">
-          <button class="mrow" data-act="set-page" data-id="remind"><span class="mi">🔔</span><span class="mt">Notifications<small>${esc(notifSummary())}</small></span><span class="mc">›</span></button>
-          <div class="mrow static" style="flex-wrap:wrap"><span class="mt">Daily goal<small>Optional pages a day. No streaks, no pressure.</small></span>
-            <div class="chips" style="margin:0;width:100%">${goals.map(x => `<button class="chip sm ${g === x ? 'on' : ''}" data-act="goal-set" data-id="${x}">${x ? x : 'Off'}</button>`).join('')}
-              <button class="chip sm ${g && !goals.includes(g) ? 'on' : ''}" data-act="goal-custom">${g && !goals.includes(g) ? g : 'Other…'}</button></div></div>
-        </div>${subEnd}`;
+        <p class="sub" style="text-align:center;margin:.7rem 0 0">🔒 Everything else is only for you.</p>${subEnd}`;
+    } else if (page === 'habit') {
+      inner = remindPageHTML(title, subEnd, 'habit');
+    } else if (page === 'notif') {
+      inner = remindPageHTML(title, subEnd, 'clubs');
     } else if (page === 'remind') {
       inner = remindPageHTML(title, subEnd);
     } else if (page === 'display') {
@@ -3619,7 +3624,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       const card = (k, m) => `<button class="moodcard ${display.mood === k ? 'on' : ''}" style="background:${m[dk][1]}" aria-pressed="${display.mood === k}" data-act="disp" data-k="mood" data-id="${k}">
         <span class="sw2" style="background:${m[dk][0]}"><i style="background:${m[dk][6]}"></i></span><span style="min-width:0"><b style="color:${m[dk][4]}">${m.name}</b><small style="color:${m[dk][5]}">${m.for}</small></span></button>`;
       const cur = MOODS[activeMood()];
-      inner = `${title('Reading mood &amp; display')}
+      inner = `${title('Look &amp; feel')}
         <div class="section-label" style="margin-top:.2rem">Reading mood</div>
         <div class="moodgrid">${Object.entries(MOODS).map(([k, m]) => card(k, m)).join('')}</div>
         <button class="moodcard ${display.mood === 'match' ? 'on' : ''}" style="width:100%;margin-top:.5rem;background:var(--card)" aria-pressed="${display.mood === 'match'}" data-act="disp" data-k="mood" data-id="match">
@@ -3679,10 +3684,11 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${PILLARS}
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
-      <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html" target="_blank" rel="noopener">Club rules</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>
-      <button class="btn accent block" style="margin-top:1rem" data-act="about-invite">💌 Invite a friend</button>
+      <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html" rel="noopener">Deleting your data</a></p>
+      ${isInstalled() ? '' : '<button class="btn primary block" style="margin-top:1rem" data-act="settings" data-id="install">📲 Install as app</button>'}
+      <button class="btn accent block" style="margin-top:${isInstalled() ? '1' : '.5'}rem" data-act="about-invite">💌 Invite a friend</button>
       ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
-      <div class="formbtns"><button class="btn" data-act="settings">‹ Settings</button><button class="btn primary" data-act="close">Done</button></div>`;
+      <div class="formbtns"><button class="btn" data-act="close">‹ Back</button><button class="btn primary" data-act="close">Done</button></div>`;
   }
 
   /* ---- welcome flows ---- */
@@ -4007,31 +4013,38 @@ function sheetHeader(sh) {
   if (!last.querySelector('button')) last.remove();
 }
 /* the Settings list: in the Settings sheet, and on the 👤 Me tab (inPage: rows open the Settings sheet at that page) */
+function backupRowsHTML() {
+  const hid = hiddenDemoClubs();
+  return `<div class="section-label">Backup</div><div class="mgroup" style="margin-top:0">
+    <button class="mrow" data-act="export"><span class="mi">⬇️</span><span class="mt">Download my data<small>Books, thoughts and reading log as a file</small></span><span class="mc">›</span></button>
+    ${hid.length ? `<button class="mrow" data-act="demo-back"><span class="mi">🧪</span><span class="mt">Bring back demo ${hid.length === 1 ? 'club' : 'clubs'}<small>${hid.map(c => esc(c.data.name || '')).join(' · ')}</small></span><span class="mc">›</span></button>` : ''}
+    ${CLOUD ? '' : `<button class="mrow danger" data-act="reset"><span class="mi">🗑️</span><span class="mt">Erase everything on this phone</span></button>`}</div>`;
+}
 function settingsRootHTML(inPage) {
   const email = signedInEmail();
-  const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
-  const mrow = (act, id, mi, mt, ms, cls = '') => { if (inPage && act === 'set-page') act = 'settings';
-    return `<button class="mrow ${cls}" data-act="${act}" data-id="${id}"><span class="mi">${mi}</span><span class="mt">${mt}</span>${ms !== null ? `<span class="ms">${esc(ms || '')}</span><span class="mc">›</span>` : ''}</button>`; };
-  const html = `        <div class="mgroup">
-          ${CLOUD ? (email ? mrow('set-page', 'account', '☁️', 'Account &amp; sync', email) : `<button class="mrow" data-act="${inPage ? 'settings' : 'set-page'}" data-id="account"><span class="mi">☁️</span><span class="mt">Create account / Sign in<small>Use on other devices</small></span><span class="ms" style="color:var(--warning);font-weight:600">● Not backed up</span><span class="mc">›</span></button>`) : ''}
-          ${inPage ? '' : `<button class="mrow" data-act="${inPage ? 'settings' : 'set-page'}" data-id="profile"><span class="mi" style="width:auto">${avatar(db.me, 'sm')}</span><span class="mt">Your profile<small>${esc(db.me.name)}${db.me.bio ? ' · ' + esc(db.me.bio) : ''}</small></span><span class="mc">›</span></button>`}
-        </div>
-        <div class="mgroup">
-          ${mrow('set-page', 'prefs', '🔔', 'Preferences', [db.me.showProgress ? 'Progress shared' : 'Progress hidden', db.me.goal ? 'Goal ' + db.me.goal : ''].filter(Boolean).join(' · '))}
-          ${inPage ? '' : mrow('story-open', '', '📈', 'My reading story', 'This month and this year')}
-          ${mrow('set-page', 'display', '🎨', 'Reading mood &amp; display', (display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + { dark: 'Dark', light: 'Light', auto: 'Auto' }[display.mode])}
-          ${mrow('set-page', 'data', '💾', 'Data &amp; backup', CLOUD ? (syncState === 'error' ? 'Not synced' : 'Synced') : 'This phone only')}
-          ${standalone ? '' : mrow('set-page', 'install', '📲', 'Install as app', '')}
-          ${mrow('set-page', 'help', '📖', 'How to use', '')}
-          ${mrow('about', '', 'ℹ️', 'About ' + APP.first + ' ' + esc(APP.second), '')}
-          ${mrow('feedback', '', '💬', 'Send feedback', 'Ideas, bugs, anything')}
-        </div>
-        ${waRow()}
-        ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
-        ${email ? `<div class="mgroup">${mrow('sign-out', '', '🚪', 'Log out', null, 'danger')}</div>` : ''}
-        <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
-        <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html" target="_blank" rel="noopener">Club rules</a> · <a href="privacy.html" target="_blank" rel="noopener">Privacy policy</a> · <a href="delete-account.html" target="_blank" rel="noopener">Deleting your data</a></p>`;
-  return html;
+  const r = { days: [0, 1, 2, 3, 4, 5, 6], time: '21:00', ...(remGet() || {}) };
+  const act = inPage ? 'settings' : 'set-page';
+  const mrow = (id, mi, mt, ms, a = act) => `<button class="mrow" data-act="${a}" data-id="${id}"><span class="mi">${mi}</span><span class="mt">${mt}</span>${ms !== null ? `<span class="ms">${ms || ''}</span><span class="mc">›</span>` : ''}</button>`;
+  const habit = [db.me.goal ? db.me.goal + ' pages' : '', r.on ? timeLabel(r.time) : ''].filter(Boolean).join(' · ') || 'Set a goal';
+  const clubN = !!r.celebrate || matesOn(r) || readsOn(r);
+  const priv = db.me.showProgress !== false ? 'Clubs see progress' : 'Progress hidden';
+  const acc = CLOUD ? (email ? (syncState === 'error' ? '<span style="color:var(--danger,#c0392b)">Not synced</span>' : 'Synced') : '<span class="nb-dot"></span>Not backed up') : 'This phone only';
+  return `<div class="mgroup">
+      ${mrow('account', '☁️', 'Account &amp; backup' + (email ? `<small>${esc(email)}</small>` : ''), acc)}
+      ${mrow('habit', '🎯', 'Reading habit', esc(habit))}
+      ${mrow('notif', '🔔', 'Club notifications', clubN ? 'On' : 'Off')}
+      ${mrow('privacy', '🔒', 'Privacy', esc(priv))}
+      ${mrow('display', '🎨', 'Look &amp; feel', esc((display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + { dark: 'Dark', light: 'Light', auto: 'Auto' }[display.mode]))}
+    </div>
+    <div class="mgroup">
+      ${mrow('', '💬', 'Send feedback', '', 'feedback')}
+      ${waLink() ? `<a class="mrow" href="${esc(waLink())}" target="_blank" rel="noopener"><span class="mi">📣</span><span class="mt">What's new on WhatsApp</span><span class="mc">↗</span></a>` : ''}
+      ${mrow('', 'ℹ️', 'About &amp; install', isInstalled() ? '' : 'Get the app', 'about')}
+    </div>
+    ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
+    ${email ? `<div class="mgroup"><button class="mrow danger" data-act="sign-out" data-id=""><span class="mi">🚪</span><span class="mt">Log out</span></button></div>` : ''}
+    <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+    <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html">Deleting your data</a></p>`;
 }
 /* swipe a sheet down by its top bar to close it (phones) */
 (() => {
@@ -4672,7 +4685,7 @@ const actions = {
     if (el.classList.contains('cele') && e.target.closest('.cele-card') && el.querySelector('.formbtns')) return;
     clearTimeout(celeTimer); document.getElementById('cele-root').innerHTML = '';
   },
-  'stamps-open'() { try { localStorage.setItem('sm.stampsOpen', '1'); } catch (e) {} document.getElementById('cele-root').innerHTML = ''; openSheet('settings', { page: 'profile' }); setTimeout(() => document.getElementById('my-stamps')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150); },
+  'stamps-open'() { try { localStorage.setItem('sm.stampsOpen', '1'); } catch (e) {} document.getElementById('cele-root').innerHTML = ''; openSheet('settings', { page: 'stamps' }); setTimeout(() => document.getElementById('my-stamps')?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150); },
   'cele-share'(id) { document.getElementById('cele-root').innerHTML = ''; composeFor(id); },
   undo() { const f = toastUndo; toastUndo = null; document.getElementById('toast').classList.add('hide'); if (f) f(); },
   async onboard() {
@@ -4733,7 +4746,7 @@ const actions = {
   shelf(id) { ui.shelfTab = id; render(); },
   'club-filter'(id) { ui.club = id; render(); },
   settings(id) { openSheet('settings', { page: id || '' }); },
-  'set-page'(id) { ui.sheetData = { page: id || '' }; renderSheet(); },
+  'set-page'(id) { const root = ui.sheetData.root || !ui.sheetData.page; ui.sheetData = { page: id || '', root }; renderSheet(); },
   'acc-mode'() { ui.sheetData.signin = !ui.sheetData.signin; renderSheet(); },
   async 'acc-create'() {
     const email = document.getElementById('acc-email').value.trim(), password = document.getElementById('acc-pw').value;
