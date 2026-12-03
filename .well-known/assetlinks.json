@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.pages.shelfmatesandme.twa",
+      "sha256_cert_fingerprints": [
+        "BF:C7:6A:4C:F8:D9:5F:CF:68:DC:42:40:F4:45:A7:40:B9:5C:5B:38:C6:28:06:BF:0C:7F:12:5B:AA:6A:29:6C"
+      ]
+    }
+  }
+]
