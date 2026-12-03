@@ -1,7 +1,7 @@
 {
   "name": "Shelfmates & Me",
   "short_name": "Shelfmates",
-  "description": "Read at your own pace. Discover through others. Share what stays with you.",
+  "description": "Your books, your pace, shared with friends.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

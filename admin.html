@@ -13,7 +13,8 @@
 <link rel="apple-touch-icon" href="admin-icon-180.png">
 <link rel="icon" type="image/png" href="admin-icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"></noscript>
 <style>
 /* ============================================================
    HomeBase design system tokens (dark default + light)
@@ -633,12 +634,13 @@ body.in-session { overflow: hidden; }
 </head>
 <body>
 <div id="tex" aria-hidden="true"></div><div id="tw" aria-hidden="true"></div>
-<div class="app" id="app"></div>
+<div class="app" id="app"><div class="boot" style="min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center"><img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px"><div style="font-size:1.05rem;opacity:.7">Opening Shelfmates…</div></div></div>
 <div id="sheet-root"></div>
 <div id="session-root"></div>
 <div id="cele-root"></div>
 <div class="toast fixed hide" id="toast" role="status" aria-live="polite"><span id="toast-msg"></span></div>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>window.supabase || document.write('<script src="https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js"><\/script>')</script>
 <script>
 /* ============================================================
    Shelfmates & Me
@@ -958,7 +960,7 @@ function guestWhat() {
   const parts = [b ? `${b} book${b > 1 ? 's' : ''}` : '', p ? `${p} thought${p > 1 ? 's' : ''}` : '', days ? `${days} day${days > 1 ? 's' : ''} of reading` : ''].filter(Boolean);
   return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] || '';
 }
-const PRIVACY_LINE = '🔒 We use your email only to sign you in and keep your shelf safe. No ads, no spam, never sold or shared. You can delete your account anytime in Settings.';
+const PRIVACY_LINE = '🔒 We use your email only to sign you in and keep your shelf safe. No spam, never sold or shared. You can delete your account anytime in Me → Account & backup.';
 function dailyHTML(d) {
   const x = `<button class="iconbtn" style="border:none;position:absolute;top:.6rem;right:.6rem" aria-label="Close" data-act="close">✕</button>`;
   if (d.kind === 'save') {
@@ -1056,7 +1058,7 @@ async function setPush(patch, okMsg) {
   } catch (e) { toast(remErr(e)); renderSheet(); }
 }
 /* one tap from any prompt turns on everything (reminder at 9 pm every day, celebrations, clubmates, club read messages) */
-const pushAllOn = () => setPush({ on: true, celebrate: true, clubmates: true, clubread: true }, () => '🔔 Notifications on. Change them anytime in Settings → Notifications.');
+const pushAllOn = () => setPush({ on: true, celebrate: true, clubmates: true, clubread: true }, () => '🔔 Notifications on. Change them anytime in Me → Reading habit.');
 const pushIsOn = () => { const r = remGet(); return !!(r && (r.on || r.celebrate || matesOn(r) || readsOn(r))) && pushSupported() && Notification.permission === 'granted'; };
 /* can we offer notifications here? (supported, not blocked, not already on) */
 const pushCanOffer = () => CLOUD && db && !PREVIEW && pushSupported() && Notification.permission !== 'denied' && !pushIsOn();
@@ -2432,7 +2434,7 @@ function clubPageHTML(g) {
       ${canManage(g) ? `<div class="section-label">Hidden thoughts · ${hiddenPosts.length}</div>
         ${hiddenPosts.length ? `<div class="mgroup" style="margin-top:0">${hiddenPosts.map(p => `<div class="mrow static"><span class="mi">🙈</span><span class="mt">${esc(p.title)}<small>${esc((userById(p.userId) || { name: 'Member' }).name)} · ${esc((p.text || '').slice(0, 60))}</small></span><button class="btn" data-act="club-unhide" data-club="${g.id}" data-id="${p.id}">Show again</button></div>`).join('')}</div>`
           : '<p class="sub" style="margin:0">Nothing hidden. Tap 🙈 on a thought in this club to hide it here. It stays on that person’s own profile.</p>'}` : ''}
-      ${g.demo ? `<div class="mgroup"><button class="mrow danger" data-act="demo-remove" data-id="${esc(g.demoKey)}"><span class="mi">🗑️</span><span class="mt">Remove this demo club<small>From this phone and your account. You can bring it back in Settings.</small></span></button></div>` : ''}
+      ${g.demo ? `<div class="mgroup"><button class="mrow danger" data-act="demo-remove" data-id="${esc(g.demoKey)}"><span class="mi">🗑️</span><span class="mt">Remove this demo club<small>From this phone and your account. You can bring it back in Me → Account &amp; backup.</small></span></button></div>` : ''}
       ${!g.demo && CLOUD ? `<div class="mgroup"><button class="mrow danger" data-act="leave-club" data-id="${g.id}"><span class="mi">🚪</span><span class="mt">Leave club</span></button>
         ${isOwner(g) ? `<button class="mrow danger" data-act="club-delete" data-id="${g.id}"><span class="mi">🗑️</span><span class="mt">Delete club<small>For everyone. You can undo for a few seconds.</small></span></button>` : ''}</div>` : ''}`;
   }
@@ -3381,7 +3383,7 @@ const rtActions = {
     if (sessMs(s) > 60000 && !confirm('Stop without saving this session? Your reading time won’t be counted.')) return;
     sessEnd(); toast('Session stopped');
   },
-  'rn-choose'(v) { db.me.showReadingNow = v === '1'; save(); sessRender(); if (v === '1') { rnPush(true); toast('🟢 Your clubs will see when you’re reading'); } else toast('Okay. You can change this in Settings → Preferences.'); },
+  'rn-choose'(v) { db.me.showReadingNow = v === '1'; save(); sessRender(); if (v === '1') { rnPush(true); toast('🟢 Your clubs will see when you’re reading'); } else toast('Okay. You can change this in Me → Privacy.'); },
   'line-open'(id) { const s = sessGet(); openSheet('line', { bookId: id || (s && s.bookId) || sessCurrentBookId() }); },
   'lines-open'(id) { openSheet('lines', { bookId: id || null }); setTimeout(hydrateLinePhotos, 30); },
   'ln-photo-rm'() { ui.sheetData.photo = ''; lnKeep(); renderSheet(); },
@@ -3459,12 +3461,12 @@ function meHTML() {
   const mins = (db.log || []).filter(l => String(l.day || '').startsWith(yr + '-')).reduce((n, l) => n + (l.minutes || 0), 0);
   const nStamps = Object.keys(db.me.stamps || {}).length;
   const nThoughts = db.posts.filter(p => p.userId === ME && !p.demo).length, nLines = myLines().length;
-  const bits = [`${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}`, mins ? fmtMins(mins) + ' read' : '', nStamps ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
+  const bits = [`${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}`, mins ? fmtMins(mins) + ' reading' : '', nStamps ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
   return `<div class="card me-head">
       <button class="me-av" data-act="settings" data-id="profile" aria-label="Edit your profile">${avatar(db.me, 'lg')}</button>
       <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${esc(db.me.name)}</div>
         ${db.me.bio ? `<div class="sub" style="margin:.1rem 0 0">${esc(db.me.bio)}</div>` : ''}
-        <div class="meta" style="margin-top:.3rem">${bits.join(' · ')}</div></div>
+        <div class="meta" style="margin-top:.3rem">${bits.map((b, i) => i ? `<span style="white-space:nowrap">· ${b}</span>` : b).join(' ')}</div></div>
       <button class="btn" data-act="settings" data-id="profile">Edit</button>
     </div>
     <div class="section-label">Your reading</div>
@@ -5287,9 +5289,9 @@ const actions = {
     } catch (e) { toast("Couldn't send it. " + (e.message || '')); }
   },
   'rem-offer'() { pushAllOn(); },
-  'rem-offer-no'() { pushAskNo(); render(); toast('Okay. Turn them on anytime in Settings → Notifications.'); },
+  'rem-offer-no'() { pushAskNo(); render(); toast('Okay. Turn them on anytime in Me → Reading habit.'); },
   'push-all'() { ui.crAskPush = null; pushAllOn(); },
-  'push-no'() { ui.crAskPush = null; pushAskNo(); render(); toast('Okay. Turn them on anytime in Settings → Notifications.'); },
+  'push-no'() { ui.crAskPush = null; pushAskNo(); render(); toast('Okay. Turn them on anytime in Me → Reading habit.'); },
   'daily-signup'() { openSheet('settings', { page: 'account' }); },
   'daily-signin'() { openSheet('settings', { page: 'account', signin: true }); },
   async 'daily-copy'() { const u = location.origin + location.pathname; try { await navigator.clipboard.writeText(u); toast('Link copied. Paste it in ' + (platform().startsWith('ios') ? 'Safari' : 'Chrome')); } catch (e) { prompt('Copy this link:', u); } },
@@ -5621,7 +5623,7 @@ function settingsHTML() {
     <div class="actions"><button class="btn primary" data-act="set-pop">Save pop-ups</button></div>
 
     <div class="section-label">📣 WhatsApp channel</div>
-    <p class="sub" style="margin-top:0">For product news. When a link is saved, "What's new" appears in Settings and on the About page. Leave it empty to hide it.</p>
+    <p class="sub" style="margin-top:0">For product news. When a link is saved, "What's new" appears on the Me tab and the About page. Leave it empty to hide it.</p>
     <label class="sr" for="set-wa">WhatsApp channel link</label>
     <input class="hb-input" id="set-wa" type="url" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc((s.whatsapp || {}).url || '')}">
     <div class="actions"><button class="btn primary" data-act="set-wa">Save link</button></div>
@@ -5715,7 +5717,7 @@ document.addEventListener('change', e => { const t = e.target; if (PORTAL && t.d
   if (OFFLINE) {
     try { ME = localStorage.getItem('sm.lastUser') || 'me'; } catch (e) {}
     db = load(); applyDemos(); ui.offline = true; render();
-    if (!db) document.getElementById('app').innerHTML = `<div class="welcome" style="text-align:center;padding-top:4rem"><div style="font-size:2.6rem">📡</div><h1 class="hb-logo" style="margin:.6rem 0 .4rem">You're offline</h1><p class="sub">Connect to the internet to open Shelfmates.</p><button class="btn primary" style="margin-top:1rem" onclick="location.reload()">Try again</button></div>`;
+    if (!db) document.getElementById('app').innerHTML = `<div class="welcome" style="text-align:center;padding-top:4rem"><div style="font-size:2.6rem">📡</div><h1 class="hb-logo" style="margin:.6rem 0 .4rem">Couldn't connect</h1><p class="sub">Check your internet and try again. If you opened this from WhatsApp or Instagram, try opening it in your browser.</p><button class="btn primary" style="margin-top:1rem" onclick="location.reload()">Try again</button></div>`;
     window.addEventListener('online', () => location.reload());
     return;
   }
