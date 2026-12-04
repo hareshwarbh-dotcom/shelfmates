@@ -603,6 +603,28 @@ body.in-session { overflow: hidden; }
 .card-prev { display: flex; justify-content: center; align-items: center; position: relative; margin: .2rem 0 .8rem; min-height: 12rem; }
 .card-prev img { height: min(52vh, 30rem); aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.28); background: #1b1838; transition: opacity .2s; }
 #card-wait { position: absolute; }
+.tabdot { position: absolute; top: -2px; right: -6px; width: 9px; height: 9px; border-radius: 50%; background: #E2BA5C; border: 2px solid var(--bg); }
+.hb-nav .ic { position: relative; }
+.fc-dot { width: 8px; height: 8px; border-radius: 50%; background: #E2BA5C; flex: 0 0 auto; display: inline-block; margin-top: .45rem; }
+.from-clubs.has-new { border-color: color-mix(in srgb, #E2BA5C 55%, var(--line)); }
+.fc-lines { display: flex; flex-direction: column; gap: .15rem; }
+.fc-line { all: unset; cursor: pointer; display: flex; gap: .55rem; align-items: flex-start; padding: .35rem 0; font-size: .92rem; line-height: 1.35; color: var(--ink); }
+.fc-line:focus-visible { outline: 2px solid var(--accent); border-radius: 4px; }
+.club-strip { display: flex; gap: .6rem; overflow-x: auto; padding: 2px 2px .5rem; margin: .1rem -1rem 0; padding-left: 1rem; padding-right: 1rem; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.club-strip::-webkit-scrollbar { display: none; }
+.club-tile { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 9.2rem; scroll-snap-align: start; display: flex; flex-direction: column; gap: .3rem; padding: .7rem .75rem; border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); color: var(--ink); }
+.club-tile:focus-visible { outline: 2px solid var(--accent); }
+.ct-name { font-weight: 600; font-size: .92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.ct-meta { font-size: .8rem; color: var(--muted); }
+.ct-new { flex-basis: 6.6rem; align-items: center; justify-content: center; text-align: center; border-style: dashed; background: transparent; }
+.ct-plus { font-size: 1.3rem; }
+.invite-guide { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
+.ig-bar { display: flex; gap: .35rem; }
+.ig-bar i { flex: 1; height: 8px; border-radius: 5px; background: var(--line); }
+.ig-bar i.on { background: #E2BA5C; }
+@media (min-width: 900px) { .club-strip { margin: .1rem 0 0; padding-left: 2px; padding-right: 2px; flex-wrap: wrap; overflow: visible; } }
+.fbar { width: 5rem; height: 6px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.fbar i { display: block; height: 100%; background: var(--accent); }
 .goal-unit { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: .6rem; background: var(--card); }
 .goal-unit button { flex: 1; border: 0; background: none; border-radius: 999px; padding: .45rem .5rem; font: inherit; font-size: .85rem; color: var(--muted); cursor: pointer; }
 .goal-unit button.on { background: var(--accent); color: #fff; font-weight: 600; }
@@ -782,7 +804,20 @@ const SIZES = { small: 13, default: 14, large: 15.5, xl: 17 };
 const DISPLAY_DEFAULT = { mood: 'paper', mode: 'auto', texture: true, size: 'default', comfy: false, sounds: true, timer: 'up' };
 let display = (() => { try { const d = JSON.parse(localStorage.getItem('sm.display') || '{}'); if (!d.mood) { delete d.theme; delete d.accent; } if (!d.modeSet) d.mode = 'auto'; return Object.assign({}, DISPLAY_DEFAULT, d); } catch (e) { return { ...DISPLAY_DEFAULT }; } })();
 const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
+/* ---------- feature switches (admin portal → App settings → Features) ----------
+   Off hides a feature for everyone. Nobody's data is deleted, so switching it back on brings everything back. */
+var FEAT_CACHE = null, FEAT_AT = 0;
+function feat(k) {
+  if (!FEAT_CACHE || Date.now() - FEAT_AT > 3000) { try { FEAT_CACHE = JSON.parse(localStorage.getItem('sm.appCfg') || '{}').features || {}; } catch (e) { FEAT_CACHE = {}; } FEAT_AT = Date.now(); }
+  return FEAT_CACHE[k] !== false;
+}
+/* one usage line per reader per day per feature, for the admin "Feature use" table */
+function use(k) {
+  try { const m = JSON.parse(localStorage.getItem('sm.use') || '{}'), d = dayStr(); if (m[k] === d) return; m[k] = d; localStorage.setItem('sm.use', JSON.stringify(m)); } catch (e) {}
+  ev('use', k);
+}
 function activeMood() {
+  if (!feat('moods')) return 'paper';
   if (display.mood !== 'match') return MOODS[display.mood] ? display.mood : 'paper';
   const b = (typeof db !== 'undefined' && db) ? db.books.filter(x => x.userId === ME && x.status === 'reading').sort((a, c) => c.updatedAt - a.updatedAt)[0] : null;
   return (b && GENRE_MOOD[b.genre]) || 'paper';
@@ -837,7 +872,7 @@ function setDisplay(patch) { if ('mode' in patch) patch.modeSet = patch.mode !==
 
 /* ---------- sounds: soft, short, made on the phone (no files). On by default; Me → Look & feel → Sounds ---------- */
 let AC = null;
-function audio() { if (!display.sounds) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
+function audio() { if (!display.sounds || !feat('sounds')) return null; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch (e) { return null; } }
 addEventListener('pointerdown', () => { if (display.sounds && !AC) audio(); }, { once: true, capture: true });   // phones only allow sound after a first tap
 function playChime() {
   const a = audio(); if (!a) return; const t = a.currentTime + .02;
@@ -2107,6 +2142,7 @@ function showStampSoon() {
   clearTimeout(stampWait);
   stampWait = setTimeout(() => {
     if (!stampQueue.length) return;
+    if (!feat('stamps')) { stampQueue.length = 0; return; }
     if (!calm() || dailyPending) { showStampSoon(); return; }
     const k = stampQueue.shift(), [, t, , line, ramp] = STAMP[k], r = RAMP[ramp];
     if (k === 'page' || k === 'book') { toast(`🏅 New stamp: ${t}`); if (stampQueue.length) showStampSoon(); return; }
@@ -2188,10 +2224,11 @@ function render() {
   if (!render.st) { render.st = 1; setTimeout(checkStamps, 800); }
   if (display.mood === 'match') applyDisplay();
   if (ui.club !== 'all' && !db.groups.find(g => g.id === ui.club)) ui.club = 'all';
-  const titles = { home: '', shelf: 'My shelf', discover: 'Discover', me: 'Me', share: isSolo() ? 'My reading journal' : 'My thoughts' };
+  const titles = { home: '', shelf: 'My shelf', discover: 'Clubs', me: 'Me', share: isSolo() ? 'My reading journal' : 'My thoughts' };
   const club = ui.clubPage ? db.groups.find(g => g.id === ui.clubPage) : null;
   if (ui.clubPage && !club) ui.clubPage = null;
   if (!ui.clubPage) ui.readPage = null;
+  if (club && !club.demo) markClubsSeen(club.id);
   const body = club ? clubPageHTML(club) : ui.tab === 'shelf' ? shelfHTML() : ui.tab === 'discover' ? discoverHTML() : ui.tab === 'share' ? shareHTML() : ui.tab === 'me' ? meHTML() : homeHTML();
   const onTab = k => !club && (ui.tab === k || (k === 'me' && ui.tab === 'share'));
   const tab = (k, ic, label) => `<button class="${onTab(k) ? 'on' : ''}" data-act="tab" data-id="${k}" ${onTab(k) ? 'aria-current="page"' : ''}><span class="ic">${ic}</span>${label}</button>`;
@@ -2206,9 +2243,10 @@ function render() {
     ${club || (ui.tab !== 'share' && ui.tab !== 'me') ? '<button class="fab fixed" aria-label="Add a book" data-act="add-open">+</button>' : ''}
     <nav class="hb-nav fixed" aria-label="Sections"><div class="inner">
       <div class="side-logo">${APP.first} <span>${esc(APP.second)}</span></div>
-      ${tab('home', '🏠', 'Home')}${tab('shelf', '📚', 'Shelf')}${tab('discover', '🧭', 'Discover')}${tab('me', `<span class="nav-av">${avatar(db.me, 'xs')}${CLOUD ? `<span class="syncdot ${dotClass()}" id="syncdot"></span>` : ''}</span>`, 'Me')}
+      ${tab('home', '🏠', 'Home')}${tab('shelf', '📚', 'Shelf')}${tab('discover', `👥${clubsNew() ? '<span class="tabdot" aria-label="New in your clubs"></span>' : ''}`, 'Clubs')}${tab('me', `<span class="nav-av">${avatar(db.me, 'xs')}${CLOUD ? `<span class="syncdot ${dotClass()}" id="syncdot"></span>` : ''}</span>`, 'Me')}
     </div></nav>`;
   reuseImgs(app, keepImgs);
+  if (ui.tab === 'discover' && !ui.clubPage && db) markClubsSeen();
   renderSheet();
 }
 /* Covers used to flash back to the plain colour on every redraw (iPhone decodes a new <img> late).
@@ -2302,7 +2340,7 @@ function todayCardHTML() {
   return `<section class="card today-card" style="margin-top:.3rem" aria-label="Your reading today. Only you can see this.">
     <div class="row" style="justify-content:space-between">
       <span class="section-label" style="margin:0">Today</span>
-      <span class="row" style="gap:.4rem"><button class="iconbtn" aria-label="Reading calendar" data-act="calendar">🗓️</button><button class="iconbtn" aria-label="${goal ? 'Change daily goal' : 'Set a daily goal'}" data-act="settings" data-id="prefs">🎯</button></span>
+      <span class="row" style="gap:.4rem">${feat('calendar') ? '<button class="iconbtn" aria-label="Reading calendar" data-act="calendar">🗓️</button>' : ''}<button class="iconbtn" aria-label="${goal ? 'Change daily goal' : 'Set a daily goal'}" data-act="settings" data-id="prefs">🎯</button></span>
     </div>
     <div class="tslides">${slides}</div>
     ${reading.length > 1 ? `<div class="tpager" aria-hidden="true">${reading.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
@@ -2310,7 +2348,7 @@ function todayCardHTML() {
     <div class="tweek ${wkm ? 'bars' : ''}" aria-label="Days you read this week">${dots}</div>
     <p class="sub" style="text-align:center;margin:.5rem 0 0;font-size:.8rem">${goalUnit() === 'min' && goal ? `${n} ${n === 1 ? 'page' : 'pages'} today · ${goalOn(today) >= goal ? `⏱ ${fmtMins(goalOn(today))} 🎉 goal reached` : `⏱ ${fmtMins(goalOn(today))} of ${fmtMins(goal)}`}` : `${goal && n >= goal ? `${n} pages today 🎉 goal reached` : `${n}${goal ? ` of ${goal}` : ''} ${n === 1 && !goal ? 'page' : 'pages'} today`}${tm ? ` · ⏱ ${fmtMins(tm)}` : ''}`} · ${wkm ? `${fmtMins(wkm)} this week` : `${wk} this week`} · 🔒 only you</p>
     ${ms ? `<p class="small" style="text-align:center;margin:.3rem 0 0">${esc(ms)}</p>` : ''}
-    <button class="link small" style="display:block;margin:.3rem auto 0" data-act="story-open">📈 My reading story</button>
+    ${feat('story') ? '<button class="link small" style="display:block;margin:.3rem auto 0" data-act="story-open">📈 My reading story</button>' : ''}
   </section>`;
 }
 const soloCardDismissed = () => { try { return localStorage.getItem('sm.soloCard') === 'x'; } catch (e) { return false; } };
@@ -2338,15 +2376,8 @@ function homeHTML() {
     ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="install-show">Show me</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="install-dismiss">✕</button></div>` : remindOfferHTML()}
     <div class="home-grid"><div class="home-left">${readingNowHTML()}${todayCardHTML()}</div><div class="home-right">
-    <div class="section-label">Your clubs</div>
-    ${clubCards || (soloCardDismissed() ? `<div class="card empty">No clubs yet. Start one and send the link to a few friends.</div>`
-      : `<div class="card" style="position:relative;padding-right:2.6rem"><button class="iconbtn" style="border:none;position:absolute;top:.3rem;right:.3rem" aria-label="Dismiss" data-act="solo-dismiss">✕</button>
-        <div class="item-title">📖 Reading solo? That works too.</div>
-        <p class="sub" style="margin:.3rem 0 0">Your shelf, journal and stamps are all yours. Clubs are optional. Add friends whenever you like.</p></div>`)}
-    <div class="actions" style="margin-top:0">
-      <button class="btn" style="flex:1" data-act="create-open">＋ Start a club</button>
-      ${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}
-    </div></div></div>`;
+    ${fromClubsHTML()}
+    </div></div>`;
 }
 
 /* ----- Shelf ----- */
@@ -2377,7 +2408,7 @@ function shelfHTML() {
       ${fcover(b)}<span class="item-title clamp2">${esc(b.title)}</span>
       <span class="meta">${esc(b.status === 'want' ? (b.from || b.author || '') : b.status === 'paused' || b.status === 'aside' ? (tracked(b) && pct(b) ? pct(b) + '% read' : b.status === 'aside' ? 'Set aside' : 'Paused') : (b.author || ''))}</span>
     </button>`).join('');
-  const hint = { want: 'Your next books, in order. Save books from Discover, or tap + to add one.', paused: 'Books you pause wait here.', finished: 'Books you finish land here.', aside: 'Started, not for now. No guilt.' };
+  const hint = { want: 'Your next books, in order. Save books from Clubs, or tap + to add one.', paused: 'Books you pause wait here.', finished: 'Books you finish land here.', aside: 'Started, not for now. No guilt.' };
   return `
     <div class="section-label" style="margin-top:.3rem">Reading now</div>
     ${nowCards || `<div class="card empty">Nothing on the go.<br>Tap <b>+</b> to add the book you're reading.</div>`}
@@ -2385,9 +2416,48 @@ function shelfHTML() {
       <div class="chips">${Object.keys(labels).map(k => `<button class="chip ${ui.shelfTab === k ? 'on' : ''}" data-act="shelf" data-id="${k}">${labels[k]} · ${shelves[k].length}</button>`).join('')}</div>
       ${ui.shelfTab === 'want' && shelves.want.length ? upNextHTML() : items ? `<div class="shelf">${items}</div>` : `<div class="empty">${hint[ui.shelfTab]}</div>`}` : ''}
     <div class="section-label">Lines that stay with you</div>
-    ${myLinesCardHTML()}`;
+    ${feat('lines') ? myLinesCardHTML() : ''}`;
 }
 
+/* ----- Clubs tab (was Discover) ----- */
+/* what's new in your clubs since you last looked: friends' finishes, new thoughts, books they moved on */
+const seenGet = () => { try { const v = JSON.parse(localStorage.getItem('sm.seen') || '{}'); if (!v.first) { v.first = Date.now() - 3 * 86400000; localStorage.setItem('sm.seen', JSON.stringify(v)); } return v; } catch (e) { return { first: Date.now() - 3 * 86400000 }; } };
+const seenSet = v => { try { localStorage.setItem('sm.seen', JSON.stringify(v)); } catch (e) {} };
+const realClubs2 = () => myClubs().filter(g => !g.demo);
+function clubNews(g, since) {
+  const inG = id => id !== ME && g.members.includes(id);
+  return {
+    posts: db.posts.filter(p => !p.private && !p.demo && inG(p.userId) && postVisible(p, [g]) && (p.createdAt || 0) > since),
+    fins: db.books.filter(b => !b.demo && inG(b.userId) && b.status === 'finished' && (b.updatedAt || 0) > since),
+    moved: db.books.filter(b => !b.demo && inG(b.userId) && b.status === 'reading' && (b.updatedAt || 0) > since)
+  };
+}
+const clubSince = (g, sn = seenGet()) => (sn.g || {})[g.id] || sn.first;
+const clubNewCount = g => { const n = clubNews(g, clubSince(g)); return n.posts.length + n.fins.length; };
+const clubsNew = () => { if (!db) return false; const sn = seenGet(), t = sn.tab || sn.first; return realClubs2().some(g => { const n = clubNews(g, t); return n.posts.length || n.fins.length; }); };
+function markClubsSeen(gid) { const sn = seenGet(); if (gid) (sn.g = sn.g || {})[gid] = Date.now(); else sn.tab = Date.now(); seenSet(sn); }
+function fromClubsHTML() {
+  const clubs = realClubs2();
+  if (!clubs.length) return `<div class="section-label">Your clubs</div>
+    <div class="card"><div class="item-title">📚 Read with friends</div>
+      <p class="sub" style="margin:.3rem 0 .7rem">Clubs are optional. Start one and send the link to a few friends: everyone reads their own books, at their own pace.</p>
+      <div class="actions" style="margin-top:0"><button class="btn primary" style="flex:1" data-act="create-open">＋ Start a club</button>${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}</div>
+      ${myClubs().some(g => g.demo) ? '<button class="link small" style="display:block;margin:.6rem auto 0" data-act="tab" data-id="discover">Peek at the demo clubs in Clubs ›</button>' : ''}</div>`;
+  const sn = seenGet(), t = sn.tab || sn.first, seenB = new Set(), lines = [];
+  const name = id => esc((userById(id) || { name: 'A clubmate' }).name);
+  const all = clubs.map(g => ({ g, n: clubNews(g, t) }));
+  all.forEach(({ g, n }) => n.fins.forEach(b => { if (seenB.has(b.id)) return; seenB.add(b.id); lines.push([0, g.id, `<b>${name(b.userId)}</b> finished <i>${esc(b.title)}</i>`]); }));
+  all.forEach(({ g, n }) => { if (n.posts.length) lines.push([1, g.id, `${n.posts.length} new ${n.posts.length === 1 ? 'thought' : 'thoughts'} in <b>${esc(g.name)}</b>`]); });
+  all.forEach(({ g, n }) => n.moved.forEach(b => { if (seenB.has(b.id)) return; seenB.add(b.id); lines.push([2, g.id, `<b>${name(b.userId)}</b> is reading <i>${esc(b.title)}</i>${tracked(b) && b.pages ? `, page ${b.page}` : ''}`]); }));
+  lines.sort((a, b) => a[0] - b[0]);
+  const top = lines.slice(0, 3);
+  return `<div class="section-label">From your clubs</div>
+    <div class="card from-clubs ${top.length ? 'has-new' : ''}">
+      ${top.length ? `<div class="fc-lines">${top.map(([, gid, h]) => `<button class="fc-line" data-act="club" data-id="${gid}"><span class="fc-dot" aria-hidden="true"></span><span>${h}</span></button>`).join('')}</div>`
+        : '<p class="sub" style="margin:0">All quiet since you last looked. Your clubs are reading at their own pace.</p>'}
+      <button class="link" style="display:block;margin:.5rem 0 0 auto;padding-right:0" data-act="tab" data-id="discover">Open Clubs ›</button>
+    </div>`;
+}
 /* ----- Discover ----- */
 /* shared pieces for Discover and the club page */
 function readingCarousel(others) {
@@ -2518,7 +2588,10 @@ function discoverHTML() {
   const clubs = myClubs();
   if (!clubs.length) {
     const { popL, staff, off } = discoverPicks();
-    return `${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates</div>
+    return `<div class="card" style="margin-top:.2rem"><div class="item-title">👥 Your clubs will live here</div>
+      <p class="sub" style="margin:.3rem 0 .7rem">See what friends are reading and what stayed with them. Start a club and send the link, or join one with a code.</p>
+      <div class="actions" style="margin-top:0"><button class="btn primary" style="flex:1" data-act="create-open">＋ Start a club</button>${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}</div></div>
+      ${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates</div>
       <p class="sub" style="margin:-.2rem 0 .6rem">What readers here are adding and finishing this week.</p>
       <div class="shelf">${popL.map((x, i) => pickTile(x, i, true)).join('')}</div>` : ''}
       <div class="section-label">✨ Staff picks this week</div>
@@ -2526,12 +2599,26 @@ function discoverHTML() {
       <div class="shelf">${staff.map((x, i) => pickTile(x, off + i, false)).join('')}</div>
       <p class="small" style="text-align:center;margin:1.4rem 0 .2rem">Want friends' reading here too? <button class="link" style="padding:0 .2rem;min-height:0" data-act="create-open">Start a club</button>${CLOUD ? ` · <button class="link" style="padding:0 .2rem;min-height:0" data-act="w-join">Join with code</button>` : ''}</p>`;
   }
-  const inScope = ui.club === 'all' ? clubs : clubs.filter(g => g.id === ui.club);
-  const chips = `<div class="chips"><button class="chip ${ui.club === 'all' ? 'on' : ''}" data-act="club-filter" data-id="all">All clubs</button>${clubs.map(g => `<button class="chip ${ui.club === g.id ? 'on' : ''}" data-act="club-filter" data-id="${g.id}">${g.photo ? `<img class="chip-pic" src="${esc(g.photo)}" alt="">` : ''}${esc(g.name)}</button>`).join('')}</div>`;
-  return chips + feedHTML(new Set(inScope.flatMap(g => g.members)), "It's just you so far. Open a club on Home and tap Invite.", inScope) + popularRowHTML();
+  const strip = `<div class="club-strip">${clubs.map(g => { const n = g.demo ? 0 : clubNewCount(g); return `<button class="club-tile" data-act="club" data-id="${g.id}">
+      <span class="row" style="justify-content:space-between;align-items:flex-start">${clubBadge(g)}${n ? '<span class="fc-dot" aria-hidden="true"></span>' : ''}</span>
+      <span class="ct-name">${esc(g.name)}</span><span class="ct-meta">${g.members.length} ${g.members.length === 1 ? 'member' : 'members'}${n ? ` · <b>${n} new</b>` : g.demo ? ' · demo' : ''}</span></button>`; }).join('')}
+    <button class="club-tile ct-new" data-act="create-open"><span class="ct-plus">＋</span><span class="ct-name">New club</span></button>
+    ${CLOUD ? '<button class="club-tile ct-new" data-act="w-join"><span class="ct-plus">🔑</span><span class="ct-name">Join with code</span></button>' : ''}</div>`;
+  return strip + feedHTML(new Set(clubs.flatMap(g => g.members)), "It's just you so far. Open your club and tap Invite.", clubs) + popularRowHTML();
 }
 
 /* ----- Club page ----- */
+/* a new club feels empty: guide the owner to bring in the first three friends */
+function inviteGuideHTML(g) {
+  if (g.demo || g.members.length >= 4) return '';
+  const n = g.members.length - 1;
+  return `<div class="card invite-guide">
+    <div class="item-title">${n ? `${n} of 3 friends joined` : 'Invite 3 friends to get started'}</div>
+    <p class="sub" style="margin:.25rem 0 .6rem">${n ? 'Nice start. Clubs come alive with three or more readers.' : 'Clubs come alive with a few readers. Send the link to people you\'d happily talk books with.'}</p>
+    <div class="ig-bar" role="progressbar" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${n}" aria-label="${n} of 3 friends joined">${[0, 1, 2].map(i => `<i class="${i < n ? 'on' : ''}"></i>`).join('')}</div>
+    <div class="actions" style="margin-top:.7rem"><button class="btn accent" style="flex:2" data-act="whatsapp" data-id="${g.id}">Send on WhatsApp</button><button class="btn" style="flex:1" data-act="invite" data-id="${g.id}">More ways</button></div>
+  </div>`;
+}
 function clubPageHTML(g) {
   if (ui.readPage) { const r = readById(ui.readPage); if (r && r.groupId === g.id) return readPageHTML(g, r); ui.readPage = null; }
   const t = ui.clubTab || 'books';
@@ -2539,8 +2626,9 @@ function clubPageHTML(g) {
   let body = '';
   const ms = g.demo ? null : (db.milestones || []).filter(x => x.group_id === g.id && Date.now() - new Date(x.reached_at).getTime() < 3 * 86400000 && !msHidden(g.id, x.n)).sort((a, b) => b.n - a.n)[0];
   if (t === 'books') body = (ms ? `<div class="banner accent"><span class="b-icon">🎉</span><div class="grow"><div class="item-title">${esc(g.name)} reached ${ms.n} members!</div><div class="sub" style="color:var(--ink)">Say hi to the newest readers and share what you're reading.</div></div><button class="iconbtn" style="align-self:flex-start;flex-shrink:0;margin:-.3rem -.4rem 0 0" aria-label="Hide" data-act="ms-hide" data-id="${g.id}|${ms.n}">✕</button></div>` : '') + (g.demo ? `<div class="banner info"><span class="b-icon">🧪</span><div class="grow"><div class="item-title">This is a demo club</div><div class="sub">These readers are pretend, to show how a club works. Your own books show up here too. Only you can see this club.</div></div></div>` : '')
+    + inviteGuideHTML(g)
     + clubReadCardHTML(g)
-    + feedHTML(new Set(g.members), g.demo ? '' : 'Just you so far. Tap <b>Invite</b> at the top to bring people in.', [g]);
+    + feedHTML(new Set(g.members), g.demo ? '' : 'Your friends\' reading will show up here once they join.', [g]);
   if (t === 'members') {
     const ids = [ME, ...g.members.filter(id => id !== ME)].filter(id => g.members.includes(id));
     body = `<div class="mgroup" style="margin-top:.2rem">${ids.map(id => {
@@ -2568,7 +2656,7 @@ function clubPageHTML(g) {
         ${g.demo ? '<div class="mrow static"><span class="mi">🧪</span><span class="mt">Demo club<small>Pretend readers so you can see how clubs work. Only you can see it, and nothing here is shared.</small></span></div>' : ''}
       </div>
       ${isOwner(g) ? `<div class="section-label">Manage club</div><div class="mgroup" style="margin-top:0">
-        <label class="mrow" style="cursor:pointer"><span class="mi">🖼️</span><span class="mt">${g.photo ? 'Change club picture' : 'Add a club picture'}<small>Shows on Home, Discover and the invite link</small></span><span class="mc">›</span><input class="file" type="file" accept="image/*" data-club-photo="${g.id}"></label>
+        <label class="mrow" style="cursor:pointer"><span class="mi">🖼️</span><span class="mt">${g.photo ? 'Change club picture' : 'Add a club picture'}<small>Shows on Clubs and the invite link</small></span><span class="mc">›</span><input class="file" type="file" accept="image/*" data-club-photo="${g.id}"></label>
         ${g.photo ? `<button class="mrow" data-act="club-photo-rm" data-id="${g.id}"><span class="mi">🚫</span><span class="mt">Remove club picture</span></button>` : ''}
         <button class="mrow" data-act="club-edit" data-id="${g.id}"><span class="mi">✏️</span><span class="mt">Edit name &amp; description</span><span class="mc">›</span></button>
         <button class="mrow" data-act="club-newcode" data-id="${g.id}"><span class="mi">🔑</span><span class="mt">Get a new invite code<small>Current code ${esc((g.code || '').toUpperCase())}. The old code and link stop working.</small></span></button>
@@ -2704,6 +2792,7 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 /* ---------- club page: the club read card ---------- */
 function clubReadCardHTML(g) {
+  if (!feat('clubreads')) return '';
   if (!CLOUD && !g.demo) return '';
   if (g.demo && !liveRead(g)) return '';
   const r = liveRead(g), mgr = canManage(g), sugg = clubSuggestions(g), past = pastReads(g);
@@ -3116,6 +3205,7 @@ document.addEventListener('input', e => {
   if (t.id === 'cr-text') ui.crDraft = t.value;
   if (t.id === 'cr-page') { ui.crPage = t.value; const sp = document.getElementById('cr-spoil'); if (sp && !sp.checked) { sp.checked = true; ui.crSpoil = true; } }
 });
+document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.amz-btn')) use('amazon'); }, true);
 document.addEventListener('change', e => { if (e.target.id === 'cr-spoil') ui.crSpoil = e.target.checked; });
 
 /* ============================================================
@@ -3239,7 +3329,7 @@ function sessHTML(s) {
       <p class="sess-sum">${r.mins >= 1 ? `⏱ ${fmtMins(r.mins)}` : ''}${r.mins >= 1 && r.pages > 0 ? ' · ' : ''}${r.pages > 0 ? `📖 ${r.pages} ${r.pages === 1 ? 'page' : 'pages'}` : ''}</p>
       <p class="sub" style="text-align:center;margin:.2rem 0 0">This week: ${fmtMins(weekMinutes())} · 🔒 only you see this</p>
       ${atEnd ? `<button class="btn accent block" style="margin-top:1rem" data-act="sess-finish" data-id="${b.id}">✓ I finished it</button>` : ''}
-      <div class="actions" style="margin-top:${atEnd ? '.5' : '1'}rem"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">🔖 Save a line</button>
+      <div class="actions" style="margin-top:${atEnd ? '.5' : '1'}rem">${feat('lines') ? `<button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">🔖 Save a line</button>` : ''}
         <button class="btn" style="flex:1" data-act="sess-share" data-id="${b.id}">💬 ${isSolo() ? 'Write an entry' : 'Share a thought'}</button></div>
       ${!atEnd && (pagesForBookToday(b.id) >= 3 || (r.mins || 0) >= 10) ? `<button class="btn accent block" style="margin-top:.5rem" data-act="card-open" data-id="today:${b.id}">📸 Share today's reading</button>` : ''}
       ${db.me.showReadingNow == null && CLOUD && !PREVIEW && realClubs().length ? `<div class="banner accent" style="margin-top:1rem;text-align:left"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Next time, let your clubs see you're reading?</div>
@@ -3266,7 +3356,7 @@ function sessHTML(s) {
           <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
           <div class="actions" style="margin-top:.5rem"><button class="btn primary" data-act="rn-choose" data-id="1">Yes, show them</button><button class="btn" data-act="rn-choose" data-id="0">Not now</button></div></div></div>` : ''}
       <div class="sess-fade"><div class="actions" style="margin-top:1.4rem"><button class="btn" style="flex:1" data-act="sess-pause">${paused ? '▶ Resume' : '⏸ Pause'}</button>
-        <button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>
+        ${feat('lines') ? `<button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>` : ''}
         <button class="btn accent land-done" style="flex:1" data-act="sess-done">Done reading</button></div>
       <button class="btn accent block big" style="margin-top:.6rem" data-act="sess-done">Done reading</button>
       <p class="small" style="text-align:center;margin:.7rem 0 0">Tap ⌄ to use the app while the timer runs</p></div>
@@ -3464,7 +3554,7 @@ function nextSheetHTML(d) {
     ${loved.length ? `<div class="section-label">Your clubmates loved</div><div class="mgroup" style="margin-top:0">${loved.map(p => { const u = userById(p.userId) || { name: 'A clubmate' };
       return `<div class="mrow static">${coverHTML(p, 34, 51)}<span class="mt">${esc(p.title)}<small>❤️ ${esc(u.name)}</small></span>${saveBtn(p.title, 'save-post', p.id, '＋ Up next', 'font-size:.78rem')}</div>`; }).join('')}</div>` : ''}
     ${!L.length && !loved.length ? `<div class="card empty">Nothing lined up yet.<br><br><button class="btn accent" data-act="next-find">🧭 Find your next book</button></div>` : ''}
-    <div class="formbtns"><button class="btn" data-act="next-find">🧭 Discover</button><button class="btn primary" data-act="close">Done</button></div>`;
+    <div class="formbtns"><button class="btn" data-act="next-find">👥 See your clubs</button><button class="btn primary" data-act="close">Done</button></div>`;
 }
 
 /* ---------- 📈 reading story ---------- */
@@ -3661,7 +3751,7 @@ const rtActions = {
     if (SESS_LENS.includes(n)) try { localStorage.setItem('sm.sessLen', String(n)); } catch (e) {}
     sessRender();
   },
-  'read-along'() { const id = sessCurrentBookId(); if (id) { sessStart(id); toast('📖 Reading along. Enjoy!'); } else { openSheet('add'); toast('Add the book you’re reading, then read along'); } },
+  'read-along'() { use('readalong'); const id = sessCurrentBookId(); if (id) { sessStart(id); toast('📖 Reading along. Enjoy!'); } else { openSheet('add'); toast('Add the book you’re reading, then read along'); } },
   async 'sess-fs'() {
     if (document.fullscreenElement) { fsExit(); return; }
     try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); } catch (e) { toast("Full screen isn't available here. Turn your phone sideways instead."); return; }
@@ -3735,7 +3825,7 @@ const rtActions = {
   'cele-next'(id) { document.getElementById('cele-root').innerHTML = ''; openSheet('next', { id }); },
   'next-start'(id) { ui.sheet = null; ui.sheetData = {}; actions.start(id); },
   'next-find'() { ui.sheet = null; ui.sheetData = {}; ui.clubPage = null; ui.tab = 'discover'; render(); scrollTo(0, 0); },
-  'story-open'() { openSheet('story', { span: 'month' }); },
+  'story-open'() { use('story'); openSheet('story', { span: 'month' }); },
   'card-open'(id) {
     const [kind, bookId] = String(id).split(':');
     if (kind === 'finished') document.getElementById('cele-root').innerHTML = '';
@@ -3792,7 +3882,7 @@ function meHTML() {
   const mins = (db.log || []).filter(l => String(l.day || '').startsWith(yr + '-')).reduce((n, l) => n + (l.minutes || 0), 0);
   const nStamps = Object.keys(db.me.stamps || {}).length;
   const nThoughts = db.posts.filter(p => p.userId === ME && !p.demo).length, nLines = myLines().length;
-  const bits = [fin ? `${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}` : (() => { const r = myBooks().find(b => b.status === 'reading' && !b.demo); return r ? `Reading ${esc(r.title.length > 28 ? r.title.slice(0, 27) + '…' : r.title)}` : 'Just getting started'; })(), mins ? fmtMins(mins) + ' reading' : '', nStamps ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
+  const bits = [fin ? `${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}` : (() => { const r = myBooks().find(b => b.status === 'reading' && !b.demo); return r ? `Reading ${esc(r.title.length > 28 ? r.title.slice(0, 27) + '…' : r.title)}` : 'Just getting started'; })(), mins ? fmtMins(mins) + ' reading' : '', nStamps && feat('stamps') ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
   return `<div class="card me-head">
       <button class="me-av" data-act="settings" data-id="profile" aria-label="Edit your profile">${avatar(db.me, 'lg')}</button>
       <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${esc(db.me.name)}</div>
@@ -3803,9 +3893,9 @@ function meHTML() {
     <div class="section-label">Your reading</div>
     <div class="mgroup" style="margin-top:0">
       <button class="mrow" data-act="tab" data-id="share"><span class="mi">${solo ? '📓' : '✍️'}</span><span class="mt">${solo ? 'My journal' : 'My thoughts'}<small>${solo ? 'Your private notes on each book' : 'What you shared, plus private entries'}</small></span><span class="ms">${nThoughts || ''}</span><span class="mc">›</span></button>
-      <button class="mrow" data-act="lines-open"><span class="mi">🔖</span><span class="mt">My lines<small>Sentences you saved</small></span><span class="ms">${nLines || ''}</span><span class="mc">›</span></button>
-      <button class="mrow" data-act="story-open"><span class="mi">📈</span><span class="mt">My reading story<small>This month and this year</small></span><span class="mc">›</span></button>
-      <button class="mrow" data-act="settings" data-id="stamps"><span class="mi">🏅</span><span class="mt">My stamps<small>Little moments you've earned</small></span><span class="ms">${nStamps} of ${STAMPS.length}</span><span class="mc">›</span></button>
+      ${feat('lines') ? `<button class="mrow" data-act="lines-open"><span class="mi">🔖</span><span class="mt">My lines<small>Sentences you saved</small></span><span class="ms">${nLines || ''}</span><span class="mc">›</span></button>` : ''}
+      ${feat('story') ? `<button class="mrow" data-act="story-open"><span class="mi">📈</span><span class="mt">My reading story<small>This month and this year</small></span><span class="mc">›</span></button>` : ''}
+      ${feat('stamps') ? `<button class="mrow" data-act="settings" data-id="stamps"><span class="mi">🏅</span><span class="mt">My stamps<small>Little moments you've earned</small></span><span class="ms">${nStamps} of ${STAMPS.length}</span><span class="mc">›</span></button>` : ''}
     </div>
     <div class="section-label">Settings</div>
     <div class="me-settings">${settingsRootHTML(true)}</div>`;
@@ -3973,7 +4063,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         <div class="mgroup" style="margin-top:0">
           ${row('progress', db.me.showProgress !== false, 'Reading progress', 'How far you are')}
           ${row('readnow', !!db.me.showReadingNow, 'When I’m reading', '🟢 while you read')}
-          ${row('stamps', !!db.me.showStamps, 'My stamps', 'Stamps you’ve earned')}
+          ${feat('stamps') ? row('stamps', !!db.me.showStamps, 'My stamps', 'Stamps you’ve earned') : ''}
           ${row('clubs', !!db.me.showClubs, 'My other clubs', 'Which clubs you’re in')}
         </div>
         <p class="sub" style="text-align:center;margin:.7rem 0 0">🔒 Everything else is only for you.</p>${subEnd}`;
@@ -3990,15 +4080,15 @@ ${settingsRootHTML(false)}        ${close()}`;
         <span class="sw2" style="background:${m[dk][0]}"><i style="background:${m[dk][6]}"></i></span><span style="min-width:0"><b style="color:${m[dk][4]}">${m.name}</b><small style="color:${m[dk][5]}">${m.for}</small></span></button>`;
       const cur = MOODS[activeMood()];
       inner = `${title('Look &amp; feel')}
-        <div class="section-label" style="margin-top:.2rem">Reading mood</div>
-        <div class="moodgrid">${Object.entries(MOODS).map(([k, m]) => card(k, m)).join('')}</div>
-        <button class="moodcard ${display.mood === 'match' ? 'on' : ''}" style="width:100%;margin-top:.5rem;background:var(--card)" aria-pressed="${display.mood === 'match'}" data-act="disp" data-k="mood" data-id="match">
+        ${feat('moods') ? `<div class="section-label" style="margin-top:.2rem">Reading mood</div>
+        <div class="moodgrid">${Object.entries(MOODS).map(([k, m]) => card(k, m)).join('')}</div>` : ''}
+        ${feat('moods') ? `<button class="moodcard ${display.mood === 'match' ? 'on' : ''}" style="width:100%;margin-top:.5rem;background:var(--card)" aria-pressed="${display.mood === 'match'}" data-act="disp" data-k="mood" data-id="match">
           <span class="sw2" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:var(--soft)">🪄</span>
-          <span><b>Match my book</b><small>Changes with the genre of the book you're reading${display.mood === 'match' ? ` · now ${cur.name}` : ''}</small></span></button>
+          <span><b>Match my book</b><small>Changes with the genre of the book you're reading${display.mood === 'match' ? ` · now ${cur.name}` : ''}</small></span></button>` : ''}
         <div class="mgroup">
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Light or dark<small>Auto follows your phone. Sunset: dark from 7 PM to 6 AM</small></span>${chipRow('mode', [['auto', '🌗 Auto'], ['sunset', '🌇 Sunset'], ['light', '☀️ Light'], ['dark', '🌙 Dark']])}</div>
           <label class="mrow static"><span class="mt">Background texture<small>Faint paper grain, vignette or stars behind the page</small></span><span class="switch"><input type="checkbox" data-disp="texture" ${display.texture ? 'checked' : ''}><span></span></span></label>
-          <label class="mrow static"><span class="mt">Sounds<small>A soft page-turn when you finish a book, a gentle chime when you reach your reading time or end a session</small></span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>
+          ${feat('sounds') ? `<label class="mrow static"><span class="mt">Sounds<small>A soft page-turn when you finish a book, a gentle chime when you reach your reading time or end a session</small></span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>` : ''}
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Reading timer shows<small>When you pick a length like 30 min</small></span>${chipRow('timer', [['up', 'Time read'], ['left', 'Time left']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Text size</span>${chipRow('size', [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['xl', 'Extra large']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Density</span><div class="chips" style="margin:0"><button class="chip sm ${!display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="0">Compact</button><button class="chip sm ${display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="1">Comfortable</button></div></div>
@@ -4034,9 +4124,9 @@ ${settingsRootHTML(false)}        ${close()}`;
              ['⏱', 'Reading sessions', 'Tap Start reading for a calm timer. When you stop, move your bookmark in one tap. Your reading time is only for you.'],
              ['✍️', 'Lines', 'Save a line that stayed with you, typed or as a photo of the page. Private unless you share it.'],
              ['📚', 'Shelf', 'Books you are reading, want to read, paused and finished. Tracking progress is optional.'],
-             ['🧭', 'Discover', 'What people in your clubs are reading. Save anything to Want to read.'],
+
              ['✍️', 'Share', 'Finished a book? React and share a line about what stayed with you.'],
-             ['👥', 'Clubs', 'Start one on Home and send the link. Friends join without signing up.']]
+             ['👥', 'Clubs', 'What your clubs are reading and saying. Start one with ＋ New club and send the link; friends join without signing up.']]
             .map(([i, t, x]) => `<div class="mrow static"><span class="mi">${i}</span><span class="mt">${t}<small>${x}</small></span></div>`).join('')}
         </div>${subEnd}`;
     }
@@ -4200,7 +4290,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${b.status === 'reading' ? `<button class="btn accent block" style="margin-top:.7rem" data-act="sess-start" data-id="${b.id}">▶ Start a reading session</button>
         <button class="btn block" style="margin-top:.5rem" data-act="card-open" data-id="reading:${b.id}">📸 Share what I'm reading</button>` : ''}
       ${b.status === 'finished' && !b.demo ? `<button class="btn block" style="margin-top:.7rem" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button>` : ''}
-      ${b.status !== 'want' ? (() => { const nl = myLines().filter(l => l.bookId === b.id).length; return `<div class="actions"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>${nl ? `<button class="btn" style="flex:1" data-act="lines-open" data-id="${b.id}">My lines · ${nl}</button>` : ''}</div>`; })() : ''}
+      ${b.status !== 'want' && feat('lines') ? (() => { const nl = myLines().filter(l => l.bookId === b.id).length; return `<div class="actions"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>${nl ? `<button class="btn" style="flex:1" data-act="lines-open" data-id="${b.id}">My lines · ${nl}</button>` : ''}</div>`; })() : ''}
       <div class="actions">
         ${{ reading: `<button class="btn" style="flex:1" data-act="pause" data-id="${b.id}">⏸ Pause</button><button class="btn primary" style="flex:1" data-act="finish" data-id="${b.id}">✓ I finished it</button>`,
             paused: `<button class="btn primary" style="flex:1" data-act="resume" data-id="${b.id}">▶ Resume reading</button>`,
@@ -4721,8 +4811,8 @@ const actions = {
   tab(id) { ui.tab = id; ui.clubPage = null; render(); scrollTo(0, 0); },
   shelf(id) { ui.shelfTab = id; render(); },
   'club-filter'(id) { ui.club = id; render(); },
-  settings(id) { openSheet('settings', { page: id || '' }); },
-  'set-page'(id) { const root = ui.sheetData.root || !ui.sheetData.page; ui.sheetData = { page: id || '', root }; renderSheet(); },
+  settings(id) { if (id === 'stamps') use('stamps'); openSheet('settings', { page: id || '' }); },
+  'set-page'(id) { if (id === 'stamps') use('stamps'); const root = ui.sheetData.root || !ui.sheetData.page; ui.sheetData = { page: id || '', root }; renderSheet(); },
   async 'fp-send'() {
     const d = ui.sheetData, email = (d.fpEmail || document.getElementById('fp-email')?.value || '').trim().toLowerCase();
     if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Enter a valid email'); return; }
@@ -4830,7 +4920,7 @@ const actions = {
     if (!n) { toast("Name can't be empty"); return; }
     db.me.name = n; save(); render(); backToMenu(); toast('Saved');
   },
-  'goal-set'(id) { const prev = db.me.goal || 0; ui.goalBox = false; db.me.goal = +id; save(); render(); toast(+id ? `Daily goal: ${id} ${goalUnit() === 'min' ? 'min' : 'pages'} a day` : 'No daily goal', () => { db.me.goal = prev; save(); render(); }); },
+  'goal-set'(id) { use('goal'); const prev = db.me.goal || 0; ui.goalBox = false; db.me.goal = +id; save(); render(); toast(+id ? `Daily goal: ${id} ${goalUnit() === 'min' ? 'min' : 'pages'} a day` : 'No daily goal', () => { db.me.goal = prev; save(); render(); }); },
   'goal-unit'(id) {
     const u = id === 'min' ? 'min' : 'pages'; if (u === goalUnit()) return;
     db.me.goalUnit = u; ui.goalBox = false; if (db.me.goal) db.me.goal = u === 'min' ? 30 : 20;
@@ -4843,6 +4933,7 @@ const actions = {
   },
   'goal-custom'() { ui.goalBox = true; render(); setTimeout(() => document.getElementById('goal-num')?.focus(), 60); },
   disp(id, el) {
+    if (el && el.dataset.k === 'mood') use('moods');
     const k = el.dataset.k;
     setDisplay({ [k]: k === 'comfy' ? id === '1' : id }); render();
   },
@@ -4884,7 +4975,7 @@ const actions = {
     toast('Club started. Invite a few people.');
     if (wasSolo) offerJournal(g.name);
   },
-  club(id) { ui.clubPage = id; ui.clubTab = 'books'; ui.readPage = null; ui.sheet = null; render(); scrollTo(0, 0); },
+  club(id) { if (String(id).startsWith('demo_')) use('demo'); ui.clubPage = id; ui.clubTab = 'books'; ui.readPage = null; ui.sheet = null; render(); scrollTo(0, 0); },
   fbook(id, el) {
     const k = el.dataset.k, x = k === 'x' ? (ui.picks || [])[+id] : (k === 'p' ? db.posts : db.books).find(y => y.id === id); if (!x) return;
     openSheet('fbook', { k, id }); loadBookInfo(x);
@@ -5069,7 +5160,7 @@ const actions = {
     celebrate('finish', b, () => { db.log = logSnap; updBook(id, snap); render(); recheckStamps(); toast('Back to Reading now'); });
   },
   'share-this'(id) { composeFor(id); },
-  'ms-hide'(v) { const [gid, n] = String(v).split('|'); try { localStorage.setItem('sm.msHide:' + gid + ':' + n, '1'); } catch (e) {} render(); },
+  'ms-hide'(v) { use('milestone'); const [gid, n] = String(v).split('|'); try { localStorage.setItem('sm.msHide:' + gid + ':' + n, '1'); } catch (e) {} render(); },
   'sess-share'(id) { sessEnd(); composeFor(id); },
   'share-pick-existing'(id) { const b = db.books.find(x => x.id === id); if (!b) return; ui.addFor = null; ui.share.bookId = id; draftSave(); openSheet('compose'); },
   'share-another'() {
@@ -5214,7 +5305,7 @@ const actions = {
   'install-show'() { try { localStorage.setItem('sm.installHint', 'done'); } catch (e) {} openSheet('settings', { page: 'install' }); },
   'install-dismiss'() { try { localStorage.setItem('sm.installHint', 'done'); } catch (e) {} render(); },
   async 'install-now'() { if (!installPrompt) return; installPrompt.prompt(); const r = await installPrompt.userChoice; installPrompt = null; if (r && r.outcome === 'accepted') toast('Installed 📲'); renderSheet(); },
-  calendar() { openSheet('calendar', { month: dayStr().slice(0, 7), sel: dayStr() }); },
+  calendar() { use('calendar'); openSheet('calendar', { month: dayStr().slice(0, 7), sel: dayStr() }); },
   'cal-month'(m) { ui.sheetData.month = m; renderSheet(); },
   'cal-day'(ds) { ui.sheetData.sel = ds; renderSheet(); },
   close() { closeSheet(); },
@@ -5319,7 +5410,7 @@ document.addEventListener('change', async e => {
     toast(t.checked ? 'Your clubs can see your progress' : 'Progress hidden. Clubs only see the book.');
   }
   if (t.dataset && t.dataset.disp === 'texture') { setDisplay({ texture: t.checked }); renderSheet(); }
-  if (t.dataset && t.dataset.disp === 'sounds') { setDisplay({ sounds: t.checked }); renderSheet(); if (t.checked) playChime(); }
+  if (t.dataset && t.dataset.disp === 'sounds') { setDisplay({ sounds: t.checked }); renderSheet(); if (t.checked) playChime(); else use('sounds_off'); }
   if (t.dataset && t.dataset.genreFor) { updBook(t.dataset.genreFor, { genre: t.value }); applyDisplay(); render(); }
   if (t.dataset && 'remindOn' in t.dataset) { t.checked = !t.checked; if (!t.checked) await turnOnReminder(); else await turnOffReminder(); return; }
   if (t.dataset && 'addVis' in t.dataset) { ui.addVis = t.value; return; }
