@@ -21,6 +21,17 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png">
+<link rel="apple-touch-startup-image" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1320x2868.png">
+<link rel="apple-touch-startup-image" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1290x2796.png">
+<link rel="apple-touch-startup-image" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1206x2622.png">
+<link rel="apple-touch-startup-image" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1179x2556.png">
+<link rel="apple-touch-startup-image" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1170x2532.png">
+<link rel="apple-touch-startup-image" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1284x2778.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1125x2436.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1242x2688.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="launch/launch-828x1792.png">
+<link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="launch/launch-750x1334.png">
+<link rel="apple-touch-startup-image" media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" href="launch/launch-1242x2208.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
@@ -577,6 +588,15 @@ body.in-session { overflow: hidden; }
 .sess-cover .fcover { width: 100%; }
 .sess-time { font-family: var(--font-display); font-size: 3.6rem; text-align: center; margin: 1.2rem 0 .2rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .sess-time.soft { font-size: 2rem; color: var(--muted); }
+.sess-goal { width: min(78%, 20rem); margin: .3rem auto .2rem; text-align: center; }
+.sg-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
+.sg-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width 1s linear; }
+.sess-goal.done .sg-bar i { background: #d4a017; }
+.sess-goal.done .sg-label { color: #b8860b; font-weight: 600; }
+.sg-label { margin-top: .3rem; color: var(--muted); }
+.sess-lens .chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.sess-lens { display: flex; gap: .35rem; justify-content: center; flex-wrap: wrap; margin-top: .8rem; }
+.sess-mini.goal-done #sess-mini-time { color: #d4a017; }
 .sess-h { font-family: var(--font-display); text-align: center; font-size: 1.5rem; margin: .2rem 0 .4rem; }
 .sess-sum { text-align: center; font-size: 1.15rem; margin: .3rem 0 0; color: var(--ink); }
 .sess-step { display: flex; align-items: center; justify-content: center; gap: .5rem; margin-top: .3rem; }
@@ -614,7 +634,7 @@ body.in-session { overflow: hidden; }
 </style>
 </head>
 <body>
-<div id="splash" role="img" aria-label="Shelfmates &amp; Me is opening"><svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><g class="rd" style="animation-delay:0.80s"><circle cx="60" cy="11" r="5.8" fill="#8FA8E0"/><path d="M51.0 27 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:0.96s"><circle cx="97.2" cy="32.5" r="5.8" fill="#8FA8E0"/><path d="M88.2 48.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.12s"><circle cx="97.2" cy="75.5" r="5.8" fill="#8FA8E0"/><path d="M88.2 91.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.28s"><circle cx="22.8" cy="32.5" r="5.8" fill="#8FA8E0"/><path d="M13.8 48.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.44s"><circle cx="22.8" cy="75.5" r="5.8" fill="#8FA8E0"/><path d="M13.8 91.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.60s"><circle cx="60" cy="97" r="5.8" fill="#E2BA5C"/><path d="M51.0 113 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#E2BA5C"/></g><g class="bk" style="animation-delay:.35s"><rect x="45" y="50" width="8" height="22" rx="1.5" fill="#8FA8E0"/></g><g class="bk" style="animation-delay:.5s"><rect x="55" y="45" width="8" height="27" rx="1.5" fill="#B9C7EE"/></g><g class="bk" style="animation-delay:.65s"><g transform="rotate(-12 65 72)"><rect x="65" y="52" width="8" height="20" rx="1.5" fill="#E2BA5C"/></g></g><line class="shelf" x1="41" y1="75" x2="79" y2="75" stroke="#E2BA5C" stroke-width="3.5" stroke-linecap="round" pathLength="1"/></svg><div class="sp-name">Shelfmates <span>&amp; Me</span></div><div class="sp-tag">Your books, your pace, shared with friends.</div></div>
+<div id="splash" class="wait" role="img" aria-label="Shelfmates &amp; Me is opening"><svg viewBox="0 0 120 120" width="132" height="132" aria-hidden="true"><g class="rd" style="animation-delay:0.80s"><circle cx="60" cy="11" r="5.8" fill="#8FA8E0"/><path d="M51.0 27 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:0.96s"><circle cx="97.2" cy="32.5" r="5.8" fill="#8FA8E0"/><path d="M88.2 48.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.12s"><circle cx="97.2" cy="75.5" r="5.8" fill="#8FA8E0"/><path d="M88.2 91.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.28s"><circle cx="22.8" cy="32.5" r="5.8" fill="#8FA8E0"/><path d="M13.8 48.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.44s"><circle cx="22.8" cy="75.5" r="5.8" fill="#8FA8E0"/><path d="M13.8 91.5 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#8FA8E0"/></g><g class="rd" style="animation-delay:1.60s"><circle cx="60" cy="97" r="5.8" fill="#E2BA5C"/><path d="M51.0 113 q0 -10.5 9 -10.5 q9 0 9 10.5 z" fill="#E2BA5C"/></g><g class="bk" style="animation-delay:.35s"><rect x="45" y="50" width="8" height="22" rx="1.5" fill="#8FA8E0"/></g><g class="bk" style="animation-delay:.5s"><rect x="55" y="45" width="8" height="27" rx="1.5" fill="#B9C7EE"/></g><g class="bk" style="animation-delay:.65s"><g transform="rotate(-12 65 72)"><rect x="65" y="52" width="8" height="20" rx="1.5" fill="#E2BA5C"/></g></g><line class="shelf" x1="41" y1="75" x2="79" y2="75" stroke="#E2BA5C" stroke-width="3.5" stroke-linecap="round" pathLength="1"/></svg><div class="sp-name">Shelfmates <span>&amp; Me</span></div><div class="sp-tag">Your books, your pace, shared with friends.</div></div>
 <style>
 #splash { position: fixed; inset: 0; z-index: 9999; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7rem;
   background: radial-gradient(ellipse 80% 45% at 50% 42%, #262158 0%, #16142B 70%); color: #F5F2EB; text-align: center; padding: 1.5rem;
@@ -628,6 +648,7 @@ body.in-session { overflow: hidden; }
 #splash .rd { opacity: 0; transform: scale(.4); transform-origin: center; transform-box: fill-box; animation: spPop .4s cubic-bezier(.3,1.6,.6,1) forwards; }
 @keyframes spDraw { to { stroke-dashoffset: 0; } } @keyframes spDrop { to { opacity: 1; transform: none; } } @keyframes spPop { to { opacity: 1; transform: none; } }
 @keyframes spUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#splash.wait * { animation-play-state: paused !important; }
 @media (prefers-reduced-motion: reduce) { #splash * { animation: none !important; opacity: 1 !important; transform: none !important; stroke-dashoffset: 0 !important; } }
 </style>
 <script>
@@ -635,11 +656,16 @@ body.in-session { overflow: hidden; }
 (function () {
   var sp = document.getElementById('splash'); if (!sp) return;
   if (/\/admin(\.html)?$/.test(location.pathname)) { sp.remove(); return; }
-  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = Date.now(), done = false, minMs = still ? 400 : 3000;
+  var still = matchMedia('(prefers-reduced-motion: reduce)').matches, t0 = Date.now(), done = false, minMs = still ? 400 : 3000, go = false;
+  /* iPhone can keep the screen black for a moment after launch. Hold the animation until the screen is really showing it, then start the clock */
+  document.documentElement.style.background = '#16142B';
+  function start() { if (go) return; go = true; t0 = Date.now(); sp.classList.remove('wait'); }
+  requestAnimationFrame(function () { requestAnimationFrame(function () { setTimeout(start, 60); }); });
+  setTimeout(start, 2500);
   function ready() { var a = document.getElementById('app'); return a && !a.querySelector('.boot'); }
-  function close(now) { if (done) return; done = true; sp.classList.add('gone'); setTimeout(function () { sp.remove(); }, 650); }
+  function close(now) { if (done) return; done = true; sp.classList.add('gone'); document.documentElement.style.background = ''; setTimeout(function () { sp.remove(); }, 650); }
   sp.addEventListener('click', function () { close(true); });
-  (function tick() { if (done) return; if (ready() && Date.now() - t0 >= minMs) return close(); if (Date.now() - t0 > 10000) return close(); setTimeout(tick, 60); })();
+  (function tick() { if (done) return; if (go && ready() && Date.now() - t0 >= minMs) return close(); if (Date.now() - t0 > 10000) return close(); setTimeout(tick, 60); })();
 })();
 </script>
 <div id="tex" aria-hidden="true"></div><div id="tw" aria-hidden="true"></div>
@@ -733,7 +759,7 @@ function genreFrom(subjects, title) {
   return '';
 }
 const SIZES = { small: 13, default: 14, large: 15.5, xl: 17 };
-const DISPLAY_DEFAULT = { mood: 'paper', mode: 'auto', texture: true, size: 'default', comfy: false, sounds: true };
+const DISPLAY_DEFAULT = { mood: 'paper', mode: 'auto', texture: true, size: 'default', comfy: false, sounds: true, timer: 'up' };
 let display = (() => { try { const d = JSON.parse(localStorage.getItem('sm.display') || '{}'); if (!d.mood) { delete d.theme; delete d.accent; } if (!d.modeSet) d.mode = 'auto'; return Object.assign({}, DISPLAY_DEFAULT, d); } catch (e) { return { ...DISPLAY_DEFAULT }; } })();
 const mq = window.matchMedia ? matchMedia('(prefers-color-scheme: dark)') : null;
 function activeMood() {
@@ -1363,12 +1389,12 @@ let synced = {};            // 'b:<id>' -> JSON of what Supabase has
 let syncTimer, syncing = false, syncAgain = false, syncErrShown = false;
 const iso = ts => new Date(ts || Date.now()).toISOString();
 const bookRow = b => ({ id: b.id, user_id: ME, title: b.title, author: b.author || '', pages: b.pages || 0, page: b.page || 0, percent: b.percent || 0, track: !!tracked(b), status: b.status, cover_url: b.coverUrl || '', photo_url: b.photo || '', from_note: b.from || '', genre: b.genre || '', updated_at: iso(b.updatedAt), ...(b.visibleTo !== undefined ? { visible_to: b.visibleTo } : {}), ...(b.upRank != null ? { up_rank: b.upRank } : {}) });
-const postRow = p => ({ id: p.id, user_id: ME, title: p.title, author: p.author || '', pages: p.pages || 0, cover_url: p.coverUrl || '', reaction: p.reaction, text: p.text || '', photo_url: p.photo || '', private: !!p.private, created_at: iso(p.createdAt), ...(p.visibleTo !== undefined ? { visible_to: p.visibleTo } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.atPage ? { at_page: p.atPage } : {}), ...(p.spoiler !== undefined ? { spoiler: !!p.spoiler } : {}) });
+const postRow = p => ({ id: p.id, user_id: ME, title: p.title, author: p.author || '', pages: p.pages || 0, cover_url: p.coverUrl || '', reaction: p.reaction, text: p.text || '', photo_url: p.photo || '', private: !!p.private, created_at: iso(p.createdAt), ...(p.visibleTo !== undefined ? { visible_to: p.visibleTo } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.atPage ? { at_page: p.atPage } : {}), ...(p.spoiler !== undefined ? { spoiler: !!p.spoiler } : {}), ...(p.editedAt ? { edited_at: iso(p.editedAt) } : {}) });
 const groupRow = g => ({ id: g.id, name: g.name, code: g.code, created_by: ME, created_at: iso(g.createdAt) });
 const profileRow = () => ({ ...(db.me.termsAt ? { terms_at: new Date(db.me.termsAt).toISOString() } : {}), id: ME, name: db.me.name, show_progress: db.me.showProgress !== false, theme: db.me.theme || 'teal', daily_goal: db.me.goal || null, show_clubs: !!db.me.showClubs, avatar_url: db.me.avatar || '', bio: db.me.bio || '', fav_genres: db.me.genres || [], stamps: db.me.stamps || {}, show_stamps: !!db.me.showStamps, hidden_demos: db.me.hiddenDemos || [], ...(typeof db.me.showReadingNow === 'boolean' ? { show_reading_now: db.me.showReadingNow } : {}) });
 const logRow = l => ({ id: l.id, user_id: ME, book_id: l.bookId, title: l.title, day: l.day, pages: l.pages, updated_at: iso(l.updatedAt), ...(l.minutes ? { minutes: l.minutes } : {}) });
 const rowToBook = r => ({ cloud: true, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, page: r.page || 0, percent: r.percent || 0, track: r.track, status: r.status, coverUrl: r.cover_url || '', photo: r.photo_url || '', from: r.from_note || '', genre: r.genre || '', updatedAt: Date.parse(r.updated_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.up_rank != null ? { upRank: r.up_rank } : {}) });
-const rowToPost = r => ({ cloud: true, private: !!r.private, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', reaction: r.reaction, text: r.text || '', photo: r.photo_url || '', createdAt: Date.parse(r.created_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.at_page ? { atPage: r.at_page } : {}), ...(r.spoiler ? { spoiler: true } : {}) });
+const rowToPost = r => ({ cloud: true, private: !!r.private, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', reaction: r.reaction, text: r.text || '', photo: r.photo_url || '', createdAt: Date.parse(r.created_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.at_page ? { atPage: r.at_page } : {}), ...(r.spoiler ? { spoiler: true } : {}), ...(r.edited_at ? { editedAt: Date.parse(r.edited_at) } : {}) });
 
 const lineRow = l => ({ id: l.id, user_id: ME, book_id: l.bookId || null, title: l.title || '', author: l.author || '', text: l.text || '', page: l.page ?? null, photo_path: l.photoPath || null, shared_post: l.sharedPost || null, created_at: iso(l.createdAt) });
 const sessRow = x => ({ id: x.id, user_id: ME, book_id: x.bookId || null, title: x.title || '', started_at: iso(x.start), minutes: x.mins || 0, pages: x.pages || 0 });
@@ -2126,6 +2152,7 @@ function render() {
   const body = club ? clubPageHTML(club) : ui.tab === 'shelf' ? shelfHTML() : ui.tab === 'discover' ? discoverHTML() : ui.tab === 'share' ? shareHTML() : ui.tab === 'me' ? meHTML() : homeHTML();
   const onTab = k => !club && (ui.tab === k || (k === 'me' && ui.tab === 'share'));
   const tab = (k, ic, label) => `<button class="${onTab(k) ? 'on' : ''}" data-act="tab" data-id="${k}" ${onTab(k) ? 'aria-current="page"' : ''}><span class="ic">${ic}</span>${label}</button>`;
+  const keepImgs = loadedImgs(app);
   app.innerHTML = `
     <header class="hb-header">
       ${club ? `<div class="row grow" style="gap:.4rem;min-width:0"><button class="iconbtn" style="border:none" aria-label="Back" data-act="${ui.readPage ? 'cr-back' : 'club-back'}">‹</button>${clubBadge(club, 'sm')}<h1 class="hb-logo" style="font-size:1.3rem">${esc(club.name)}</h1></div>
@@ -2138,7 +2165,25 @@ function render() {
       <div class="side-logo">${APP.first} <span>${esc(APP.second)}</span></div>
       ${tab('home', '🏠', 'Home')}${tab('shelf', '📚', 'Shelf')}${tab('discover', '🧭', 'Discover')}${tab('me', `<span class="nav-av">${avatar(db.me, 'xs')}${CLOUD ? `<span class="syncdot ${dotClass()}" id="syncdot"></span>` : ''}</span>`, 'Me')}
     </div></nav>`;
+  reuseImgs(app, keepImgs);
   renderSheet();
+}
+/* Covers used to flash back to the plain colour on every redraw (iPhone decodes a new <img> late).
+   Keep each picture that has already loaded and put that same element back in its new place. */
+function loadedImgs(root) {
+  const m = new Map();
+  root.querySelectorAll('img').forEach(i => { if (i.complete && i.naturalWidth && i.style.display !== 'none') { const k = i.getAttribute('src'); if (!m.has(k)) m.set(k, []); m.get(k).push(i); } });
+  return m;
+}
+function reuseImgs(root, m) {
+  if (!m.size) return;
+  root.querySelectorAll('img').forEach(n => {
+    const pool = m.get(n.getAttribute('src')); if (!pool || !pool.length) return;
+    const old = pool.shift();
+    for (const a of [...old.attributes]) old.removeAttribute(a.name);
+    for (const a of [...n.attributes]) old.setAttribute(a.name, a.value);
+    n.replaceWith(old);
+  });
 }
 const dotClass = () => syncState !== 'ok' ? syncState : (CLOUD && authUser && !signedInEmail() ? 'pending' : '');
 function setSyncState(s) {
@@ -2332,10 +2377,10 @@ function postBodyHTML(p, textStyle = '') {
 }
 function postCard(p, club) {
   const u = userById(p.userId) || { name: 'Member' }, isMe = p.userId === ME, saved = onMyShelf(p.title);
-  const modBtn = !isMe && !p.demo && (CLOUD || (club && canManage(club))) ? `<button class="iconbtn" style="border:none;font-size:1.3rem;letter-spacing:1px" aria-label="Options for this thought" data-act="post-menu" data-club="${club ? club.id : ''}" data-id="${p.id}">⋯</button>` : '';
+  const modBtn = isMe || (!p.demo && (CLOUD || (club && canManage(club)))) ? `<button class="iconbtn" style="border:none;font-size:1.3rem;letter-spacing:1px" aria-label="Options for this ${p.kind === 'line' ? 'line' : 'thought'}" data-act="post-menu" data-club="${club ? club.id : ''}" data-id="${p.id}">⋯</button>` : '';
   return `<article class="card">
-    <div class="row"><button style="all:unset;cursor:pointer" data-act="member" data-id="${p.userId}" aria-label="See ${esc(u.name)}'s shelf">${avatar(u)}</button><div class="grow"><div class="item-title">${isMe ? 'You' : esc(u.name)} <span style="font-weight:400;color:var(--muted)">${p.kind === 'line' ? 'saved a line' : 'shared a thought'}</span></div><div class="meta">${timeAgo(p.createdAt)}</div></div>
-    ${isMe ? `<button class="iconbtn" style="border:none" aria-label="Delete this post" data-act="delete-post" data-id="${p.id}">🗑️</button>` : modBtn}</div>
+    <div class="row"><button style="all:unset;cursor:pointer" data-act="member" data-id="${p.userId}" aria-label="See ${esc(u.name)}'s shelf">${avatar(u)}</button><div class="grow"><div class="item-title">${isMe ? 'You' : esc(u.name)} <span style="font-weight:400;color:var(--muted)">${p.kind === 'line' ? 'saved a line' : 'shared a thought'}</span></div><div class="meta">${timeAgo(p.createdAt)}${p.editedAt ? ' · edited' : ''}</div></div>
+    ${modBtn}</div>
     ${postBodyHTML(p)}
     <div class="book-strip">${isMe ? coverHTML(p, 36, 54) : `<button class="cover-btn" data-act="fbook" data-k="p" data-id="${p.id}" aria-label="About ${esc(p.title)}">${coverHTML(p, 36, 54)}</button>`}
       <div class="grow">${isMe ? `<div class="item-title" style="font-size:.9rem">${esc(p.title)}</div>` : `<button class="cover-btn item-title" style="font-size:.9rem;text-align:left" data-act="fbook" data-k="p" data-id="${p.id}">${esc(p.title)} <span style="color:var(--muted);font-weight:400">›</span></button>`}<div class="meta">${postPill(p)}</div></div>
@@ -3062,6 +3107,31 @@ const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} };
 const sessMs = s => Math.max(0, (s.pausedAt || Date.now()) - s.startedAt - (s.pausedMs || 0));
+/* session length: Open (0) or a target in minutes; the clock always keeps running */
+const SESS_LENS = [0, 15, 30, 45, 60];
+const sessLenPref = () => { try { const v = +localStorage.getItem('sm.sessLen'); return SESS_LENS.includes(v) ? v : 0; } catch (e) { return 0; } };
+const sessGoalMs = s => (s.target || 0) * 60000;
+function sessClockText(s) {
+  const ms = sessMs(s), g = sessGoalMs(s);
+  return g && display.timer === 'left' && ms < g ? clock(g - ms + 999) : clock(ms);
+}
+function sessGoalHTML(s) {
+  const g = sessGoalMs(s); if (!g) return '';
+  const ms = sessMs(s), done = ms >= g, w = Math.min(100, ms / g * 100);
+  return `<div class="sess-goal ${done ? 'done' : ''}" id="sess-goal"><div class="sg-bar"><i style="width:${w.toFixed(1)}%"></i></div>
+    <div class="small sg-label">${done ? `${s.target} minutes ✓${display.timer === 'left' ? ' · still counting' : ''}` : display.timer === 'left' ? `left of ${s.target} min` : `of ${s.target} min`}</div></div>`;
+}
+function sessGoalTick(x) {
+  const g = sessGoalMs(x); if (!g || x.pausedAt) return;
+  const ms = sessMs(x), el = document.getElementById('sess-goal');
+  if (el) { el.querySelector('i').style.width = Math.min(100, ms / g * 100).toFixed(1) + '%'; }
+  if (!x.chimed && ms >= g) {
+    x.chimed = true; sessSet(x);
+    if (document.visibilityState === 'visible' && ms - g < 20000) playChime();
+    if (el) el.outerHTML = sessGoalHTML(x);
+    const mt = document.getElementById('sess-mini-time'); if (mt) mt.parentElement.classList.add('goal-done');
+  }
+}
 const clock = ms => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600), m = Math.floor(t / 60) % 60, s = t % 60; return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s).padStart(2, '0'); };
 let sessTick = null, wakeLock = null, rnLastPush = 0;
 async function keepAwake(on) {
@@ -3083,7 +3153,7 @@ function sessStart(bookId) {
   const cur = sessGet();
   if (cur && cur.bookId !== b.id && cur.step === 'run') { cur.min = false; sessSet(cur); sessRender(); toast('Finish this session first'); return; }
   if (cur && cur.bookId === b.id) { cur.min = false; sessSet(cur); }
-  if (!cur || cur.bookId !== b.id) sessSet({ bookId: b.id, startedAt: Date.now(), pausedMs: 0, pausedAt: null, step: 'run', hidden: !!(cur && cur.hidden) });
+  if (!cur || cur.bookId !== b.id) sessSet({ bookId: b.id, startedAt: Date.now(), pausedMs: 0, pausedAt: null, step: 'run', hidden: !!(cur && cur.hidden), target: sessLenPref() });
   ui.sheet = null; ui.sheetData = {}; render();
   sessRender(); keepAwake(true); rnPush(true);
 }
@@ -3131,9 +3201,11 @@ function sessHTML(s) {
     <div class="sess-body">
       <div class="sess-cover small-cover">${fcover(b)}</div>
       <div class="item-title sess-book">${esc(b.title)}</div>
-      <div class="sess-time ${s.hidden ? 'soft' : ''}" id="sess-time" aria-live="off">${s.hidden ? (paused ? 'Paused' : 'Reading…') : clock(ms)}</div>
+      <div class="sess-time ${s.hidden ? 'soft' : ''}" id="sess-time" aria-live="off">${s.hidden ? (paused ? 'Paused' : 'Reading…') : sessClockText(s)}</div>
+      ${s.hidden ? '' : sessGoalHTML(s)}
       <div class="small" style="text-align:center">${paused ? '⏸ Paused' : '📖 Reading'} · started ${esc(started)}</div>
       <div class="small sess-count" id="sess-count" style="text-align:center;margin-top:.4rem">${paused ? '' : sessCountText()}</div>
+      <div class="sess-fade sess-lens" role="group" aria-label="How long do you want to read?">${SESS_LENS.map(n => `<button class="chip sm ${(s.target || 0) === n ? 'on' : ''}" aria-pressed="${(s.target || 0) === n}" data-act="sess-len" data-id="${n}">${n ? n + ' min' : 'Open'}</button>`).join('')}</div>
       ${ask ? `<div class="banner accent" style="margin-top:1rem"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Let your clubs see when you're reading?</div>
           <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
           <div class="actions" style="margin-top:.5rem"><button class="btn primary" data-act="rn-choose" data-id="1">Yes, show them</button><button class="btn" data-act="rn-choose" data-id="0">Not now</button></div></div></div>` : ''}
@@ -3150,8 +3222,8 @@ function sessRender() {
   if (!s || !db.books.some(x => x.id === s.bookId)) { root.innerHTML = ''; document.body.classList.remove('in-session', 'sess-minimised'); clearInterval(sessTick); sessTick = null; return; }
   const bk = db.books.find(x => x.id === s.bookId);
   if (s.min && s.step === 'run') {
-    root.innerHTML = `<button class="sess-mini" data-act="sess-max" aria-label="Back to your reading session"><span class="rn-dot" aria-hidden="true" style="${s.pausedAt ? 'animation:none;background:var(--muted)' : ''}"></span>
-      <b id="sess-mini-time">${s.pausedAt ? 'Paused' : clock(sessMs(s))}</b><span class="sess-mini-t">${esc(bk.title)}</span><span aria-hidden="true">⌃</span></button>`;
+    root.innerHTML = `<button class="sess-mini ${s.chimed ? 'goal-done' : ''}" data-act="sess-max" aria-label="Back to your reading session"><span class="rn-dot" aria-hidden="true" style="${s.pausedAt ? 'animation:none;background:var(--muted)' : ''}"></span>
+      <b id="sess-mini-time">${s.pausedAt ? 'Paused' : sessClockText(s)}</b><span class="sess-mini-t">${esc(bk.title)}</span><span aria-hidden="true">⌃</span></button>`;
     document.body.classList.remove('in-session'); document.body.classList.add('sess-minimised');
   } else {
     root.innerHTML = `<div class="sess ${s.step === 'run' ? 'focus' : ''}" role="dialog" aria-modal="true" aria-label="Reading session">${sessHTML(s)}</div>`;
@@ -3161,8 +3233,9 @@ function sessRender() {
   clearInterval(sessTick);
   if (s.step === 'run') sessTick = setInterval(() => {
     const x = sessGet(); if (!x || x.step !== 'run') { clearInterval(sessTick); return; }
-    const el = document.getElementById('sess-time'); if (el && !x.hidden) el.textContent = clock(sessMs(x));
-    const mt = document.getElementById('sess-mini-time'); if (mt && !x.pausedAt) mt.textContent = clock(sessMs(x));
+    const el = document.getElementById('sess-time'); if (el && !x.hidden) el.textContent = sessClockText(x);
+    const mt = document.getElementById('sess-mini-time'); if (mt && !x.pausedAt) mt.textContent = sessClockText(x);
+    sessGoalTick(x);
     if (!x.min && !x.pausedAt && Date.now() - sessIdleAt > 5000) { const v = document.querySelector('.sess.focus'); if (v && !v.querySelector('.banner') && !v.contains(document.activeElement && document.activeElement !== document.body ? document.activeElement : null)) v.classList.add('idle'); }
     if (!x.pausedAt && Date.now() - rnLastPush > 5 * 60000) rnPush(true);
   }, 1000);
@@ -3404,6 +3477,12 @@ async function storyImage(span, withCovers = true) {
 /* ---------- actions ---------- */
 const rtActions = {
   'sess-start'(id) { sessStart(id || sessCurrentBookId()); },
+  'sess-len'(id) {
+    const s = sessGet(); if (!s) return; const n = +id || 0;
+    s.target = n; s.chimed = n ? sessMs(s) >= n * 60000 : false; sessSet(s);
+    try { localStorage.setItem('sm.sessLen', String(n)); } catch (e) {}
+    sessRender();
+  },
   'read-along'() { const id = sessCurrentBookId(); if (id) { sessStart(id); toast('📖 Reading along. Enjoy!'); } else { openSheet('add'); toast('Add the book you’re reading, then read along'); } },
   async 'sess-fs'() {
     if (document.fullscreenElement) { fsExit(); return; }
@@ -3558,22 +3637,23 @@ function composeFormHTML() {
   const rank = b => b.status === 'want' ? 1 : 0;
   const options = myBooks().filter(b => ['reading', 'finished', 'aside', 'want'].includes(b.status)).sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
   if (!edit && s.bookId && !options.find(b => b.id === s.bookId)) s.bookId = null;
-  const canPost = edit ? !!s.reaction : (s.bookId && s.reaction);
+  const isLine = edit && edit.kind === 'line';
+  const canPost = edit ? (isLine || !!s.reaction) : (s.bookId && s.reaction);
   const formBody = `    ${edit ? `<div class="book-strip" style="margin-top:.2rem">${coverHTML(edit, 36, 54)}<div class="grow"><div class="item-title">${esc(edit.title)}</div><div class="meta">${esc(edit.author || '')}</div></div></div>` : `<div class="section-label">1 · The book</div>
     ${options.length ? `<div class="pick-row">${options.map(b => `<button class="pick ${s.bookId === b.id ? 'on' : ''} ${b.status === 'want' ? 'pick-want' : ''}" aria-pressed="${s.bookId === b.id}" data-act="share-book" data-id="${b.id}">${fcover(b)}<span class="small">${esc(b.title)}</span>${b.status === 'want' ? '<span class="small" style="opacity:.7">Up next</span>' : ''}</button>`).join('')}<button class="pick pick-add" data-act="share-another" aria-label="Another book"><span class="pick-plus">＋</span><span class="small">Another book</span></button></div>`
       : `<div class="card empty">Pick the book this thought is about.<br><br><button class="btn accent" data-act="share-another">＋ Find a book</button></div>`}`}
-    <div class="section-label">2 · How was it?</div>
-    <div class="reacts">${['up', 'mid', 'down'].map(k => `<button class="react ${s.reaction === k ? 'on' : ''}" aria-pressed="${s.reaction === k}" data-act="react" data-id="${k}"><b>${REACT[k].emoji}</b>${REACT[k].label}</button>`).join('')}</div>
+    ${isLine ? '' : `<div class="section-label">2 · How was it?</div>
+    <div class="reacts">${['up', 'mid', 'down'].map(k => `<button class="react ${s.reaction === k ? 'on' : ''}" aria-pressed="${s.reaction === k}" data-act="react" data-id="${k}"><b>${REACT[k].emoji}</b>${REACT[k].label}</button>`).join('')}</div>`}
     ${(() => { const b = s.bookId && myBooks().find(x => x.id === s.bookId); return b && b.status !== 'finished' ? `<label class="mrow static" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem;cursor:pointer"><span class="mt">I finished this book<small>Leave off if you're still reading. Your thought is shared either way.</small></span><span class="switch"><input type="checkbox" id="share-finished" ${s.finished ? 'checked' : ''} data-share-fin="1"><span></span></span></label>` : ''; })()}
-    ${solo || (edit && edit.private) ? '' : `<button class="mrow" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem" role="switch" aria-checked="${!!s.spoiler}" data-act="share-spoil"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished this book tap to read it.</small></span><span class="switch" aria-hidden="true"><input type="checkbox" tabindex="-1" ${s.spoiler ? 'checked' : ''}><span></span></span></button>`}
-    <div class="section-label"><label for="thought">3 · What stayed with you? <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span></label></div>
+    ${solo || (edit && (edit.private || isLine)) ? '' : `<button class="mrow" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem" role="switch" aria-checked="${!!s.spoiler}" data-act="share-spoil"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished this book tap to read it.</small></span><span class="switch" aria-hidden="true"><input type="checkbox" tabindex="-1" ${s.spoiler ? 'checked' : ''}><span></span></span></button>`}
+    <div class="section-label"><label for="thought">${isLine ? 'The line' : '3 · What stayed with you?'}${isLine ? '' : ' <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span>'}</label></div>
     <textarea class="hb-input" id="thought" rows="4" maxlength="1000" placeholder="One line is enough">${esc(s.text)}</textarea>
-    <div style="margin-top:.5rem">${s.photo ? `<img class="photo" src="${esc(s.photo)}" alt="Your photo to share"><button class="btn" data-act="share-photo-remove">Remove photo</button>`
-      : `<label class="drop"><input class="file" type="file" accept="image/*" data-share-photo="1"><span style="font-size:1.4rem">📷</span><span>Add a photo<small>The cover, a page you loved, your reading spot</small></span></label>`}</div>
+    ${isLine ? '' : `<div style="margin-top:.5rem">${s.photo ? `<img class="photo" src="${esc(s.photo)}" alt="Your photo to share"><button class="btn" data-act="share-photo-remove">Remove photo</button>`
+      : `<label class="drop"><input class="file" type="file" accept="image/*" data-share-photo="1"><span style="font-size:1.4rem">📷</span><span>Add a photo<small>The cover, a page you loved, your reading spot</small></span></label>`}</div>`}
 `;
   return `${formBody}
     <p class="sub" style="text-align:center;margin-top:.8rem">${(edit ? edit.private : solo) ? '🔒 Only you can see this.' : '👥 Shows in every club you’re in.'}${edit ? '' : ' Your draft saves as you type.'}</p>
-    ${edit ? `<button class="link" style="display:block;margin:.2rem auto 0;color:var(--danger,#c0392b)" data-act="delete-post" data-id="${edit.id}">🗑 Delete this entry</button>` : ''}
+    ${edit ? `<button class="link" style="display:block;margin:.2rem auto 0;color:var(--danger,#c0392b)" data-act="delete-post" data-id="${edit.id}">🗑 Delete this ${edit && !edit.private ? (edit.kind === 'line' ? 'line' : 'thought') : 'entry'}</button>` : ''}
     ${edit || solo ? '' : termsBox('terms-post')}
     <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="post" ${canPost ? '' : 'disabled'}>${edit ? 'Save' : solo ? 'Save' : 'Share'}</button></div>`;
 }
@@ -3721,7 +3801,8 @@ ${settingsRootHTML(false)}        ${close()}`;
         <div class="mgroup">
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Light or dark<small>Auto: light from 6 AM, dark from 7 PM</small></span>${chipRow('mode', [['auto', '🌗 Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']])}</div>
           <label class="mrow static"><span class="mt">Background texture<small>Faint paper grain, vignette or stars behind the page</small></span><span class="switch"><input type="checkbox" data-disp="texture" ${display.texture ? 'checked' : ''}><span></span></span></label>
-          <label class="mrow static"><span class="mt">Sounds<small>A soft page-turn when you finish a book, a gentle chime when you end a reading session</small></span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>
+          <label class="mrow static"><span class="mt">Sounds<small>A soft page-turn when you finish a book, a gentle chime when you reach your reading time or end a session</small></span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>
+          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Reading timer shows<small>When you pick a length like 30 min</small></span>${chipRow('timer', [['up', 'Time read'], ['left', 'Time left']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Text size</span>${chipRow('size', [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['xl', 'Extra large']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Density</span><div class="chips" style="margin:0"><button class="chip sm ${!display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="0">Compact</button><button class="chip sm ${display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="1">Comfortable</button></div></div>
         </div>
@@ -3979,7 +4060,7 @@ ${settingsRootHTML(false)}        ${close()}`;
   }
   if (ui.sheet === 'compose') {
     draftLoad();
-    inner = `${title(ui.share.editId ? 'Edit entry' : isSolo() ? 'New journal entry' : 'Share a thought')}${composeFormHTML()}`;
+    inner = `${title(ui.share.editId ? (() => { const e = db.posts.find(p => p.id === ui.share.editId); return !e || e.private ? 'Edit entry' : e.kind === 'line' ? 'Edit your line' : 'Edit your thought'; })() : isSolo() ? 'New journal entry' : 'Share a thought')}${composeFormHTML()}`;
     tall = true;
   }
   if (ui.sheet === 'journal-share') {
@@ -4003,8 +4084,14 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'post-menu') {
     const g = db.groups.find(x => x.id === d.club), p = db.posts.find(x => x.id === d.id);
     if (!p) { ui.sheet = null; return renderSheet(); }
-    const u = userById(p.userId) || { name: 'Member' };
-    inner = `${title('Thought by ' + esc(u.name))}
+    const u = userById(p.userId) || { name: 'Member' }, what = p.kind === 'line' ? 'line' : 'thought';
+    if (p.userId === ME) inner = `${title('Your ' + what)}
+      <div class="mgroup" style="margin-top:0">
+        <button class="mrow" data-act="entry-edit" data-id="${p.id}"><span class="mi">✏️</span><span class="mt">Edit<small>${p.kind === 'line' ? 'Fix a word or a typo' : 'Change your words, reaction, photo or spoiler switch'}</small></span></button>
+        <button class="mrow danger" data-act="delete-post" data-id="${p.id}"><span class="mi">🗑️</span><span class="mt">Delete<small>Removes it everywhere. You can undo for a few seconds.</small></span></button>
+      </div>
+      ${close('Cancel')}`;
+    else inner = `${title('Thought by ' + esc(u.name))}
       <div class="mgroup" style="margin-top:0">
         ${g && canManage(g) ? `<button class="mrow" data-act="club-hide" data-club="${g.id}" data-id="${p.id}"><span class="mi">🙈</span><span class="mt">Hide from ${esc(g.name)}<small>It stays on ${esc(u.name)}'s profile and in other clubs. You can show it again from About.</small></span></button>` : ''}
         ${CLOUD ? (wasReported(p.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates team has it.</small></span></div>`
@@ -4827,9 +4914,10 @@ const actions = {
   'save-post'(id) { const p = db.posts.find(x => x.id === id); if (p) saveFromOther(p, p.userId); },
   'delete-post'(id) {
     const p = db.posts.find(x => x.id === id); if (!p) return;
+    if (ui.sheet === 'post-menu') { ui.sheet = null; ui.sheetData = {}; }
     if (ui.sheet === 'compose') { ui.share = ui.shareKeep || { bookId: null, reaction: null, text: '', photo: '' }; ui.shareKeep = null; ui.sheet = null; ui.sheetData = {}; }
     db.posts = db.posts.filter(x => x.id !== id); save(); render(); recheckStamps([], true);
-    toast('Post deleted', () => { db.posts.push(p); save(); render(); checkStamps(); });
+    toast(p.private ? 'Entry deleted' : p.kind === 'line' ? 'Line deleted' : 'Thought deleted', () => { db.posts.push(p); save(); render(); checkStamps(); });
   },
   unspoil(id) { (ui.unspoil = ui.unspoil || new Set()).add(id); if (ui.sheet) renderSheet(); render(); },
   'share-spoil'() { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.spoiler = !ui.share.spoiler; draftSave(); render(); },
@@ -4839,12 +4927,15 @@ const actions = {
   post() {
     const s = ui.share;
     if (s.editId) {
-      const p = db.posts.find(x => x.id === s.editId); if (!p || !s.reaction) return;
+      const p = db.posts.find(x => x.id === s.editId); if (!p || (!s.reaction && p.kind !== 'line')) return;
       if (!p.private && !langOK(document.getElementById('thought')?.value || '')) return;
-      const before = { reaction: p.reaction, text: p.text, photo: p.photo, spoiler: p.spoiler };
-      Object.assign(p, { reaction: s.reaction, text: (document.getElementById('thought')?.value || '').trim(), photo: s.photo, spoiler: !!s.spoiler });
+      const before = { reaction: p.reaction, text: p.text, photo: p.photo, spoiler: p.spoiler, editedAt: p.editedAt };
+      const nt = (document.getElementById('thought')?.value || '').trim();
+      if (p.kind === 'line' && !nt) return toast('A line needs some words');
+      const changed = nt !== (p.text || '') || (s.reaction || p.reaction) !== p.reaction || (s.photo || '') !== (p.photo || '') || !!s.spoiler !== !!p.spoiler;
+      Object.assign(p, { reaction: s.reaction || p.reaction, text: nt, photo: s.photo, spoiler: !!s.spoiler }, changed && !p.private ? { editedAt: Date.now() } : {});
       save(); ui.share = ui.shareKeep || { bookId: null, reaction: null, text: '', photo: '' }; ui.shareKeep = null; ui.sheet = null; ui.sheetData = {}; render();
-      toast('Entry updated', () => { Object.assign(p, before); save(); render(); });
+      toast(p.private ? 'Entry updated' : 'Saved', () => { Object.assign(p, before); save(); render(); });
       return;
     }
     const b = db.books.find(x => x.id === s.bookId);
