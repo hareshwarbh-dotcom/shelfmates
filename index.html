@@ -588,6 +588,14 @@ body.in-session { overflow: hidden; }
 .sess-cover .fcover { width: 100%; }
 .sess-time { font-family: var(--font-display); font-size: 3.6rem; text-align: center; margin: 1.2rem 0 .2rem; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .sess-time.soft { font-size: 2rem; color: var(--muted); }
+.mi.radio::before { content: ''; display: block; width: 1.05rem; height: 1.05rem; border-radius: 50%; border: 2px solid var(--muted); box-sizing: border-box; margin: auto; }
+.mi.radio.on::before { border: 5px solid var(--accent); }
+.card-prev { display: flex; justify-content: center; align-items: center; position: relative; margin: .2rem 0 .8rem; min-height: 12rem; }
+.card-prev img { height: min(52vh, 30rem); aspect-ratio: 9 / 16; border-radius: 14px; box-shadow: 0 8px 28px rgba(0,0,0,.28); background: #1b1838; transition: opacity .2s; }
+#card-wait { position: absolute; }
+.goal-unit { display: flex; gap: 0; border: 1px solid var(--line); border-radius: 999px; padding: 3px; margin-bottom: .6rem; background: var(--card); }
+.goal-unit button { flex: 1; border: 0; background: none; border-radius: 999px; padding: .45rem .5rem; font: inherit; font-size: .85rem; color: var(--muted); cursor: pointer; }
+.goal-unit button.on { background: var(--accent); color: #fff; font-weight: 600; }
 .sess-goal { width: min(78%, 20rem); margin: .3rem auto .2rem; text-align: center; }
 .sg-bar { height: 4px; border-radius: 4px; background: var(--line); overflow: hidden; }
 .sg-bar i { display: block; height: 100%; background: var(--accent); border-radius: 4px; transition: width 1s linear; }
@@ -736,6 +744,8 @@ let ME = 'me';
 let sb = null, authUser = null, isAdmin = false;
 const cleanCode = c => String(c || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 let pendingJoin = cleanCode(new URLSearchParams(location.search).get('join')) || null;
+try { if (new URLSearchParams(location.search).get('from') === 'card') localStorage.setItem('sm.from', 'card'); } catch (e) {}
+const cameFrom = () => { try { return localStorage.getItem('sm.from') || ''; } catch (e) { return ''; } };
 let syncState = 'ok';   // ok | pending | error
 
 /* ---------- display settings (per device) ---------- */
@@ -1163,11 +1173,16 @@ function remindPageHTML(title, subEnd, part) {
     : pushNeedsInstall() ? `<div class="banner info"><span class="b-icon">📲</span><div class="grow"><div class="sub" style="color:var(--ink)">On iPhone, notifications work in the <b>installed app</b> (iOS 16.4 or newer).</div><div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="set-page" data-id="install">Install as app</button></div></div></div>`
     : blocked ? `<div class="banner info"><span class="b-icon">🔕</span><div class="sub" style="color:var(--ink)">Notifications are blocked for Shelfmates. Turn them on in your phone's settings (Settings → Notifications), then come back here.</div></div>` : '';
   const quick = [['Every day', [0, 1, 2, 3, 4, 5, 6]], ['Weekdays', [1, 2, 3, 4, 5]], ['Weekends', [0, 6]]];
-  const g = db.me.goal || 0, goals = [0, 10, 20, 30, 50];
+  const g = db.me.goal || 0, gu = goalUnit(), goals = gu === 'min' ? [0, 15, 20, 30, 45, 60] : [0, 10, 20, 30, 50], unitW = gu === 'min' ? 'min' : 'pages';
+  const custom = g && !goals.includes(g);
   const goalHTML = `<div class="section-label">🎯 Daily goal</div>
-    <div class="chips" style="margin:0">${goals.map(x => `<button class="chip sm ${g === x ? 'on' : ''}" data-act="goal-set" data-id="${x}">${x ? x + ' pages' : 'Off'}</button>`).join('')}
-      <button class="chip sm ${g && !goals.includes(g) ? 'on' : ''}" data-act="goal-custom">${g && !goals.includes(g) ? g + ' pages' : 'Other…'}</button></div>
-    <p class="small" style="margin:.4rem .1rem 0">Optional. No streaks, no pressure.</p>`;
+    <div class="goal-unit" role="group" aria-label="Count my goal in">
+      <button class="${gu === 'pages' ? 'on' : ''}" aria-pressed="${gu === 'pages'}" data-act="goal-unit" data-id="pages">📄 Pages a day</button>
+      <button class="${gu === 'min' ? 'on' : ''}" aria-pressed="${gu === 'min'}" data-act="goal-unit" data-id="min">⏱ Minutes a day</button></div>
+    <div class="chips" style="margin:0">${goals.map(x => `<button class="chip sm ${g === x && !ui.goalBox ? 'on' : ''}" data-act="goal-set" data-id="${x}">${x ? x + ' ' + unitW : 'Off'}</button>`).join('')}
+      <button class="chip sm ${custom || ui.goalBox ? 'on' : ''}" data-act="goal-custom">${custom && !ui.goalBox ? g + ' ' + unitW : 'Other…'}</button></div>
+    ${ui.goalBox ? `<div class="row" style="gap:.5rem;margin-top:.55rem"><input id="goal-num" type="number" inputmode="numeric" min="1" max="${gu === 'min' ? 600 : 1000}" value="${g || ''}" placeholder="${gu === 'min' ? 'e.g. 25' : 'e.g. 15'}" aria-label="${gu === 'min' ? 'Minutes' : 'Pages'} a day" style="width:6.5rem"><span class="sub">${unitW} a day</span><button class="btn accent" style="margin-left:auto" data-act="goal-custom-save">Set goal</button></div>` : ''}
+    <p class="small" style="margin:.4rem .1rem 0">${gu === 'min' ? 'Counts the time on your reading timer. Pages you log without the timer count about 1.5 min each. ' : ''}Optional. No streaks, no pressure.</p>`;
   const head = part === 'habit' ? `${title('Reading habit')}${goalHTML}` : part === 'clubs' ? `${title('Club notifications')}${note}` : `${title('Notifications')}${note}`;
   return `${head}
     ${part === 'clubs' ? '' : `${part === 'habit' ? note : ''}<div class="section-label">⏰ Reading reminder</div>
@@ -1391,7 +1406,7 @@ const iso = ts => new Date(ts || Date.now()).toISOString();
 const bookRow = b => ({ id: b.id, user_id: ME, title: b.title, author: b.author || '', pages: b.pages || 0, page: b.page || 0, percent: b.percent || 0, track: !!tracked(b), status: b.status, cover_url: b.coverUrl || '', photo_url: b.photo || '', from_note: b.from || '', genre: b.genre || '', updated_at: iso(b.updatedAt), ...(b.visibleTo !== undefined ? { visible_to: b.visibleTo } : {}), ...(b.upRank != null ? { up_rank: b.upRank } : {}) });
 const postRow = p => ({ id: p.id, user_id: ME, title: p.title, author: p.author || '', pages: p.pages || 0, cover_url: p.coverUrl || '', reaction: p.reaction, text: p.text || '', photo_url: p.photo || '', private: !!p.private, created_at: iso(p.createdAt), ...(p.visibleTo !== undefined ? { visible_to: p.visibleTo } : {}), ...(p.kind ? { kind: p.kind } : {}), ...(p.atPage ? { at_page: p.atPage } : {}), ...(p.spoiler !== undefined ? { spoiler: !!p.spoiler } : {}), ...(p.editedAt ? { edited_at: iso(p.editedAt) } : {}) });
 const groupRow = g => ({ id: g.id, name: g.name, code: g.code, created_by: ME, created_at: iso(g.createdAt) });
-const profileRow = () => ({ ...(db.me.termsAt ? { terms_at: new Date(db.me.termsAt).toISOString() } : {}), id: ME, name: db.me.name, show_progress: db.me.showProgress !== false, theme: db.me.theme || 'teal', daily_goal: db.me.goal || null, show_clubs: !!db.me.showClubs, avatar_url: db.me.avatar || '', bio: db.me.bio || '', fav_genres: db.me.genres || [], stamps: db.me.stamps || {}, show_stamps: !!db.me.showStamps, hidden_demos: db.me.hiddenDemos || [], ...(typeof db.me.showReadingNow === 'boolean' ? { show_reading_now: db.me.showReadingNow } : {}) });
+const profileRow = () => ({ ...(db.me.termsAt ? { terms_at: new Date(db.me.termsAt).toISOString() } : {}), id: ME, name: db.me.name, show_progress: db.me.showProgress !== false, theme: db.me.theme || 'teal', daily_goal: db.me.goal || null, goal_unit: goalUnit(), show_clubs: !!db.me.showClubs, avatar_url: db.me.avatar || '', bio: db.me.bio || '', fav_genres: db.me.genres || [], stamps: db.me.stamps || {}, show_stamps: !!db.me.showStamps, hidden_demos: db.me.hiddenDemos || [], ...(typeof db.me.showReadingNow === 'boolean' ? { show_reading_now: db.me.showReadingNow } : {}) });
 const logRow = l => ({ id: l.id, user_id: ME, book_id: l.bookId, title: l.title, day: l.day, pages: l.pages, updated_at: iso(l.updatedAt), ...(l.minutes ? { minutes: l.minutes } : {}) });
 const rowToBook = r => ({ cloud: true, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, page: r.page || 0, percent: r.percent || 0, track: r.track, status: r.status, coverUrl: r.cover_url || '', photo: r.photo_url || '', from: r.from_note || '', genre: r.genre || '', updatedAt: Date.parse(r.updated_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.up_rank != null ? { upRank: r.up_rank } : {}) });
 const rowToPost = r => ({ cloud: true, private: !!r.private, id: r.id, userId: r.user_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', reaction: r.reaction, text: r.text || '', photo: r.photo_url || '', createdAt: Date.parse(r.created_at) || Date.now(), ...('visible_to' in r ? { visibleTo: r.visible_to } : {}), ...(r.kind ? { kind: r.kind } : {}), ...(r.at_page ? { atPage: r.at_page } : {}), ...(r.spoiler ? { spoiler: true } : {}), ...(r.edited_at ? { editedAt: Date.parse(r.edited_at) } : {}) });
@@ -1575,7 +1590,7 @@ async function pull() {
 
   db = {
     version: 3,
-    me: { termsAt: prof.terms_at ? Date.parse(prof.terms_at) : 0, id: ME, name: prof.name, showProgress: prof.show_progress !== false, theme: prof.theme || 'teal', goal: prof.daily_goal || 0, showClubs: !!prof.show_clubs, avatar: prof.avatar_url || '', bio: prof.bio || '', genres: prof.fav_genres || [], stamps: prof.stamps || {}, showStamps: !!prof.show_stamps, hiddenDemos: prof.hidden_demos || (prev && prev.me && prev.me.hiddenDemos) || [], showReadingNow: typeof prof.show_reading_now === 'boolean' ? prof.show_reading_now : (prev && prev.me ? prev.me.showReadingNow : undefined) },
+    me: { termsAt: prof.terms_at ? Date.parse(prof.terms_at) : 0, id: ME, name: prof.name, showProgress: prof.show_progress !== false, theme: prof.theme || 'teal', goal: prof.daily_goal || 0, goalUnit: prof.goal_unit === 'min' ? 'min' : 'pages', showClubs: !!prof.show_clubs, avatar: prof.avatar_url || '', bio: prof.bio || '', genres: prof.fav_genres || [], stamps: prof.stamps || {}, showStamps: !!prof.show_stamps, hiddenDemos: prof.hidden_demos || (prev && prev.me && prev.me.hiddenDemos) || [], showReadingNow: typeof prof.show_reading_now === 'boolean' ? prof.show_reading_now : (prev && prev.me ? prev.me.showReadingNow : undefined) },
     log: (log.data || []).map(r => ({ id: r.id, bookId: r.book_id, title: r.title, day: r.day, pages: r.pages, ...(r.minutes ? { minutes: r.minutes } : {}), updatedAt: Date.parse(r.updated_at) || 0 })),
     users: [...profs.data.filter(p => p.id !== ME).map(p => ({ id: p.id, name: p.name, showProgress: p.show_progress !== false, avatar: p.avatar_url || '', bio: p.bio || '', genres: p.fav_genres || [], stamps: p.show_stamps ? (p.stamps || {}) : null }))],
     groups: [...groups.map(g => { const gm = members.filter(m => m.group_id === g.id && (m.user_id === ME || profs.data.some(p => p.id === m.user_id)));
@@ -1974,7 +1989,8 @@ function celebrate(kind, b, undo) {
       <h2>${head.replace('{t}', t)}</h2>
       <p>${body.replace('{t}', t)}</p>
       ${kind === 'finish' ? `<div class="ccover">${fcover(b)}</div>
-        <div class="formbtns"><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button><button class="btn accent" data-act="cele-share" data-id="${b.id}">✍️ Share what stayed</button></div>
+        <button class="btn accent block" style="margin-top:.8rem" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button>
+        <div class="formbtns" style="margin-top:.5rem"><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button><button class="btn" data-act="cele-share" data-id="${b.id}">✍️ Share what stayed</button></div>
         <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.5rem"><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Oops, not finished yet</button>' : ''}</div>${keepLine()}` : undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : '<p class="small" style="margin-top:.8rem">Tap anywhere to close</p>'}
     </div></div>`;
   clearTimeout(celeTimer);
@@ -2263,9 +2279,9 @@ function todayCardHTML() {
     </div>
     <div class="tslides">${slides}</div>
     ${reading.length > 1 ? `<div class="tpager" aria-hidden="true">${reading.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
-    <div class="row" style="gap:.5rem;margin-top:.7rem"><button class="btn accent big" style="flex:2" data-act="sess-start" id="today-go">${readLabel(reading[0])}</button><button class="btn" style="flex:1" data-act="today-open" aria-label="Move my bookmark">🔖 Bookmark</button></div>
+    <div class="row" style="gap:.5rem;margin-top:.7rem"><button class="btn accent big" style="flex:2" data-act="sess-start" id="today-go">${goLabel(reading[0])}</button><button class="btn" style="flex:1" data-act="today-open" aria-label="Move my bookmark">🔖 Bookmark</button></div>
     <div class="tweek ${wkm ? 'bars' : ''}" aria-label="Days you read this week">${dots}</div>
-    <p class="sub" style="text-align:center;margin:.5rem 0 0;font-size:.8rem">${goal && n >= goal ? `${n} pages today 🎉 goal reached` : `${n}${goal ? ` of ${goal}` : ''} ${n === 1 && !goal ? 'page' : 'pages'} today`}${tm ? ` · ⏱ ${fmtMins(tm)}` : ''} · ${wkm ? `${fmtMins(wkm)} this week` : `${wk} this week`} · 🔒 only you</p>
+    <p class="sub" style="text-align:center;margin:.5rem 0 0;font-size:.8rem">${goalUnit() === 'min' && goal ? `${n} ${n === 1 ? 'page' : 'pages'} today · ${goalOn(today) >= goal ? `⏱ ${fmtMins(goalOn(today))} 🎉 goal reached` : `⏱ ${fmtMins(goalOn(today))} of ${fmtMins(goal)}`}` : `${goal && n >= goal ? `${n} pages today 🎉 goal reached` : `${n}${goal ? ` of ${goal}` : ''} ${n === 1 && !goal ? 'page' : 'pages'} today`}${tm ? ` · ⏱ ${fmtMins(tm)}` : ''}`} · ${wkm ? `${fmtMins(wkm)} this week` : `${wk} this week`} · 🔒 only you</p>
     ${ms ? `<p class="small" style="text-align:center;margin:.3rem 0 0">${esc(ms)}</p>` : ''}
     <button class="link small" style="display:block;margin:.3rem auto 0" data-act="story-open">📈 My reading story</button>
   </section>`;
@@ -3081,6 +3097,16 @@ document.addEventListener('change', e => { if (e.target.id === 'cr-spoil') ui.cr
    Reading time is private (like pages). Lines are private unless you share one.
    ============================================================ */
 const minutesOn = day => (db.log || []).filter(l => l.day === day).reduce((n, l) => n + (l.minutes || 0), 0);
+/* daily goal: pages a day (default) or minutes a day. Minutes come from the timer; pages logged without it count ~1.5 min each */
+const goalUnit = () => db.me.goalUnit === 'min' ? 'min' : 'pages';
+const goalOn = day => {
+  if (goalUnit() !== 'min') return pagesOn(day);
+  const timed = {}; (db.sessions || []).forEach(x => { if (x.start && dayStr(new Date(x.start)) === day) timed[x.bookId] = (timed[x.bookId] || 0) + (x.pages || 0); });
+  return (db.log || []).filter(l => l.day === day).reduce((n, l) => n + (l.minutes || 0) + Math.round(Math.max(0, (l.pages || 0) - (timed[l.bookId] || 0)) * 1.5), 0);
+};
+const goalTxt = n => goalUnit() === 'min' ? fmtMins(n) : `${n} ${n === 1 ? 'page' : 'pages'}`;
+const goalLeftMin = () => { const g = db.me.goal || 0; return goalUnit() === 'min' && g ? Math.max(0, g - goalOn(dayStr())) : 0; };
+const goLabel = b => { const l = goalLeftMin(); return readLabel(b) + (l ? ` · ${l} min left` : ''); };
 const fmtMins = m => { m = Math.round(m || 0); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + (m % 60) + ' min' : ''}`; };
 function logMinutes(b, mins) {
   if (!db || !b || b.userId !== ME || !(mins > 0)) return;
@@ -3153,7 +3179,7 @@ function sessStart(bookId) {
   const cur = sessGet();
   if (cur && cur.bookId !== b.id && cur.step === 'run') { cur.min = false; sessSet(cur); sessRender(); toast('Finish this session first'); return; }
   if (cur && cur.bookId === b.id) { cur.min = false; sessSet(cur); }
-  if (!cur || cur.bookId !== b.id) sessSet({ bookId: b.id, startedAt: Date.now(), pausedMs: 0, pausedAt: null, step: 'run', hidden: !!(cur && cur.hidden), target: sessLenPref() });
+  if (!cur || cur.bookId !== b.id) sessSet({ bookId: b.id, startedAt: Date.now(), pausedMs: 0, pausedAt: null, step: 'run', hidden: !!(cur && cur.hidden), target: goalLeftMin() || sessLenPref() });
   ui.sheet = null; ui.sheetData = {}; render();
   sessRender(); keepAwake(true); rnPush(true);
 }
@@ -3189,6 +3215,7 @@ function sessHTML(s) {
       ${atEnd ? `<button class="btn accent block" style="margin-top:1rem" data-act="sess-finish" data-id="${b.id}">✓ I finished it</button>` : ''}
       <div class="actions" style="margin-top:${atEnd ? '.5' : '1'}rem"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">🔖 Save a line</button>
         <button class="btn" style="flex:1" data-act="sess-share" data-id="${b.id}">💬 ${isSolo() ? 'Write an entry' : 'Share a thought'}</button></div>
+      ${!atEnd && (pagesForBookToday(b.id) >= 3 || (r.mins || 0) >= 10) ? `<button class="btn block" style="margin-top:.5rem" data-act="card-open" data-id="today:${b.id}">📸 Share today's reading</button>` : ''}
       <button class="btn ${atEnd ? '' : 'primary'} block" style="margin-top:.5rem" data-act="sess-close">Close</button>
     </div>`;
   }
@@ -3205,7 +3232,7 @@ function sessHTML(s) {
       ${s.hidden ? '' : sessGoalHTML(s)}
       <div class="small" style="text-align:center">${paused ? '⏸ Paused' : '📖 Reading'} · started ${esc(started)}</div>
       <div class="small sess-count" id="sess-count" style="text-align:center;margin-top:.4rem">${paused ? '' : sessCountText()}</div>
-      <div class="sess-fade sess-lens" role="group" aria-label="How long do you want to read?">${SESS_LENS.map(n => `<button class="chip sm ${(s.target || 0) === n ? 'on' : ''}" aria-pressed="${(s.target || 0) === n}" data-act="sess-len" data-id="${n}">${n ? n + ' min' : 'Open'}</button>`).join('')}</div>
+      <div class="sess-fade sess-lens" role="group" aria-label="How long do you want to read?">${[...SESS_LENS, ...(s.target && !SESS_LENS.includes(s.target) ? [s.target] : [])].sort((a, b) => a - b).map(n => `<button class="chip sm ${(s.target || 0) === n ? 'on' : ''}" aria-pressed="${(s.target || 0) === n}" data-act="sess-len" data-id="${n}">${n && !SESS_LENS.includes(n) ? '🎯 ' : ''}${n ? n + ' min' : 'Open'}</button>`).join('')}</div>
       ${ask ? `<div class="banner accent" style="margin-top:1rem"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Let your clubs see when you're reading?</div>
           <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
           <div class="actions" style="margin-top:.5rem"><button class="btn primary" data-act="rn-choose" data-id="1">Yes, show them</button><button class="btn" data-act="rn-choose" data-id="0">Not now</button></div></div></div>` : ''}
@@ -3474,13 +3501,135 @@ async function storyImage(span, withCovers = true) {
   catch (e) { if (withCovers) return storyImage(span, false); throw e; }
 }
 
+
+/* ---------- share cards: 1080×1920 story pictures (today's reading, finished, currently reading) ---------- */
+const SHORT_LINK = 'shelfmatesandme.pages.dev';
+const cardLink = g => location.origin + location.pathname + (g ? `?join=${g.code}&from=card` : '?from=card');
+const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
+function finishedFacts(b) {
+  const end = b.status === 'finished' ? (b.updatedAt || Date.now()) : Date.now(), y = new Date(end).getFullYear();
+  const days = (db.log || []).filter(l => l.bookId === b.id && (l.pages > 0 || l.minutes > 0)).map(l => l.day).sort();
+  const n = days.length ? Math.max(1, Math.round((new Date(dayStr(new Date(end)) + 'T12:00') - new Date(days[0] + 'T12:00')) / 86400000) + 1) : 0;
+  const nth = myBooks().filter(x => !x.demo && x.status === 'finished' && new Date(x.updatedAt || 0).getFullYear() === y).length || 1;
+  return { days: n, nth, year: y };
+}
+function cardLines(x, text, maxW, max) {
+  const out = []; let line = '';
+  for (const w of String(text || '').split(/\s+/).filter(Boolean)) {
+    const t = line ? line + ' ' + w : w;
+    if (x.measureText(t).width > maxW && line) { out.push(line); line = w; if (out.length === max) break; } else line = t;
+  }
+  if (out.length < max && line) out.push(line);
+  if (out.length === max && x.measureText(out[max - 1]).width > maxW) { let l = out[max - 1]; while (l && x.measureText(l + '…').width > maxW) l = l.slice(0, -1); out[max - 1] = l + '…'; }
+  const used = out.join(' ').length; if (out.length === max && used < String(text).trim().length && !out[max - 1].endsWith('…')) out[max - 1] += '…';
+  return out;
+}
+async function cardImage(o, withCover = true) {
+  const b = db.books.find(x => x.id === o.bookId); if (!b) throw new Error('no book');
+  const W = 1080, H = 1920, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const x = c.getContext('2d'), serif = '"Fraunces", Georgia, serif', sans = '"Inter", system-ui, sans-serif';
+  const GOLD = '#E2BA5C', INK = '#F4F1FF', SOFT = '#C9C3F2';
+  try { await Promise.all([document.fonts.load(`700 64px Fraunces`), document.fonts.load(`600 40px Inter`), document.fonts.load(`400 40px Inter`)]); } catch (e) {}
+  const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#15132d'); bg.addColorStop(1, '#2a2656'); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+  const glow = x.createRadialGradient(W / 2, 640, 40, W / 2, 640, 620); glow.addColorStop(0, 'rgba(226,186,92,.22)'); glow.addColorStop(1, 'rgba(226,186,92,0)'); x.fillStyle = glow; x.fillRect(0, 0, W, H);
+  x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  // kicker
+  const kick = { today: "TODAY'S READING", finished: 'FINISHED', reading: 'CURRENTLY READING' }[o.kind];
+  x.fillStyle = GOLD; x.font = `600 34px ${sans}`; try { x.letterSpacing = '8px'; } catch (e) {}
+  x.fillText(kick, W / 2, 190); try { x.letterSpacing = '0px'; } catch (e) {}
+  x.fillRect(W / 2 - 40, 222, 80, 4);
+  // cover (the hero)
+  const cw = 500, ch = 750, cx = (W - cw) / 2, cy = 290, rr = 22;
+  const rrect = (X, Y, w, h, r) => { x.beginPath(); if (x.roundRect) x.roundRect(X, Y, w, h, r); else x.rect(X, Y, w, h); };
+  x.save(); x.shadowColor = 'rgba(0,0,0,.55)'; x.shadowBlur = 70; x.shadowOffsetY = 30; x.fillStyle = '#3a3570'; rrect(cx, cy, cw, ch, rr); x.fill(); x.restore();
+  const img = withCover ? await loadImg(b.photo || b.coverUrl) : null;
+  x.save(); rrect(cx, cy, cw, ch, rr); x.clip();
+  if (img && img.naturalWidth) {
+    const r = Math.max(cw / img.naturalWidth, ch / img.naturalHeight), iw = img.naturalWidth * r, ih = img.naturalHeight * r;
+    x.drawImage(img, cx + (cw - iw) / 2, cy + (ch - ih) / 2, iw, ih);
+  } else {
+    const cg = x.createLinearGradient(cx, cy, cx, cy + ch); cg.addColorStop(0, '#3d3878'); cg.addColorStop(1, '#25224d'); x.fillStyle = cg; x.fillRect(cx, cy, cw, ch);
+    x.strokeStyle = GOLD; x.lineWidth = 4; x.strokeRect(cx + 28, cy + 28, cw - 56, ch - 56);
+    x.fillStyle = INK; x.font = `700 58px ${serif}`; const tl = cardLines(x, b.title, cw - 120, 5);
+    tl.forEach((l, i) => x.fillText(l, W / 2, cy + ch / 2 - 30 - (tl.length - 1) * 35 + i * 70));
+    if (b.author) { x.fillStyle = GOLD; x.font = `500 32px ${sans}`; x.fillText(cardLines(x, b.author, cw - 120, 1)[0], W / 2, cy + ch - 90); }
+  }
+  x.restore();
+  // title + author
+  let y = cy + ch + 110;
+  x.fillStyle = INK; x.font = `700 66px ${serif}`;
+  const tl = cardLines(x, b.title, W - 180, 2); tl.forEach((l, i) => x.fillText(l, W / 2, y + i * 78)); y += (tl.length - 1) * 78;
+  if (b.author) { y += 62; x.fillStyle = SOFT; x.font = `400 38px ${sans}`; x.fillText(cardLines(x, b.author, W - 200, 1)[0], W / 2, y); }
+  // details
+  const bar = (top, frac) => { const bw = 720, bx = (W - bw) / 2; x.fillStyle = 'rgba(255,255,255,.14)'; rrect(bx, top, bw, 16, 8); x.fill(); if (frac > 0) { x.fillStyle = GOLD; rrect(bx, top, Math.max(16, bw * Math.min(1, frac)), 16, 8); x.fill(); } };
+  const tr = tracked(b), P = pct(b);
+  y += 120;
+  if (o.kind === 'today') {
+    const pg = o.pages || 0, mins = o.mins || 0;
+    x.fillStyle = GOLD; x.font = `700 104px ${serif}`;
+    x.fillText(pg > 0 ? `${pg} ${pg === 1 ? 'page' : 'pages'}` : mins ? fmtMins(mins) : 'A little reading', W / 2, y);
+    y += 62; x.fillStyle = SOFT; x.font = `400 38px ${sans}`;
+    x.fillText(pg > 0 ? `read today${o.showMins && mins ? ` · ⏱ ${fmtMins(mins)}` : ''}` : 'today', W / 2, y);
+    if (tr) { y += 64; bar(y, P / 100); y += 72; x.fillStyle = SOFT; x.font = `400 34px ${sans}`; x.fillText(b.pages ? `Page ${b.page} of ${b.pages} · ${P}%` : `${P}% read`, W / 2, y); }
+  } else if (o.kind === 'finished') {
+    const f = finishedFacts(b);
+    x.fillStyle = GOLD; x.font = `700 84px ${serif}`;
+    x.fillText(f.days ? `Finished in ${f.days} ${f.days === 1 ? 'day' : 'days'}` : 'Finished ✓', W / 2, y);
+    y += 70; x.fillStyle = SOFT; x.font = `400 40px ${sans}`; x.fillText(`My ${ordinal(f.nth)} book of ${f.year}`, W / 2, y);
+  } else {
+    x.fillStyle = GOLD; x.font = `700 84px ${serif}`;
+    x.fillText(tr ? (b.pages ? `Page ${b.page} of ${b.pages}` : `${P}% read`) : 'Reading now', W / 2, y);
+    if (tr) { y += 60; bar(y, P / 100); y += 72; x.fillStyle = SOFT; x.font = `400 34px ${sans}`; x.fillText(`${P}% of the way`, W / 2, y); }
+  }
+  // sign-off: logo + invite
+  const g = o.clubId ? db.groups.find(z => z.id === o.clubId) : null;
+  const line1 = g ? `Join my club, ${g.name}` : 'Read with me on Shelfmates', line2 = g ? `${SHORT_LINK} · code ${String(g.code || '').toUpperCase()}` : SHORT_LINK;
+  x.font = `600 40px ${sans}`; const l1 = cardLines(x, line1, 700, 1)[0]; const w1 = x.measureText(l1).width;
+  x.font = `400 32px ${sans}`; const w2 = x.measureText(line2).width;
+  const logo = await loadImg('icon-192.png'), ls = 96, gap = 28, tw = Math.max(w1, w2), gx = (W - (ls + gap + tw)) / 2, fy = H - 210;
+  x.strokeStyle = 'rgba(226,186,92,.35)'; x.lineWidth = 2; x.beginPath(); x.moveTo(140, fy - 70); x.lineTo(W - 140, fy - 70); x.stroke();
+  if (logo) { x.save(); rrect(gx, fy, ls, ls, 24); x.clip(); x.drawImage(logo, gx, fy, ls, ls); x.restore(); }
+  x.textAlign = 'left'; x.fillStyle = INK; x.font = `600 40px ${sans}`; x.fillText(l1, gx + ls + gap, fy + 44);
+  x.fillStyle = GOLD; x.font = `400 32px ${sans}`; x.fillText(line2, gx + ls + gap, fy + 88);
+  try { return await new Promise((res, rej) => { try { c.toBlob(z => z ? res(z) : rej(new Error('no image')), 'image/png'); } catch (e) { rej(e); } }); }
+  catch (e) { if (withCover) return cardImage(o, false); throw e; }
+}
+function cardSheetHTML(d) {
+  const b = db.books.find(x => x.id === d.bookId); if (!b) return '';
+  const clubs = realClubs(), g = d.clubId ? db.groups.find(z => z.id === d.clubId) : null, phone = platform() !== 'desktop';
+  return `<h2 class="sheet-title">${{ today: "Share today's reading", finished: 'Share your finish', reading: "Share what you're reading" }[d.kind]}</h2>
+    <div class="card-prev"><img id="card-prev" alt="Preview of your picture" src="${d.url || ''}" ${d.url ? '' : 'style="opacity:0"'}><span class="small" id="card-wait">${d.url ? '' : 'Making your picture…'}</span></div>
+    ${d.kind === 'today' && d.mins ? `<div class="mgroup"><button class="mrow" role="switch" aria-checked="${!!d.showMins}" data-act="card-mins"><span class="mi">⏱</span><span class="mt">Show my reading time<small>${fmtMins(d.mins)} today</small></span><span class="switch"><input type="checkbox" tabindex="-1" ${d.showMins ? 'checked' : ''}><span></span></span></button></div>` : ''}
+    ${clubs.length ? `<div class="section-label">Link on the picture</div><div class="mgroup" style="margin-top:0">
+      <button class="mrow" role="radio" aria-checked="${!g}" data-act="card-link" data-id=""><span class="mi radio ${!g ? 'on' : ''}"></span><span class="mt">Read with me on Shelfmates<small>Friends get the app, not your clubs</small></span></button>
+      ${clubs.map(c => `<button class="mrow" role="radio" aria-checked="${g && g.id === c.id}" data-act="card-link" data-id="${c.id}"><span class="mi radio ${g && g.id === c.id ? 'on' : ''}"></span><span class="mt">Join my club, ${esc(c.name)}</span></button>`).join('')}
+    </div>${g ? `<p class="small" style="margin:.4rem .2rem 0;color:var(--warn, #b4541a)">⚠️ Anyone who sees this picture can join <b>${esc(g.name)}</b> with its code. Fine for friends, think twice for a public story.</p>` : ''}` : ''}
+    <button class="btn accent block" style="margin-top:.9rem" data-act="card-go" ${d.url ? '' : 'disabled'}>${phone ? '📤 Share picture' : '⬇️ Download picture'}</button>
+    <p class="small" style="text-align:center;margin:.5rem 0 0">${phone ? 'Pick Instagram, WhatsApp or any app' : 'Post it anywhere you like'}</p>
+    <button class="link" style="display:block;margin:.4rem auto 0" data-act="close">Not now</button>`;
+}
+let cardGen = 0;
+async function cardRefresh() {
+  const d = ui.sheetData, my = ++cardGen; if (!d || ui.sheet !== 'card') return;
+  if (d.url) { try { URL.revokeObjectURL(d.url); } catch (e) {} } d.url = ''; d.blob = null; renderSheet();
+  try {
+    const blob = await cardImage(d); if (my !== cardGen || ui.sheet !== 'card') return;
+    d.blob = blob; d.url = URL.createObjectURL(blob); renderSheet();
+  } catch (e) { if (my === cardGen) { toast("Couldn't make the picture on this phone"); } }
+}
+function openCard(kind, bookId, extra = {}) {
+  const today = dayStr(), mins = (db.log || []).filter(l => l.bookId === bookId && l.day === today).reduce((n, l) => n + (l.minutes || 0), 0);
+  openSheet('card', { kind, bookId, pages: pagesForBookToday(bookId), mins, showMins: false, clubId: '', ...extra });
+  setTimeout(cardRefresh, 30);
+}
+
 /* ---------- actions ---------- */
 const rtActions = {
   'sess-start'(id) { sessStart(id || sessCurrentBookId()); },
   'sess-len'(id) {
     const s = sessGet(); if (!s) return; const n = +id || 0;
     s.target = n; s.chimed = n ? sessMs(s) >= n * 60000 : false; sessSet(s);
-    try { localStorage.setItem('sm.sessLen', String(n)); } catch (e) {}
+    if (SESS_LENS.includes(n)) try { localStorage.setItem('sm.sessLen', String(n)); } catch (e) {}
     sessRender();
   },
   'read-along'() { const id = sessCurrentBookId(); if (id) { sessStart(id); toast('📖 Reading along. Enjoy!'); } else { openSheet('add'); toast('Add the book you’re reading, then read along'); } },
@@ -3558,6 +3707,25 @@ const rtActions = {
   'next-start'(id) { ui.sheet = null; ui.sheetData = {}; actions.start(id); },
   'next-find'() { ui.sheet = null; ui.sheetData = {}; ui.clubPage = null; ui.tab = 'discover'; render(); scrollTo(0, 0); },
   'story-open'() { openSheet('story', { span: 'month' }); },
+  'card-open'(id) {
+    const [kind, bookId] = String(id).split(':');
+    if (kind === 'finished') document.getElementById('cele-root').innerHTML = '';
+    openCard(kind, bookId);
+  },
+  'card-mins'() { ui.sheetData.showMins = !ui.sheetData.showMins; cardRefresh(); },
+  'card-link'(id) { ui.sheetData.clubId = id || ''; cardRefresh(); },
+  async 'card-go'() {
+    const d = ui.sheetData; if (!d || !d.blob) return;
+    const g = d.clubId ? db.groups.find(z => z.id === d.clubId) : null, link = cardLink(g);
+    const name = `shelfmates-${d.kind}.png`, file = new File([d.blob], name, { type: 'image/png' });
+    ev('card_share', d.kind + (g ? '|club' : ''));
+    if (platform() !== 'desktop' && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try { await navigator.share({ files: [file], text: (g ? `Join my book club on Shelfmates: ` : 'Read with me on Shelfmates: ') + link }); } catch (e) {}
+      return;
+    }
+    const a = document.createElement('a'); a.href = d.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
+    try { await navigator.clipboard.writeText(link); toast('Picture saved. Link copied too'); } catch (e) { toast('Picture saved to your downloads'); }
+  },
   'story-span'(k) { ui.sheetData.span = k; renderSheet(); },
   async 'story-share'(span) {
     toast('Making your picture…');
@@ -4000,7 +4168,9 @@ ${settingsRootHTML(false)}        ${close()}`;
       <div class="mgroup"><div class="mrow static"><label class="mt" for="b-genre">Genre<small>Used by “Match my book”</small></label>
         <select class="hb-input" id="b-genre" style="width:auto;min-height:2.2rem" data-genre-for="${b.id}"><option value="">Not set</option>${GENRES.map(([v, l]) => `<option value="${v}" ${b.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
       ${realClubs().length ? `<div class="mgroup"><button class="mrow" data-act="book-vis" data-id="${b.id}"><span class="mi">${!b.visibleTo ? '👥' : b.visibleTo.length ? '🎯' : '🔒'}</span><span class="mt">Who sees this book<small>${esc(visLabel(b.visibleTo))}</small></span><span class="mc">›</span></button></div>` : ''}
-      ${b.status === 'reading' ? `<button class="btn accent block" style="margin-top:.7rem" data-act="sess-start" data-id="${b.id}">▶ Start a reading session</button>` : ''}
+      ${b.status === 'reading' ? `<button class="btn accent block" style="margin-top:.7rem" data-act="sess-start" data-id="${b.id}">▶ Start a reading session</button>
+        <button class="btn block" style="margin-top:.5rem" data-act="card-open" data-id="reading:${b.id}">📸 Share what I'm reading</button>` : ''}
+      ${b.status === 'finished' && !b.demo ? `<button class="btn block" style="margin-top:.7rem" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button>` : ''}
       ${b.status !== 'want' ? (() => { const nl = myLines().filter(l => l.bookId === b.id).length; return `<div class="actions"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>${nl ? `<button class="btn" style="flex:1" data-act="lines-open" data-id="${b.id}">My lines · ${nl}</button>` : ''}</div>`; })() : ''}
       <div class="actions">
         ${{ reading: `<button class="btn" style="flex:1" data-act="pause" data-id="${b.id}">⏸ Pause</button><button class="btn primary" style="flex:1" data-act="finish" data-id="${b.id}">✓ I finished it</button>`,
@@ -4130,11 +4300,11 @@ ${settingsRootHTML(false)}        ${close()}`;
     const m = d.month || dayStr().slice(0, 7), [y, mo] = m.split('-').map(Number);
     const first = new Date(y, mo - 1, 1), daysIn = new Date(y, mo, 0).getDate(), lead = (first.getDay() + 6) % 7;
     const today = dayStr(), sel = d.sel || today, goal = db.me.goal || 0;
-    const lvl = n => !n ? '' : goal ? (n >= goal ? 'l4' : n >= goal * .5 ? 'l3' : 'l2') : (n >= 40 ? 'l4' : n >= 20 ? 'l3' : n >= 8 ? 'l2' : 'l1');
+    const lvl = (n, ds) => { const gv = goal && goalUnit() === 'min' ? goalOn(ds) : n; return !n && !gv ? '' : goal ? (gv >= goal ? 'l4' : gv >= goal * .5 ? 'l3' : 'l2') : null; }, lvlP = n => !n ? '' : (n >= 40 ? 'l4' : n >= 20 ? 'l3' : n >= 8 ? 'l2' : 'l1');
     let cells = ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map(x => `<span class="dow">${x}</span>`).join('') + '<span></span>'.repeat(lead), mp = 0, md = 0;
     for (let i = 1; i <= daysIn; i++) {
       const ds = `${m}-${String(i).padStart(2, '0')}`, n = pagesOn(ds); if (n) { mp += n; md++; }
-      cells += `<button class="${lvl(n)} ${ds === sel ? 'sel' : ''} ${ds === today ? 'today' : ''}" ${ds > today ? 'disabled' : ''} data-act="cal-day" data-id="${ds}" aria-label="${ds}: ${n} pages">${i}${n ? `<small>${n}</small>` : ''}</button>`;
+      cells += `<button class="${lvl(n, ds) ?? lvlP(n)} ${ds === sel ? 'sel' : ''} ${ds === today ? 'today' : ''}" ${ds > today ? 'disabled' : ''} data-act="cal-day" data-id="${ds}" aria-label="${ds}: ${n} pages">${i}${n ? `<small>${n}</small>` : ''}</button>`;
     }
     const entries = (db.log || []).filter(l => l.day === sel && l.pages > 0);
     const nextM = dayStr(new Date(y, mo, 1)).slice(0, 7), prevM = dayStr(new Date(y, mo - 2, 1)).slice(0, 7);
@@ -4153,6 +4323,7 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'lines') { tall = true; inner = linesSheetHTML(d); }
   if (ui.sheet === 'next') { inner = nextSheetHTML(d); }
   if (ui.sheet === 'story') { tall = true; inner = storySheetHTML(d); }
+  if (ui.sheet === 'card') { tall = true; inner = cardSheetHTML(d); if (!inner) { ui.sheet = null; ui.sheetData = {}; return renderSheet(); } }
   if (ui.sheet && ui.sheet.startsWith('cr-')) { inner = crSheetHTML(ui.sheet, d); if (!inner) { ui.sheet = null; ui.sheetData = {}; return renderSheet(); } tall = ui.sheet === 'cr-pick' && !d.chosen; }
 
   /* ---- owner dashboard ---- */
@@ -4199,7 +4370,7 @@ function settingsRootHTML(inPage) {
   const r = { days: [0, 1, 2, 3, 4, 5, 6], time: '21:00', ...(remGet() || {}) };
   const act = inPage ? 'settings' : 'set-page';
   const mrow = (id, mi, mt, ms, a = act) => `<button class="mrow" data-act="${a}" data-id="${id}"><span class="mi">${mi}</span><span class="mt">${mt}</span>${ms !== null ? `<span class="ms">${ms || ''}</span><span class="mc">›</span>` : ''}</button>`;
-  const habit = [db.me.goal ? db.me.goal + ' pages' : '', r.on ? timeLabel(r.time) : ''].filter(Boolean).join(' · ') || 'Set a goal';
+  const habit = [db.me.goal ? db.me.goal + (goalUnit() === 'min' ? ' min' : ' pages') + ' a day' : '', r.on ? timeLabel(r.time) : ''].filter(Boolean).join(' · ') || 'Set a goal';
   const clubN = !!r.celebrate || matesOn(r) || readsOn(r);
   const priv = db.me.showProgress !== false ? 'Clubs see progress' : 'Progress hidden';
   const acc = CLOUD ? (email ? (syncState === 'error' ? '<span style="color:var(--danger,#c0392b)">Not synced</span>' : 'Synced') : '<span class="nb-dot"></span>Not backed up') : 'This phone only';
@@ -4630,13 +4801,18 @@ const actions = {
     if (!n) { toast("Name can't be empty"); return; }
     db.me.name = n; save(); render(); backToMenu(); toast('Saved');
   },
-  'goal-set'(id) { const prev = db.me.goal || 0; db.me.goal = +id; save(); render(); toast(+id ? `Daily goal: ${id} pages` : 'No daily goal', () => { db.me.goal = prev; save(); render(); }); },
-  'goal-custom'() {
-    const v = prompt('Pages a day', db.me.goal || '');
-    if (v === null) return;
-    const n = parseInt(v, 10);
-    db.me.goal = n > 0 ? Math.min(1000, n) : 0; save(); render();
+  'goal-set'(id) { const prev = db.me.goal || 0; ui.goalBox = false; db.me.goal = +id; save(); render(); toast(+id ? `Daily goal: ${id} ${goalUnit() === 'min' ? 'min' : 'pages'} a day` : 'No daily goal', () => { db.me.goal = prev; save(); render(); }); },
+  'goal-unit'(id) {
+    const u = id === 'min' ? 'min' : 'pages'; if (u === goalUnit()) return;
+    db.me.goalUnit = u; ui.goalBox = false; if (db.me.goal) db.me.goal = u === 'min' ? 30 : 20;
+    save(); render(); toast(db.me.goal ? `Daily goal: ${db.me.goal} ${u === 'min' ? 'min' : 'pages'} a day` : (u === 'min' ? 'Goals now count minutes' : 'Goals now count pages'));
   },
+  'goal-custom-save'() {
+    const n = parseInt(document.getElementById('goal-num')?.value || '', 10);
+    if (!(n > 0)) return toast(goalUnit() === 'min' ? 'Type the minutes a day' : 'Type the pages a day');
+    actions['goal-set'](String(Math.min(goalUnit() === 'min' ? 600 : 1000, n)));
+  },
+  'goal-custom'() { ui.goalBox = true; render(); setTimeout(() => document.getElementById('goal-num')?.focus(), 60); },
   disp(id, el) {
     const k = el.dataset.k;
     setDisplay({ [k]: k === 'comfy' ? id === '1' : id }); render();
@@ -5026,7 +5202,7 @@ async function createAccount(email, password) {
   r = await sb.auth.updateUser({ password });
   if (r.error) { toast(r.error.message); return false; }
   authUser = r.data.user || authUser;
-  ev('account'); toast("You're all set ☁️ Your books are saved to your account."); setTimeout(checkStamps, 500);
+  ev('account', cameFrom()); toast("You're all set ☁️ Your books are saved to your account."); setTimeout(checkStamps, 500);
   return true;
 }
 
@@ -5069,7 +5245,7 @@ document.addEventListener('scroll', e => {
   const i = Math.round(el.scrollLeft / el.clientWidth);
   el.parentElement.querySelectorAll('.tpager i').forEach((d, k) => d.classList.toggle('on', k === i));
   const go = document.getElementById('today-go'), b = db.books.find(x => x.id === sessCurrentBookId());
-  if (go && b) go.textContent = readLabel(b);
+  if (go && b) go.textContent = goLabel(b);
 }, true);
 document.addEventListener('submit', e => {
   if (e.target.dataset.form === 'search') {
