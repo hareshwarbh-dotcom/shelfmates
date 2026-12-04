@@ -1,6 +1,6 @@
 // Shelfmates & Me: lets the app open offline. Always tries the network first,
 // so new versions you upload show up straight away.
-const CACHE = 'shelfmates-v6';
+const CACHE = 'shelfmates-v7';
 const CDN = ['cdn.jsdelivr.net', 'unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 const SHELL = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png', './icon-180.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting())); });

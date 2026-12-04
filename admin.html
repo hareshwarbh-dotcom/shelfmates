@@ -426,6 +426,8 @@ body.previewing .hb-header { top: calc(2.5rem + env(safe-area-inset-top)); }
 /* share */
 .pick-row { display: flex; gap: .7rem; overflow-x: auto; margin: 0 -1rem; padding: 4px 1rem .4rem; scrollbar-width: none; }
 .pick-row::-webkit-scrollbar { display: none; }
+.pick-want .cover, .pick-want img { opacity: .55; }
+.pick-add .pick-plus { display: flex; align-items: center; justify-content: center; width: 5.4rem; aspect-ratio: 2/3; border: 2px dashed var(--line); border-radius: 8px; font-size: 1.8rem; color: var(--muted); }
 .pick { flex: 0 0 5.4rem; border: none; background: none; padding: 0; display: flex; flex-direction: column; gap: .3rem; text-align: left; cursor: pointer; color: var(--ink); }
 .pick .fcover { outline: 3px solid transparent; outline-offset: 2px; }
 .pick.on .fcover { outline-color: var(--accent); }
@@ -657,6 +659,10 @@ const PORTAL = /\/admin(\.html)?$/.test(location.pathname);   // the admin porta
 
 const APP = { first: 'Shelfmates', second: '& Me' };
 // Amazon Associates tag (e.g. 'shelfmates-21'). Leave '' until you have one; a "Buy on Amazon" button appears once set.
+/* "Continue reading" once a book has been started; "Start reading" before that */
+const begun = b => !!b && ((b.page || 0) > 0 || (b.percent || 0) > 0 || (db.log || []).some(l => l.bookId === b.id && ((l.pages || 0) > 0 || (l.minutes || 0) > 0)));
+const msHidden = (gid, n) => { try { return localStorage.getItem('sm.msHide:' + gid + ':' + n) === '1'; } catch (e) { return false; } };
+const readLabel = b => begun(b) ? '▶ Continue reading' : '▶ Start reading';
 /* Amazon affiliate: the tag can be changed or cleared in Admin portal → App settings */
 const AMAZON_DEFAULT = 'shelfmates01-21';
 const amzTag = () => { const c = appCfg().amazon; const t = String(c ? c.tag || '' : AMAZON_DEFAULT).trim(); return /^[A-Za-z0-9-]{3,40}$/.test(t) ? t : ''; };
@@ -667,10 +673,30 @@ function isbn10(raw) {
   const b = d.slice(3, 12); let sum = 0; for (let i = 0; i < 9; i++) sum += (10 - i) * +b[i];
   const c = (11 - sum % 11) % 11; return b + (c === 10 ? 'X' : String(c));
 }
+/* the reader's country: time zone first (most reliable), then the phone's language region */
+const TZ_CC = { 'Asia/Kolkata': 'IN', 'Asia/Calcutta': 'IN', 'Europe/London': 'GB', 'Europe/Dublin': 'IE', 'Europe/Berlin': 'DE', 'Europe/Vienna': 'AT', 'Europe/Zurich': 'CH', 'Europe/Paris': 'FR',
+  'Europe/Madrid': 'ES', 'Europe/Rome': 'IT', 'Europe/Amsterdam': 'NL', 'Europe/Brussels': 'BE', 'Europe/Stockholm': 'SE', 'Europe/Warsaw': 'PL', 'Europe/Istanbul': 'TR', 'Asia/Dubai': 'AE',
+  'Asia/Riyadh': 'SA', 'Asia/Qatar': 'QA', 'Asia/Kuwait': 'KW', 'Asia/Muscat': 'OM', 'Asia/Bahrain': 'BH', 'Asia/Singapore': 'SG', 'Asia/Tokyo': 'JP', 'Africa/Cairo': 'EG', 'America/Sao_Paulo': 'BR',
+  'America/Mexico_City': 'MX', 'America/Toronto': 'CA', 'America/Vancouver': 'CA', 'America/Edmonton': 'CA', 'America/Winnipeg': 'CA', 'America/Halifax': 'CA', 'Asia/Kathmandu': 'NP', 'Asia/Dhaka': 'BD', 'Asia/Colombo': 'LK' };
+function readerCountry() {
+  try {
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+    if (TZ_CC[tz]) return TZ_CC[tz];
+    if (/^America\/(New_York|Chicago|Denver|Los_Angeles|Phoenix|Anchorage|Detroit|Indiana)/.test(tz) || tz === 'Pacific/Honolulu') return 'US';
+    if (/^Australia\//.test(tz)) return 'AU';
+    const m = String((navigator.languages && navigator.languages[0]) || navigator.language || '').match(/[-_]([A-Za-z]{2})$/);
+    return m ? m[1].toUpperCase() : '';
+  } catch (e) { return ''; }
+}
+const AMZ = { IN: 'in', US: 'com', CA: 'ca', GB: 'co.uk', IE: 'co.uk', DE: 'de', AT: 'de', CH: 'de', FR: 'fr', BE: 'com.be', ES: 'es', IT: 'it', NL: 'nl', SE: 'se', PL: 'pl', TR: 'com.tr',
+  AE: 'ae', QA: 'ae', KW: 'ae', OM: 'ae', BH: 'ae', SA: 'sa', EG: 'eg', SG: 'sg', JP: 'co.jp', AU: 'com.au', BR: 'com.br', MX: 'com.mx', NP: 'in', BD: 'in', LK: 'in' };
+const amzIndia = () => (AMZ[readerCountry()] || 'com') === 'in';
 function amazonUrl(title, author, isbn) {
   const tag = amzTag(); if (!tag) return '';
-  /* a title + author search always finds the Indian editions; an ISBN page can be a foreign edition that isn't sold here */
-  return `https://www.amazon.in/s?k=${encodeURIComponent([title, author].filter(Boolean).join(' '))}&i=stripbooks&tag=${encodeURIComponent(tag)}`;
+  const q = encodeURIComponent([title, author].filter(Boolean).join(' '));
+  /* India (and nearby, served by amazon.in): our Associate tag. Elsewhere: the reader's own Amazon store, no tag (our tag only works on amazon.in) */
+  if (amzIndia()) return `https://www.amazon.in/s?k=${q}&i=stripbooks&tag=${encodeURIComponent(tag)}`;
+  return `https://www.amazon.${AMZ[readerCountry()] || 'com'}/s?k=${q}&i=stripbooks`;
 }
 const STORE_KEY = 'bookclub.v1';
 let ME = 'me';
@@ -1255,7 +1281,7 @@ function evOpen() {
   if (localStorage.getItem(k) === d) return;
   try { localStorage.setItem(k, d); } catch (e) {}
   const ua = navigator.userAgent, os = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : platform().replace('-other', '');
-  ev('open', (isInstalled() ? 'installed' : 'browser') + '|' + os);   // supabase-update-23 reads how and phone
+  ev('open', (isInstalled() ? 'installed' : 'browser') + '|' + os + '|' + (readerCountry() || ''));   // supabase-update-23 reads how and phone
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') evFlush(); else if (db) evOpen(); });
 function logPages(b, delta) {
@@ -2163,7 +2189,7 @@ function todayCardHTML() {
     </div>
     <div class="tslides">${slides}</div>
     ${reading.length > 1 ? `<div class="tpager" aria-hidden="true">${reading.map((_, i) => `<i class="${i ? '' : 'on'}"></i>`).join('')}</div>` : ''}
-    <div class="row" style="gap:.5rem;margin-top:.7rem"><button class="btn accent big" style="flex:2" data-act="sess-start">▶ Start reading</button><button class="btn" style="flex:1" data-act="today-open" aria-label="Move my bookmark">🔖 Bookmark</button></div>
+    <div class="row" style="gap:.5rem;margin-top:.7rem"><button class="btn accent big" style="flex:2" data-act="sess-start" id="today-go">${readLabel(reading[0])}</button><button class="btn" style="flex:1" data-act="today-open" aria-label="Move my bookmark">🔖 Bookmark</button></div>
     <div class="tweek ${wkm ? 'bars' : ''}" aria-label="Days you read this week">${dots}</div>
     <p class="sub" style="text-align:center;margin:.5rem 0 0;font-size:.8rem">${goal && n >= goal ? `${n} pages today 🎉 goal reached` : `${n}${goal ? ` of ${goal}` : ''} ${n === 1 && !goal ? 'page' : 'pages'} today`}${tm ? ` · ⏱ ${fmtMins(tm)}` : ''} · ${wkm ? `${fmtMins(wkm)} this week` : `${wk} this week`} · 🔒 only you</p>
     ${ms ? `<p class="small" style="text-align:center;margin:.3rem 0 0">${esc(ms)}</p>` : ''}
@@ -2222,7 +2248,7 @@ function shelfHTML() {
           ${tracked(b) ? progControl(b, 'c') : `<div class="meta" style="margin-top:.5rem">Progress not tracked</div><button class="link" style="padding-left:0" data-act="track-toggle" data-id="${b.id}">＋ Track progress</button>`}
         </div>
       </div>
-      <div class="actions"><button class="btn accent" style="flex:1" data-act="sess-start" data-id="${b.id}">▶ Start reading</button></div>
+      <div class="actions"><button class="btn accent" style="flex:1" data-act="sess-start" data-id="${b.id}">${readLabel(b)}</button></div>
       <div class="actions">
         <button class="btn" style="flex:1" data-act="book" data-id="${b.id}">More</button>
         <button class="btn primary" style="flex:1" data-act="finish" data-id="${b.id}">✓ I finished it</button>
@@ -2395,8 +2421,8 @@ function clubPageHTML(g) {
   const t = ui.clubTab || 'books';
   const chips = `<div class="chips">${[['books', '📖 Books'], ['members', `👥 Members · ${g.members.length}`], ['about', 'ℹ️ About']].map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-act="club-tab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body = '';
-  const ms = g.demo ? null : (db.milestones || []).filter(x => x.group_id === g.id).sort((a, b) => b.n - a.n)[0];
-  if (t === 'books') body = (ms ? `<div class="banner accent"><span class="b-icon">🎉</span><div class="grow"><div class="item-title">${esc(g.name)} reached ${ms.n} members!</div><div class="sub" style="color:var(--ink)">Say hi to the newest readers and share what you're reading.</div></div></div>` : '') + (g.demo ? `<div class="banner info"><span class="b-icon">🧪</span><div class="grow"><div class="item-title">This is a demo club</div><div class="sub">These readers are pretend, to show how a club works. Your own books show up here too. Only you can see this club.</div></div></div>` : '')
+  const ms = g.demo ? null : (db.milestones || []).filter(x => x.group_id === g.id && Date.now() - new Date(x.reached_at).getTime() < 3 * 86400000 && !msHidden(g.id, x.n)).sort((a, b) => b.n - a.n)[0];
+  if (t === 'books') body = (ms ? `<div class="banner accent"><span class="b-icon">🎉</span><div class="grow"><div class="item-title">${esc(g.name)} reached ${ms.n} members!</div><div class="sub" style="color:var(--ink)">Say hi to the newest readers and share what you're reading.</div></div><button class="iconbtn" style="align-self:flex-start;flex-shrink:0;margin:-.3rem -.4rem 0 0" aria-label="Hide" data-act="ms-hide" data-id="${g.id}|${ms.n}">✕</button></div>` : '') + (g.demo ? `<div class="banner info"><span class="b-icon">🧪</span><div class="grow"><div class="item-title">This is a demo club</div><div class="sub">These readers are pretend, to show how a club works. Your own books show up here too. Only you can see this club.</div></div></div>` : '')
     + clubReadCardHTML(g)
     + feedHTML(new Set(g.members), g.demo ? '' : 'Just you so far. Tap <b>Invite</b> at the top to bring people in.', [g]);
   if (t === 'members') {
@@ -3500,12 +3526,13 @@ function shareHTML() {
 }
 function composeFormHTML() {
   const s = ui.share, solo = isSolo(), edit = s.editId && db.posts.find(p => p.id === s.editId);
-  const options = myBooks().filter(b => ['reading', 'finished', 'aside'].includes(b.status)).sort((a, b) => b.updatedAt - a.updatedAt);
+  const rank = b => b.status === 'want' ? 1 : 0;
+  const options = myBooks().filter(b => ['reading', 'finished', 'aside', 'want'].includes(b.status)).sort((a, b) => rank(a) - rank(b) || b.updatedAt - a.updatedAt);
   if (!edit && s.bookId && !options.find(b => b.id === s.bookId)) s.bookId = null;
   const canPost = edit ? !!s.reaction : (s.bookId && s.reaction);
   const formBody = `    ${edit ? `<div class="book-strip" style="margin-top:.2rem">${coverHTML(edit, 36, 54)}<div class="grow"><div class="item-title">${esc(edit.title)}</div><div class="meta">${esc(edit.author || '')}</div></div></div>` : `<div class="section-label">1 · The book</div>
-    ${options.length ? `<div class="pick-row">${options.map(b => `<button class="pick ${s.bookId === b.id ? 'on' : ''}" aria-pressed="${s.bookId === b.id}" data-act="share-book" data-id="${b.id}">${fcover(b)}<span class="small">${esc(b.title)}</span></button>`).join('')}</div>`
-      : `<div class="card empty">Add a book to your shelf first.<br><br><button class="btn accent" data-act="add-open">＋ Add a book</button></div>`}`}
+    ${options.length ? `<div class="pick-row">${options.map(b => `<button class="pick ${s.bookId === b.id ? 'on' : ''} ${b.status === 'want' ? 'pick-want' : ''}" aria-pressed="${s.bookId === b.id}" data-act="share-book" data-id="${b.id}">${fcover(b)}<span class="small">${esc(b.title)}</span>${b.status === 'want' ? '<span class="small" style="opacity:.7">Up next</span>' : ''}</button>`).join('')}<button class="pick pick-add" data-act="share-another" aria-label="Another book"><span class="pick-plus">＋</span><span class="small">Another book</span></button></div>`
+      : `<div class="card empty">Pick the book this thought is about.<br><br><button class="btn accent" data-act="share-another">＋ Find a book</button></div>`}`}
     <div class="section-label">2 · How was it?</div>
     <div class="reacts">${['up', 'mid', 'down'].map(k => `<button class="react ${s.reaction === k ? 'on' : ''}" aria-pressed="${s.reaction === k}" data-act="react" data-id="${k}"><b>${REACT[k].emoji}</b>${REACT[k].label}</button>`).join('')}</div>
     ${(() => { const b = s.bookId && myBooks().find(x => x.id === s.bookId); return b && b.status !== 'finished' ? `<label class="mrow static" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem;cursor:pointer"><span class="mt">I finished this book<small>Leave off if you're still reading. Your thought is shared either way.</small></span><span class="switch"><input type="checkbox" id="share-finished" ${s.finished ? 'checked' : ''} data-share-fin="1"><span></span></span></label>` : ''; })()}
@@ -3562,6 +3589,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           <p class="sub">Use the email and password you created on your other device.</p>${switchWarnHTML()}
           <label class="hb-label" for="acc-email">Email</label><input class="hb-input" id="acc-email" type="email" inputmode="email" autocomplete="email">
           <label class="hb-label" for="acc-pw">Password</label><input class="hb-input" id="acc-pw" type="password" autocomplete="current-password">
+          <button class="link" style="display:block;margin:.5rem 0 0;padding-left:0" data-act="set-page" data-id="acc-forgot">Forgot password?</button>
           <div class="formbtns"><button class="btn" data-act="acc-mode">New here?</button><button class="btn primary" data-act="acc-signin">Sign in</button></div>
           ${subEnd}`;
       } else {
@@ -3581,6 +3609,20 @@ ${settingsRootHTML(false)}        ${close()}`;
         <label class="hb-label" for="ne-email">New email</label><input class="hb-input" id="ne-email" type="email" inputmode="email" autocomplete="email">
         <label class="hb-label" for="ne-pw">Your password</label><input class="hb-input" id="ne-pw" type="password" autocomplete="current-password">
         <div class="formbtns"><button class="btn" data-act="set-page" data-id="account">‹ Account</button><button class="btn primary" data-act="email-save">Save</button></div>`;
+    } else if (page === 'acc-forgot') {
+      const sent = d.fpEmail, wait = Math.max(0, Math.ceil(((d.fpAt || 0) + 60000 - Date.now()) / 1000));
+      inner = `${title('Reset password')}
+        ${sent ? `<p class="sub" style="margin-top:0">We sent a 6-digit code to <b>${esc(sent)}</b>. It works for 1 hour. Check spam if it isn't in your inbox.</p>
+          <label class="hb-label" for="fp-code">Code</label><input class="hb-input" id="fp-code" inputmode="numeric" autocomplete="one-time-code" maxlength="10" placeholder="123456" style="letter-spacing:.3em;font-size:1.2rem">
+          <label class="hb-label" for="fp-new">New password <span class="sub">(at least 6 characters)</span></label><input class="hb-input" id="fp-new" type="password" autocomplete="new-password">
+          <button class="btn accent block" style="margin-top:.9rem" data-act="fp-reset">Set new password</button>
+          <button class="link" style="display:block;margin:.4rem auto 0" data-act="fp-send" ${wait ? 'disabled' : ''}>${wait ? `Send again in ${wait} s` : "Didn't get it? Send again"}</button>
+          <button class="link" style="display:block;margin:.2rem auto 0" data-act="fp-other">Use a different email</button>`
+        : `<p class="sub" style="margin-top:0">Enter the email you signed up with. We'll send you a 6-digit code to set a new password.</p>${switchWarnHTML()}
+          <label class="hb-label" for="fp-email">Email</label><input class="hb-input" id="fp-email" type="email" inputmode="email" autocomplete="email" value="${esc(d.fpTry || '')}">
+          <button class="btn accent block" style="margin-top:.9rem" data-act="fp-send">Send code</button>`}
+        <div class="formbtns"><button class="btn" data-act="fp-back">‹ Sign in</button><button class="btn primary" data-act="close">Done</button></div>`;
+      if (wait) setTimeout(() => { if (ui.sheet === 'settings' && ui.sheetData.page === 'acc-forgot') renderSheet(); }, 1000);
     } else if (page === 'acc-pass') {
       inner = `${title('Change password')}
         <label class="hb-label" for="np-old">Current password</label><input class="hb-input" id="np-old" type="password" autocomplete="current-password">
@@ -3794,7 +3836,8 @@ ${settingsRootHTML(false)}        ${close()}`;
   /* ---- books ---- */
   if (ui.sheet === 'add') {
     tall = true;
-    inner = `${title('Add a book')}
+    inner = `${title(ui.addFor === 'share' ? 'Which book?' : 'Add a book')}
+      ${ui.addFor === 'share' ? '<p class="sub" style="margin-top:0">Find the book your thought is about. It goes on your shelf too.</p>' : ''}
       <form data-form="search" role="search"><label class="sr" for="q">Search by title or author</label>
         <input class="hb-input" id="q" type="search" placeholder="🔍 Title or author" value="${esc(ui.search.q)}" autocomplete="off" enterkeyhint="search"></form>
       ${realClubs().length > 1 ? `<div class="row" style="gap:.5rem;align-items:center;margin:.5rem 0 0;flex-wrap:wrap"><label class="small" for="add-vis">👁 Books you add are seen by</label>
@@ -3813,7 +3856,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       </div>
       <label class="hb-label" for="m-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="m-pages" type="number" inputmode="numeric" min="1" value="${esc(d.pages || '')}">
       <label class="hb-label" for="m-genre">Genre <span class="sub">(optional)</span></label><select class="hb-input" id="m-genre"><option value="">Choose…</option>${GENRES.map(([v, l]) => `<option value="${v}" ${d.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
-      <div class="formbtns"><button class="btn" data-act="manual-save" data-status="want">Want to read</button><button class="btn primary" data-act="manual-save" data-status="reading">Start reading</button></div>
+      <div class="formbtns">${ui.addFor === 'share' ? '<button class="btn" data-act="manual-save" data-status="reading">Reading</button><button class="btn primary" data-act="manual-save" data-status="finished">Finished</button>' : '<button class="btn" data-act="manual-save" data-status="want">Want to read</button><button class="btn primary" data-act="manual-save" data-status="reading">Start reading</button>'}</div>
       <button class="link" style="display:block;margin:.3rem auto 0" data-act="close">Cancel</button>`;
   }
   if (ui.sheet === 'book-vis') {
@@ -3888,7 +3931,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         ${fcover(x)}
         <div><h2 class="sheet-title" style="margin:0 0 .2rem">${esc(x.title)}</h2><div class="sub">${esc(x.author || '')}</div>
           <div class="small" style="margin-top:.3rem">${[x.pages || (info && info.pages) ? (x.pages || info.pages) + ' pages' : '', info && info.year ? 'First published ' + info.year : ''].filter(Boolean).join(' · ')}</div>
-          <div style="margin-top:.5rem">${mine && mine.status !== 'want' ? '<span class="pill ok">✓ On your shelf</span>' : saveBtn(x.title, d.k === 'x' ? 'save-pick' : d.k === 'p' ? 'save-post' : 'save-book', d.k === 'x' ? d.id : x.id, '🔖 Want to read', 'font-size:.85rem')}</div>${amazonUrl(x.title, x.author) ? `<a class="btn sm amz-btn" href="${esc(amazonUrl(x.title, x.author))}" target="_blank" rel="noopener sponsored">🛒 Buy on Amazon</a><div class="small" style="margin-top:.2rem">Helps keep Shelfmates running</div>` : ''}</div>
+          <div style="margin-top:.5rem">${mine && mine.status !== 'want' ? '<span class="pill ok">✓ On your shelf</span>' : saveBtn(x.title, d.k === 'x' ? 'save-pick' : d.k === 'p' ? 'save-post' : 'save-book', d.k === 'x' ? d.id : x.id, '🔖 Want to read', 'font-size:.85rem')}</div>${amazonUrl(x.title, x.author) ? `<a class="btn sm amz-btn" href="${esc(amazonUrl(x.title, x.author))}" target="_blank" rel="noopener sponsored">🛒 Buy on Amazon</a>${amzIndia() ? '<div class="small" style="margin-top:.2rem">Helps keep Shelfmates running</div>' : ''}` : ''}</div>
       </div>
       <div class="section-label">About the book</div>
       ${!info ? '<div class="skel" style="height:.8rem;width:95%"></div><div class="skel" style="height:.8rem;width:85%;margin-top:.4rem"></div><div class="skel" style="height:.8rem;width:60%;margin-top:.4rem"></div>'
@@ -4102,10 +4145,30 @@ function sheetDirty() {
 }
 function openSheet(name, data = {}) { ui.sheet = name; ui.sheetData = data; renderSheet(true); }
 function closeSheet() {
+  if ((ui.sheet === 'add' || ui.sheet === 'manual') && ui.addFor === 'share') { ui.addFor = null; openSheet('compose'); return; }
+  ui.addFor = null;
   const wasCompose = ui.sheet === 'compose', wasEdit = wasCompose && ui.share.editId;
   if (wasEdit) { ui.share = ui.shareKeep || { bookId: null, reaction: null, text: '', photo: '' }; ui.shareKeep = null; }
   ui.sheet = null; ui.sheetData = {}; render();
   if (wasCompose && !wasEdit && hasDraft()) toast('Draft saved ✍️');
+}
+/* Open WhatsApp itself (no in-between browser window that gets left behind), then the phone's share sheet, then wa.me */
+function shareToWhatsApp(msg, url) {
+  const phone = /Android|iPhone|iPad|iPod/.test(navigator.userAgent);
+  if (!phone) { window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank'); return; }
+  let left = false; const gone = () => { left = true; };
+  document.addEventListener('visibilitychange', gone, { once: true }); window.addEventListener('pagehide', gone, { once: true });
+  location.href = 'whatsapp://send?text=' + encodeURIComponent(msg);
+  setTimeout(async () => {
+    document.removeEventListener('visibilitychange', gone);
+    if (left || document.hidden) return;                       // WhatsApp opened
+    if (navigator.share) { try { await navigator.share({ text: msg }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    location.href = 'https://wa.me/?text=' + encodeURIComponent(msg);
+  }, 1400);
+}
+function backToShare(b) {
+  ui.addFor = null; ui.share.bookId = b.id; draftSave(); openSheet('compose');
+  toast(`${b.title} is on your shelf · ${b.status === 'finished' ? 'Finished' : 'Reading'}`);
 }
 function composeFor(id) {
   draftLoad();
@@ -4224,6 +4287,7 @@ function usageHTML(u) {
     <div class="section-label">How people open it (last 30 days)</div>
     <div class="stats">${ins.play ? `<div class="stat"><div class="n">${ins.play}</div><div class="l">Play Store app</div></div>` : ''}<div class="stat"><div class="n">${ins.installed}</div><div class="l">Home screen app</div></div><div class="stat"><div class="n">${ins.browser}</div><div class="l">Browser</div></div><div class="stat"><div class="n">${ins.push_on}</div><div class="l">Notifications on</div></div></div>
     ${ins.android !== undefined ? `<div class="stats" style="margin-top:.5rem"><div class="stat"><div class="n">${ins.android}</div><div class="l">🤖 Android</div></div><div class="stat"><div class="n">${ins.iphone}</div><div class="l">🍎 iPhone or iPad</div></div><div class="stat"><div class="n">${ins.computer}</div><div class="l">💻 Computer</div></div>${ins.unknown ? `<div class="stat"><div class="n">${ins.unknown}</div><div class="l">Not known yet</div></div>` : ''}</div>
+      ${adm.countries ? `<div class="meta" style="margin-top:.5rem">🌍 Countries (last 30 days): ${adm.countries.length ? adm.countries.map(c => `${esc(c.cc || '?')} ${c.people}`).join(' · ') : 'none yet: counted from each person\'s next visit'}</div>` : '<div class="meta" style="margin-top:.5rem">🌍 Countries: run supabase-update-24.sql to see them</div>'}
     <p class="small" style="margin:.3rem 0 0">Based on each person's latest visit. Phone type is recorded from 1 Dec, so earlier visitors show as "not known yet" until they open the app again.</p>` : ''}
     <div class="section-label">Notifications (last 30 days)</div>
     <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Type</th><th>Sent</th><th>Tapped</th><th>Tap rate</th></tr></thead><tbody>${push || '<tr><td colspan="4">None sent yet</td></tr>'}</tbody></table></div>`;
@@ -4337,6 +4401,7 @@ function adminItemHTML(d) {
   let form = '';
   if (k === 'people') form = `<label class="hb-label" for="ai-name">Name</label><input class="hb-input" id="ai-name" maxlength="40" value="${esc(r.name)}">
     <div class="meta" style="margin-top:.4rem">${r.email ? esc(r.email) : 'Guest (no account yet)'} · joined ${fmtDate(r.created_at)}${r.last_seen ? ' · last active ' + fmtDate(r.last_seen) : ''}</div>
+    ${r.email ? `<button class="btn" style="margin-top:.5rem" data-act="adm-reset" data-id="${esc(r.email)}">🔑 Send reset code</button>` : ''}
     <div class="stats" style="margin-top:.6rem"><div class="stat"><div class="n">${r.books}</div><div class="l">Books</div></div><div class="stat"><div class="n">${r.finished ?? 0}</div><div class="l">Finished</div></div><div class="stat"><div class="n">${r.posts ?? 0}</div><div class="l">Thoughts</div></div><div class="stat"><div class="n">${r.clubs.length}</div><div class="l">Clubs</div></div></div>
     ${personActivityHTML(d.pa)}
     <div class="section-label">Clubs</div>
@@ -4433,9 +4498,9 @@ async function admLoad() {
       if (!r2.error) { adm.log2 = r2.data || []; }
       else { adm.log2 = null; const { data, error } = await sb.rpc('admin_list', { p_kind: 'log' }); if (error) throw error; adm.log = data; }
     } else if (adm.tab === 'usage') {
-      const { data, error } = await sb.rpc('admin_usage');
+      const [{ data, error }, cc] = await Promise.all([sb.rpc('admin_usage'), sb.rpc('admin_countries')]);
       if (error) throw new Error(/function|schema|exist/i.test(error.message) ? 'Run supabase-update-22.sql in Supabase first.' : error.message);
-      adm.usage = data;
+      adm.usage = data; adm.countries = cc.error ? null : (cc.data || []);
     } else if (adm.tab === 'activity') {
       const { data, error } = await sb.rpc('admin_feed', { p_user: null, p_limit: 300 });
       if (error) throw new Error(/function|schema|exist/i.test(error.message) ? 'Run supabase-update-22.sql in Supabase first.' : error.message);
@@ -4567,9 +4632,10 @@ function resultRow(r, i, src) {
   const mine = myCopy(r.title), inS = !!mine;
   return `<div class="result">${coverHTML(r, 36, 54)}
     <div class="grow"><div class="item-title clamp2">${esc(r.title)}</div><div class="meta">${esc(r.author || 'Unknown author')}${r.pages ? ' · ' + r.pages + ' pages' : ''}</div></div>
-    ${inS ? (mine.status === 'want' && ui.sheetData.added && ui.sheetData.added.includes(mine.id) ? `<div class="row" style="gap:.2rem"><span class="pill ok">✓ Added</span><button class="link" data-act="unsave" data-id="${mine.id}">Undo</button></div>` : '<span class="pill ok">On shelf</span>') : `<div class="row" style="gap:.3rem">
-      <button class="btn" data-act="add-result" data-src="${src}" data-id="${i}" data-status="want" aria-label="Want to read ${esc(r.title)}">Want</button>
-      <button class="btn primary" data-act="add-result" data-src="${src}" data-id="${i}" data-status="reading" aria-label="Start reading ${esc(r.title)}">Start</button></div>`}
+    ${inS ? (mine.status === 'want' && ui.sheetData.added && ui.sheetData.added.includes(mine.id) ? `<div class="row" style="gap:.2rem"><span class="pill ok">✓ Added</span><button class="link" data-act="unsave" data-id="${mine.id}">Undo</button></div>` : (ui.addFor === 'share' ? `<button class="btn primary" data-act="share-pick-existing" data-id="${mine.id}">Pick</button>` : '<span class="pill ok">On shelf</span>')) : `<div class="row" style="gap:.3rem">
+      ${ui.addFor === 'share' ? `<button class="btn" data-act="add-result" data-src="${src}" data-id="${i}" data-status="reading" aria-label="Reading ${esc(r.title)}">Reading</button>
+      <button class="btn primary" data-act="add-result" data-src="${src}" data-id="${i}" data-status="finished" aria-label="Finished ${esc(r.title)}">Finished</button></div>` : `<button class="btn" data-act="add-result" data-src="${src}" data-id="${i}" data-status="want" aria-label="Want to read ${esc(r.title)}">Want</button>
+      <button class="btn primary" data-act="add-result" data-src="${src}" data-id="${i}" data-status="reading" aria-label="Start reading ${esc(r.title)}">Start</button></div>`}`}
   </div>`;
 }
 function resultsHTML() {
@@ -4764,13 +4830,45 @@ const actions = {
   'club-filter'(id) { ui.club = id; render(); },
   settings(id) { openSheet('settings', { page: id || '' }); },
   'set-page'(id) { const root = ui.sheetData.root || !ui.sheetData.page; ui.sheetData = { page: id || '', root }; renderSheet(); },
+  async 'fp-send'() {
+    const d = ui.sheetData, email = (d.fpEmail || document.getElementById('fp-email')?.value || '').trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Enter a valid email'); return; }
+    if (d.fpAt && Date.now() - d.fpAt < 60000) return;
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    if (error) { toast(/rate|limit|seconds/i.test(error.message) ? 'Please wait a minute before asking again' : "Couldn't send the code: " + error.message); return; }
+    const kg = document.getElementById('keep-guest');
+    Object.assign(ui.sheetData, { fpEmail: email, fpTry: email, fpAt: Date.now(), ...(kg ? { fpKeep: kg.checked } : {}) }); renderSheet(); toast('Code sent 📧');
+  },
+  'fp-other'() { Object.assign(ui.sheetData, { fpEmail: '', fpAt: 0 }); renderSheet(); },
+  'fp-back'() { ui.sheetData = { page: 'account', signin: true, root: ui.sheetData.root }; renderSheet(); },
+  async 'fp-reset'() {
+    const d = ui.sheetData, code = (document.getElementById('fp-code').value || '').replace(/\s/g, ''), pw = document.getElementById('fp-new').value;
+    if (!/^\d{6,10}$/.test(code)) { toast('Enter the code from the email'); return; }
+    if (pw.length < 6) { toast('New password needs at least 6 characters'); return; }
+    const g = guestStuff(), keep = g && d.fpKeep !== false;
+    if (g && !keep && !confirm("Your guest books on this device won't move to that account. Continue?")) return;
+    let ticket = null;
+    if (keep) {
+      try { clearTimeout(syncTimer); await sync(); } catch (e) {}
+      const h = await sb.rpc('guest_handoff'); if (!h.error) ticket = h.data;
+    }
+    const guestId = ME;
+    const v = await sb.auth.verifyOtp({ email: d.fpEmail, token: code, type: 'recovery' });
+    if (v.error) { toast(/expired|invalid/i.test(v.error.message) ? 'That code is wrong or has expired. Send a new one.' : v.error.message); return; }
+    const u = await sb.auth.updateUser({ password: pw });
+    if (u.error) { toast(u.error.message); return; }
+    let flash = "Password changed. You're signed in 👋";
+    if (ticket) { const c = await sb.rpc('claim_guest', { p_token: ticket }); if (!c.error) flash += ` · ${c.data.books || 0} book${c.data.books === 1 ? '' : 's'} moved in 📚`; }
+    try { localStorage.removeItem(STORE_KEY + ':' + guestId); sessionStorage.setItem('sm.flash', flash); } catch (e) {}
+    location.href = location.pathname;
+  },
   'acc-mode'() { ui.sheetData.signin = !ui.sheetData.signin; renderSheet(); },
   async 'acc-create'() {
     const email = document.getElementById('acc-email').value.trim(), password = document.getElementById('acc-pw').value;
     if (!/^\S+@\S+\.\S+$/.test(email)) { toast('Enter a valid email'); return; }
     if (password.length < 6) { toast('Password needs at least 6 characters'); return; }
     if (!confirmEmail(email)) return;
-    if (await createAccount(email, password)) renderSheet();
+    if (await createAccount(email, password)) { closeSheet(); ui.clubPage = null; ui.tab = 'home'; render(); scrollTo(0, 0); }
   },
   async 'acc-signin'() {
     const email = document.getElementById('acc-email').value.trim(), password = document.getElementById('acc-pw').value;
@@ -4790,8 +4888,8 @@ const actions = {
       const c = await sb.rpc('claim_guest', { p_token: ticket });
       try { sessionStorage.setItem('sm.flash', c.error ? "Signed in, but your guest books couldn't move: " + c.error.message : `Welcome back! ${c.data.books || 0} book${c.data.books === 1 ? '' : 's'} moved into your account 📚`); } catch (e) {}
     }
-    try { localStorage.removeItem(STORE_KEY + ':' + guestId); } catch (e) {}
-    location.reload();
+    try { localStorage.removeItem(STORE_KEY + ':' + guestId); if (!ticket) sessionStorage.setItem('sm.flash', "You're signed in 👋 Welcome back"); } catch (e) {}
+    location.href = location.pathname;
   },
   'email-fix'(s, el) { const i = document.getElementById(el.dataset.for); if (i) { i.value = s; emailHint(i); i.focus(); } },
   'pw-eye'(_, el) { const i = el.parentElement.querySelector('input'); const show = i.type === 'password'; i.type = show ? 'text' : 'password'; el.setAttribute('aria-pressed', show); el.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); },
@@ -4875,6 +4973,11 @@ const actions = {
   'adm-metric'(k) { adm.metric = k; paintPortalMain(); },
   'adm-evgroup'(k) { adm.evGroup = k; paintPortalMain(); },
   'adm-logwho'(k) { adm.logWho = k; paintPortalMain(); },
+  async 'adm-reset'(email) {
+    if (!confirm(`Email a 6-digit password reset code to ${email}?\n\nThey open Shelfmates → Me → Account & backup → Sign in → Forgot password, then type the code.`)) return;
+    const { error } = await sb.auth.resetPasswordForEmail(email);
+    toast(error ? "Couldn't send: " + error.message : 'Reset code sent to ' + email);
+  },
   async 'adm-person'(id) {
     if (!adm.people) { const { data } = await sb.rpc('admin_list', { p_kind: 'people', p_q: '', p_bin: false }); adm.people = data || []; }
     const item = adm.people.find(x => x.id === id); if (!item) { toast('That person was deleted'); return; }
@@ -5124,7 +5227,7 @@ const actions = {
   whatsapp(id) {
     const g = db.groups.find(x => x.id === id);
     const msg = `Join my reading club "${g.name}" on ${APP.first} ${APP.second} 📚\n${inviteLink(g)}\nOr use code: ${g.code.toUpperCase()}\n\n📱 Tip: once it opens, tap Share → Add to Home Screen (iPhone) or ⋮ → Install app (Android).`;
-    window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    shareToWhatsApp(msg, inviteLink(g));
   },
   async 'copy-link'(id) {
     const g = db.groups.find(x => x.id === id);
@@ -5154,7 +5257,8 @@ const actions = {
     const list = el.dataset.src === 'suggest' ? ui.sheetData.suggest : el.dataset.src === 'ideas' ? ui.sheetData.ideas : ui.search.results;
     const r = list && list[+i]; if (!r) return;
     const status = el.dataset.status;
-    const b = addBook({ ...r, status }); if (!b) return;
+    const b = addBook({ ...r, status, ...(status === 'finished' ? { page: r.pages || 0, percent: 100 } : {}) }); if (!b) return;
+    if (ui.addFor === 'share') { backToShare(b); return; }
     if (status === 'reading') { ui.sheet = null; if (!ui.clubPage) ui.tab = 'shelf'; render(); scrollTo(0, 0); celebrate('start', b, () => takeBack(b)); }
     else { (ui.sheetData.added = ui.sheetData.added || []).push(b.id); ui.shelfTab = 'want'; render(); renderResults(); wantToast(r.title, () => { takeBack(b); renderResults(); }); }
   },
@@ -5164,6 +5268,7 @@ const actions = {
     if (!title) { toast('Add a title'); return; }
     const b = addBook({ title, author: document.getElementById('m-author').value.trim(), pages: +document.getElementById('m-pages').value || 0, genre: document.getElementById('m-genre').value, photo: ui.sheetData.photo || '', status: el.dataset.status });
     if (!b) return;
+    if (ui.addFor === 'share') { if (b.status === 'finished') updBook(b.id, { page: b.pages || 0, percent: 100 }); backToShare(b); return; }
     if (b.status === 'want') ui.shelfTab = 'want';
     ui.sheet = null; if (!ui.clubPage) ui.tab = 'shelf'; render(); if (b.status === 'reading') celebrate('start', b, () => takeBack(b)); else wantToast(b.title, () => takeBack(b));
   },
@@ -5181,7 +5286,13 @@ const actions = {
     celebrate('finish', b, () => { db.log = logSnap; updBook(id, snap); render(); recheckStamps(); toast('Back to Reading now'); });
   },
   'share-this'(id) { composeFor(id); },
+  'ms-hide'(v) { const [gid, n] = String(v).split('|'); try { localStorage.setItem('sm.msHide:' + gid + ':' + n, '1'); } catch (e) {} render(); },
   'sess-share'(id) { sessEnd(); composeFor(id); },
+  'share-pick-existing'(id) { const b = db.books.find(x => x.id === id); if (!b) return; ui.addFor = null; ui.share.bookId = id; draftSave(); openSheet('compose'); },
+  'share-another'() {
+    ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; draftSave();
+    ui.addFor = 'share'; ui.search = { q: '', loading: false, results: [], error: '' }; ui.addVis = 'all'; openSheet('add');
+  },
   'compose-open'() { draftLoad(); ui.share.editId = null; openSheet('compose'); },
   'entry-edit'(id) {
     const p = db.posts.find(x => x.id === id); if (!p) return;
@@ -5251,6 +5362,7 @@ const actions = {
     if (!isSolo() && !langOK(text)) return;
     if (!isSolo() && !termsOk('terms-post')) return;
     const draft = { ...s, text }, bSnap = { status: b.status, page: b.page, percent: b.percent, updatedAt: b.updatedAt }, logSnap = JSON.parse(JSON.stringify(db.log || []));
+    if (b.status === 'want') Object.assign(b, { status: 'reading', updatedAt: Date.now() });   // a thought about an Up next book means you've started it
     const markDone = b.status !== 'finished' && !!document.getElementById('share-finished')?.checked;
     if (markDone && b.pages && tracked(b)) logPages(b, b.pages - b.page);
     const solo = isSolo();
@@ -5332,7 +5444,7 @@ async function createAccount(email, password) {
   r = await sb.auth.updateUser({ password });
   if (r.error) { toast(r.error.message); return false; }
   authUser = r.data.user || authUser;
-  ev('account'); toast('Account created ☁️ Your books are safe.'); setTimeout(checkStamps, 500);
+  ev('account'); toast("You're all set ☁️ Your books are saved to your account."); setTimeout(checkStamps, 500);
   return true;
 }
 
@@ -5374,6 +5486,8 @@ document.addEventListener('scroll', e => {
   if (!(el instanceof HTMLElement) || !el.classList.contains('tslides')) return;
   const i = Math.round(el.scrollLeft / el.clientWidth);
   el.parentElement.querySelectorAll('.tpager i').forEach((d, k) => d.classList.toggle('on', k === i));
+  const go = document.getElementById('today-go'), b = db.books.find(x => x.id === sessCurrentBookId());
+  if (go && b) go.textContent = readLabel(b);
 }, true);
 document.addEventListener('submit', e => {
 /*ADMIN{*/  if (e.target.dataset.form === 'adm-search') { e.preventDefault(); adm.q = document.getElementById('adm-q').value.trim(); admLoad(); return; }
@@ -5584,7 +5698,7 @@ function notifyHTML() {
       <div class="stat"><div class="n">${st.remind}</div><div class="l">Reading reminder on</div></div><div class="stat"><div class="n">${st.celebrate}</div><div class="l">Club celebrations on</div></div></div>` : ''}
     <div class="section-label">🎉 Club milestones</div>
     <div class="card">
-      <label class="mrow static" style="padding:0;border:0"><span class="mt">Celebrate club milestones<small>When a club reaches one of these member counts, its members with "Club celebrations" on get a notification, and everyone in the club sees a 🎉 card for a week.</small></span>
+      <label class="mrow static" style="padding:0;border:0"><span class="mt">Celebrate club milestones<small>When a club reaches one of these member counts, its members with "Club celebrations" on get a notification, and everyone in the club sees a 🎉 card for 3 days (each person can close it).</small></span>
         <span class="switch"><input type="checkbox" id="ms-on" ${ms.on !== false ? 'checked' : ''} aria-label="Celebrate club milestones"><span></span></span></label>
       <label class="hb-label" for="ms-counts">Member counts to celebrate</label>
       <input class="hb-input" id="ms-counts" value="${esc((ms.counts || []).join(', '))}" placeholder="10, 25, 50, 100" inputmode="numeric">
