@@ -68,6 +68,7 @@ img { max-width: 100%; }
 .hb-logo { font-family: var(--font-display); font-size: 1.5rem; font-weight: 600; letter-spacing: -.4px; margin: 0; user-select: none; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .hb-logo span { color: var(--accent); }
 .hb-main { padding: 0 1rem; }
+.hb-main::after { content: ''; display: block; height: 4.5rem; }
 .sheet-title { font-family: var(--font-display); font-size: 1.25rem; font-weight: 600; margin: .2rem 0 .6rem; }
 .section-label { font-size: .72rem; text-transform: uppercase; letter-spacing: .7px; color: var(--muted); font-weight: 600; margin: 1.1rem 0 .45rem; display: flex; justify-content: space-between; align-items: baseline; }
 .sub { color: var(--muted); font-size: .85rem; }
@@ -207,7 +208,9 @@ textarea.hb-input { resize: none; line-height: 1.5; }
 .toast { background: var(--ink); color: var(--on-ink); padding: .4rem .4rem .4rem .9rem; border-radius: var(--radius-md); font-size: .88rem; display: inline-flex; align-items: center; gap: .5rem; max-width: calc(100vw - 32px); box-shadow: var(--shadow-float); min-height: 2.6rem; }
 .toast.fixed { position: fixed; bottom: calc(8rem + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); z-index: 30; transition: opacity .2s; }
 .toast.hide { opacity: 0; pointer-events: none; }
-.toast button { background: none; border: none; color: var(--accent); filter: brightness(1.3); font-weight: 700; cursor: pointer; padding: 0 .7rem; min-height: 2.4rem; text-transform: uppercase; letter-spacing: .5px; }
+.toast { background: #1f1d2e !important; color: #f4f1ff !important; border: 1px solid rgba(255,255,255,.12); }
+.toast > span { overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.toast button { background: none; border: none; color: #E2BA5C !important; filter: none !important; font-weight: 700; cursor: pointer; padding: 0 .7rem; min-height: 2.4rem; text-transform: uppercase; letter-spacing: .5px; }
 [data-theme="light"] .toast button { filter: brightness(1.6); }
 
 .hb-nav { background: var(--card); border-top: 1px solid var(--line); display: flex; justify-content: center; padding-bottom: env(safe-area-inset-bottom); }
@@ -395,7 +398,8 @@ img.club-badge { object-fit: cover; padding: 0; background: var(--soft); }
 .num { width: 4.2rem; min-height: 2.4rem; flex-shrink: 0; border-radius: var(--radius-md); border: 1px solid var(--line); background: var(--card); text-align: center; font-weight: 600; font-size: max(16px, 1rem); -moz-appearance: textfield; color: var(--ink); }
 .num:focus { outline: none; border-color: var(--accent); }
 .unit { font-size: .82rem; color: var(--muted); flex-shrink: 0; }
-.small { font-size: .78rem; color: var(--muted); }
+.small { font-size: .82rem; color: var(--muted); }
+[data-theme="dark"] .small, [data-theme="dark"] .sub, [data-theme="dark"] .meta { color: color-mix(in srgb, var(--muted) 78%, var(--ink)); }
 .bar { height: 5px; background: var(--soft); border-radius: 3px; overflow: hidden; }
 .bar > div { height: 100%; background: var(--accent); }
 
@@ -415,6 +419,10 @@ a.mrow { text-decoration: none; }
 .fb-desc { line-height: 1.6; margin: .3rem 0 0; }
 .cc-status { height: 1.3rem; display: flex; align-items: center; }
 .ccard > .btn:last-child { margin-top: auto; }
+.cc-cov { position: relative; flex: none; width: 100%; }
+.cc-cov > .cover-btn { width: 100%; }
+.cc-plus { position: absolute; right: -.3rem; bottom: -.3rem; width: 1.85rem; height: 1.85rem; border-radius: 50%; border: 2px solid var(--bg); background: var(--accent); color: var(--on-accent, #fff); font-size: 1.1rem; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+.cc-plus.on { background: var(--card); color: var(--ok, #2e7d4f); }
 .ccard { flex: 0 0 6.4rem; max-width: 6.4rem; min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: .4rem; }
 .ccard .who { display: flex; align-items: center; gap: .35rem; font-size: .8rem; }
 .ccard .who { min-width: 0; max-width: 100%; }
@@ -548,6 +556,8 @@ a.mrow { text-decoration: none; color: inherit; }
 .hb-nav button.on .nav-av .av { box-shadow: 0 0 0 2px var(--accent); }
 .terms-box { display: flex; gap: .55rem; align-items: flex-start; margin: .8rem 0 .2rem; padding: .65rem .8rem; border: 1px solid var(--line); border-radius: var(--radius-md); font-size: .86rem; line-height: 1.4; cursor: pointer; }
 .terms-box input { margin-top: .2rem; width: 1.1rem; height: 1.1rem; flex: 0 0 auto; accent-color: var(--accent); }
+.terms-box.need { border-color: var(--danger, #c0392b); }
+.terms-need { color: var(--danger, #c0392b); font-size: .85rem; font-weight: 600; margin: .3rem .2rem 0; }
 .terms-box.shake { animation: tshake .5s; border-color: var(--danger, #c0392b); }
 @keyframes tshake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
 .post-spoiler { margin: .5rem 0 .2rem; width: 100%; box-sizing: border-box; }
@@ -810,14 +820,17 @@ function starLayer(n, seed, col, max) {
   return out.join(',');
 }
 /* Auto: light 6 AM – 7 PM, dark the rest of the day */
-const autoDark = () => { const h = new Date().getHours(); return h < 6 || h >= 19; };
+const clockDark = () => { const h = new Date().getHours(); return h < 6 || h >= 19; };
+const sysDark = matchMedia('(prefers-color-scheme: dark)');
+const autoDark = () => display.mode === 'sunset' ? clockDark() : sysDark.matches;
+try { sysDark.addEventListener('change', () => { if (display.mode === 'auto') applyDisplay(); }); } catch (e) {}
 let lastAutoDark = null;
-setInterval(() => { if (display.mode === 'auto' && autoDark() !== lastAutoDark) applyDisplay(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && display.mode === 'auto' && autoDark() !== lastAutoDark) applyDisplay(); });
+setInterval(() => { if ((display.mode === 'auto' || display.mode === 'sunset') && autoDark() !== lastAutoDark) applyDisplay(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (display.mode === 'auto' || display.mode === 'sunset') && autoDark() !== lastAutoDark) applyDisplay(); });
 function applyDisplay() {
   lastAutoDark = autoDark();
   const root = document.documentElement;
-  const dark = display.mode === 'auto' ? autoDark() : display.mode === 'dark';
+  const dark = display.mode === 'auto' || display.mode === 'sunset' ? autoDark() : display.mode === 'dark';
   const k = activeMood(), v = MOODS[k][dark ? 'd' : 'l'];
   root.dataset.theme = dark ? 'dark' : 'light';
   root.dataset.mood = k;
@@ -1098,7 +1111,7 @@ function dailyHTML(d) {
     <div class="formbtns"><button class="btn" data-act="close">Not now</button><button class="btn" data-act="daily-installed">I've already installed it</button></div></div>`;
 }
 /* one line for guests on celebration screens */
-const keepLine = () => CLOUD && db && !signedInEmail() ? `<button class="link" style="display:block;margin:.7rem auto 0" data-act="cele-save">☁️ Keep this forever → Save your shelf</button>` : '';
+const keepLine = () => CLOUD && db && !signedInEmail() && new Set((db.log || []).map(l => l.day)).size >= 2 ? `<button class="link" style="display:block;margin:.7rem auto 0" data-act="cele-save">☁️ Keep this forever → Save your shelf</button>` : '';
 
 /* ---------- 📖 reading reminder (opt-in push notification) ----------
    Off by default. The reader picks days and a time; the "reading-reminders" Edge Function sends it.
@@ -1295,7 +1308,13 @@ function termsOk(id) {
   if (termsAgreed()) return true;
   const el = document.getElementById(id);
   if (el && el.checked) { db.me.termsAt = Date.now(); try { localStorage.setItem(termsKey(), String(db.me.termsAt)); } catch (e) {} save(); return true; }
-  toast('Please tick “I agree to the club rules” first'); if (el) { el.closest('.terms-box')?.classList.add('shake'); el.focus(); setTimeout(() => el.closest('.terms-box')?.classList.remove('shake'), 600); }
+  const box = el && el.closest('.terms-box');
+  if (box) {
+    box.classList.add('shake', 'need'); setTimeout(() => box.classList.remove('shake'), 600);
+    if (!box.nextElementSibling || !box.nextElementSibling.classList.contains('terms-need')) box.insertAdjacentHTML('afterend', '<p class="terms-need" role="alert">Tick this box to agree to the club rules first.</p>');
+    box.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.focus({ preventScroll: true });
+    el.addEventListener('change', () => { box.classList.remove('need'); box.nextElementSibling?.classList.contains('terms-need') && box.nextElementSibling.remove(); }, { once: true });
+  } else toast('Please tick “I agree to the club rules” first');
   return false;
 }
 /* ---------- blocking a person (supabase-update-23) ----------
@@ -1947,13 +1966,13 @@ const NUDGE = {
   save: ['☁️', 'Save your shelf first?', "Right now your books live only in this browser. Create a free account so they're safe if you switch phones or clear your browser."],
   savepost: ['✍️', 'Save your thoughts first?', "Right now what you share lives only in this browser. Create a free account so it's safe if you switch phones or clear your browser."]
 };
-/* ask guests to save: on the 1st add / share, then every 3rd, until they create an account */
+/* ask guests to save: on the 2nd add / share, then every 4th, until they create an account */
 function askSave(kind) {
   if (!CLOUD || signedInEmail()) return;
   let c = {}; try { c = JSON.parse(localStorage.getItem('sm.saveAsk') || '{}'); } catch (e) {}
   const n = (c[kind] || 0) + 1; c[kind] = n;
   try { localStorage.setItem('sm.saveAsk', JSON.stringify(c)); } catch (e) {}
-  if ((n - 1) % 3 === 0) setTimeout(() => maybeNudge(kind === 'post' ? 'savepost' : 'save'), 1500);
+  if (n >= 2 && (n - 2) % 4 === 0) setTimeout(() => maybeNudge(kind === 'post' ? 'savepost' : 'save'), 1500);   // not on the very first add: let people settle in
 }
 const guestBookCount = () => db ? myBooks().filter(b => !b.demo).length : 0;
 const nudgesSeen = () => { try { return JSON.parse(localStorage.getItem('sm.nudges') || '{}'); } catch (e) { return {}; } };
@@ -1990,7 +2009,7 @@ const CELE = {
   finish: [['🎉', 'You finished {t}!', "One more story that's now part of you."],
            ['✨', 'Another one read', '<b>{t}</b>. What a journey.'],
            ['📚', "That's a wrap!", '<b>{t}</b> joins your finished shelf.']],
-  want: ['🔖 Saved for later. {t} is waiting on your shelf.', '🔖 Good find. {t} is on your Want to read list.', '🔖 {t} saved. It will be there when you are ready.']
+  want: ['🔖 Saved for later', '🔖 Added to Up next', '🔖 Saved to your shelf']
 };
 const pick = a => a[Math.floor(Math.random() * a.length)];
 let celeTimer;
@@ -2010,9 +2029,8 @@ function celebrate(kind, b, undo) {
       <h2>${head.replace('{t}', t)}</h2>
       <p>${body.replace('{t}', t)}</p>
       ${kind === 'finish' ? `<div class="ccover">${fcover(b)}</div>
-        <button class="btn accent block" style="margin-top:.8rem" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button>
-        <div class="formbtns" style="margin-top:.5rem"><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button><button class="btn" data-act="cele-share" data-id="${b.id}">✍️ Share what stayed</button></div>
-        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.5rem"><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Oops, not finished yet</button>' : ''}</div>${keepLine()}` : undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : '<p class="small" style="margin-top:.8rem">Tap anywhere to close</p>'}
+        <div class="formbtns" style="margin-top:.9rem"><button class="btn accent" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button></div>
+        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>` : undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : '<p class="small" style="margin-top:.8rem">Tap anywhere to close</p>'}
     </div></div>`;
   clearTimeout(celeTimer);
   if (kind === 'start') celeTimer = setTimeout(() => { root.innerHTML = ''; celeUndo = null; }, 4500);
@@ -2111,7 +2129,9 @@ function showStampSoon() {
   stampWait = setTimeout(() => {
     if (!stampQueue.length) return;
     if (!calm() || dailyPending) { showStampSoon(); return; }
-    const k = stampQueue.shift(), [, t, , line, ramp] = STAMP[k], r = RAMP[ramp]; stampShown = k;
+    const k = stampQueue.shift(), [, t, , line, ramp] = STAMP[k], r = RAMP[ramp];
+    if (k === 'page' || k === 'book') { toast(`🏅 New stamp: ${t}`); if (stampQueue.length) showStampSoon(); return; }
+    stampShown = k;
     const n = earnedKeys(db.me.stamps).length;
     document.getElementById('cele-root').innerHTML = `<div class="cele" data-act="cele-close" role="dialog" aria-modal="true" aria-label="New stamp: ${esc(t)}">
       <div class="cele-card" style="background:${r[0]};border-color:${r[1]}">
@@ -2135,6 +2155,13 @@ function saveBtn(title, act, id, label, style) {
   return `<button class="btn" style="${style}" disabled>✓ On my shelf</button>`;
 }
 
+/* small round save button on a cover's corner (Discover and club rows) */
+function cornerSave(b) {
+  const m = myCopy(b.title);
+  if (!m) return `<button class="cc-plus" data-act="save-book" data-id="${b.id}" aria-label="Save ${esc(b.title)} to Want to read">＋</button>`;
+  if (m.status === 'want') return `<button class="cc-plus on" data-act="unsave" data-id="${m.id}" aria-label="Saved to Want to read. Tap to undo">✓</button>`;
+  return `<span class="cc-plus on" role="img" aria-label="On your shelf">✓</span>`;
+}
 /* ---------- covers ---------- */
 function coverHTML(b, w, h) {
   const src = b.photo || b.coverUrl, bg = colorFor(b.title), fs = (w * 0.42 / 14).toFixed(2);
@@ -2389,9 +2416,8 @@ function readingCarousel(others) {
     const u = userById(b.userId) || { name: 'Member' }, saved = onMyShelf(b.title);
     return `<div class="ccard">
       <button class="who" style="all:unset;cursor:pointer;display:flex;align-items:center;gap:.35rem;font-size:.8rem" data-act="member" data-id="${b.userId}">${avatar(u, 'sm')}<b>${esc(u.name)}</b></button>
-      <button class="cover-btn" data-act="fbook" data-k="b" data-id="${b.id}" aria-label="About ${esc(b.title)}">${fcover(b)}</button>
+      <div class="cc-cov"><button class="cover-btn" data-act="fbook" data-k="b" data-id="${b.id}" aria-label="About ${esc(b.title)}">${fcover(b)}</button>${cornerSave(b)}</div>
       <div class="cc-status">${u.showProgress !== false && tracked(b) ? `<div class="bar" style="width:100%"><div style="width:${pct(b)}%"></div></div>` : '<span class="small">Reading</span>'}</div>
-      ${saveBtn(b.title, 'save-book', b.id, '＋ Want to read', 'font-size:.78rem')}
     </div>`;
   }).join('');
 }
@@ -3236,8 +3262,11 @@ function sessHTML(s) {
       ${atEnd ? `<button class="btn accent block" style="margin-top:1rem" data-act="sess-finish" data-id="${b.id}">✓ I finished it</button>` : ''}
       <div class="actions" style="margin-top:${atEnd ? '.5' : '1'}rem"><button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">🔖 Save a line</button>
         <button class="btn" style="flex:1" data-act="sess-share" data-id="${b.id}">💬 ${isSolo() ? 'Write an entry' : 'Share a thought'}</button></div>
-      ${!atEnd && (pagesForBookToday(b.id) >= 3 || (r.mins || 0) >= 10) ? `<button class="btn block" style="margin-top:.5rem" data-act="card-open" data-id="today:${b.id}">📸 Share today's reading</button>` : ''}
-      <button class="btn ${atEnd ? '' : 'primary'} block" style="margin-top:.5rem" data-act="sess-close">Close</button>
+      ${!atEnd && (pagesForBookToday(b.id) >= 3 || (r.mins || 0) >= 10) ? `<button class="btn accent block" style="margin-top:.5rem" data-act="card-open" data-id="today:${b.id}">📸 Share today's reading</button>` : ''}
+      ${db.me.showReadingNow == null && CLOUD && !PREVIEW && realClubs().length ? `<div class="banner accent" style="margin-top:1rem;text-align:left"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Next time, let your clubs see you're reading?</div>
+          <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
+          <div class="actions" style="margin-top:.5rem"><button class="btn primary" data-act="rn-choose" data-id="1">Yes, show them</button><button class="btn" data-act="rn-choose" data-id="0">Not now</button></div></div></div>` : ''}
+      <button class="link" style="display:block;margin:.9rem auto 0" data-act="sess-close">Close</button>
     </div>`;
   }
   const ask = db.me.showReadingNow == null && CLOUD && !PREVIEW && realClubs().length;
@@ -3254,7 +3283,7 @@ function sessHTML(s) {
       <div class="small" style="text-align:center">${paused ? '⏸ Paused' : '📖 Reading'} · started ${esc(started)}</div>
       <div class="small sess-count" id="sess-count" style="text-align:center;margin-top:.4rem">${paused ? '' : sessCountText()}</div>
       <div class="sess-fade sess-lens" role="group" aria-label="How long do you want to read?">${[...SESS_LENS, ...(s.target && !SESS_LENS.includes(s.target) ? [s.target] : [])].sort((a, b) => a - b).map(n => `<button class="chip sm ${(s.target || 0) === n ? 'on' : ''}" aria-pressed="${(s.target || 0) === n}" data-act="sess-len" data-id="${n}">${n && !SESS_LENS.includes(n) ? '🎯 ' : ''}${n ? n + ' min' : 'Open'}</button>`).join('')}</div>
-      ${ask ? `<div class="banner accent" style="margin-top:1rem"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Let your clubs see when you're reading?</div>
+      ${false ? `<div class="banner accent" style="margin-top:1rem"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Let your clubs see when you're reading?</div>
           <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
           <div class="actions" style="margin-top:.5rem"><button class="btn primary" data-act="rn-choose" data-id="1">Yes, show them</button><button class="btn" data-act="rn-choose" data-id="0">Not now</button></div></div></div>` : ''}
       <div class="sess-fade"><div class="actions" style="margin-top:1.4rem"><button class="btn" style="flex:1" data-act="sess-pause">${paused ? '▶ Resume' : '⏸ Pause'}</button>
@@ -3339,7 +3368,7 @@ async function rnCountRefresh() {
   const el = document.getElementById('sess-count'); if (el) el.innerHTML = sessCountText();
   if (ui.tab === 'home' && !ui.clubPage && !ui.sheet && !s) render();
 }
-const sessCountText = () => ui.readersNow == null ? '' : ui.readersNow ? `📖 You and ${ui.readersNow} ${ui.readersNow === 1 ? 'other' : 'others'} are reading on Shelfmates right now` : '📖 You’re reading on Shelfmates right now';
+const sessCountText = () => ui.readersNow == null ? '' : ui.readersNow ? `📖 You and ${ui.readersNow} ${ui.readersNow === 1 ? 'other' : 'others'} are reading on Shelfmates right now` : '';
 function readingNowHTML() {
   if (sessGet()) return '';   // you're already reading (the bar at the bottom brings you back)
   const n0 = ui.readersNow || 0, appLine = n0 ? `📖 ${n0} ${n0 === 1 ? 'person is' : 'people are'} reading on Shelfmates right now` : '';
@@ -3784,7 +3813,7 @@ function meHTML() {
   const mins = (db.log || []).filter(l => String(l.day || '').startsWith(yr + '-')).reduce((n, l) => n + (l.minutes || 0), 0);
   const nStamps = Object.keys(db.me.stamps || {}).length;
   const nThoughts = db.posts.filter(p => p.userId === ME && !p.demo).length, nLines = myLines().length;
-  const bits = [`${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}`, mins ? fmtMins(mins) + ' reading' : '', nStamps ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
+  const bits = [fin ? `${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}` : (() => { const r = myBooks().find(b => b.status === 'reading' && !b.demo); return r ? `Reading ${esc(r.title.length > 28 ? r.title.slice(0, 27) + '…' : r.title)}` : 'Just getting started'; })(), mins ? fmtMins(mins) + ' reading' : '', nStamps ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
   return `<div class="card me-head">
       <button class="me-av" data-act="settings" data-id="profile" aria-label="Edit your profile">${avatar(db.me, 'lg')}</button>
       <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${esc(db.me.name)}</div>
@@ -3988,15 +4017,15 @@ ${settingsRootHTML(false)}        ${close()}`;
           <span class="sw2" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:var(--soft)">🪄</span>
           <span><b>Match my book</b><small>Changes with the genre of the book you're reading${display.mood === 'match' ? ` · now ${cur.name}` : ''}</small></span></button>
         <div class="mgroup">
-          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Light or dark<small>Auto: light from 6 AM, dark from 7 PM</small></span>${chipRow('mode', [['auto', '🌗 Auto'], ['light', '☀️ Light'], ['dark', '🌙 Dark']])}</div>
+          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Light or dark<small>Auto follows your phone. Sunset: dark from 7 PM to 6 AM</small></span>${chipRow('mode', [['auto', '🌗 Auto'], ['sunset', '🌇 Sunset'], ['light', '☀️ Light'], ['dark', '🌙 Dark']])}</div>
           <label class="mrow static"><span class="mt">Background texture<small>Faint paper grain, vignette or stars behind the page</small></span><span class="switch"><input type="checkbox" data-disp="texture" ${display.texture ? 'checked' : ''}><span></span></span></label>
           <label class="mrow static"><span class="mt">Sounds<small>A soft page-turn when you finish a book, a gentle chime when you reach your reading time or end a session</small></span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>
-          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Reading timer shows<small>When you pick a length like 30 min</small></span>${chipRow('timer', [['up', 'Time read'], ['left', 'Time left']])}</div>
-          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Text size</span>${chipRow('size', [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['xl', 'Extra large']])}</div>
-          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="width:100%">Density</span><div class="chips" style="margin:0"><button class="chip sm ${!display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="0">Compact</button><button class="chip sm ${display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="1">Comfortable</button></div></div>
+          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Reading timer shows<small>When you pick a length like 30 min</small></span>${chipRow('timer', [['up', 'Time read'], ['left', 'Time left']])}</div>
+          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Text size</span>${chipRow('size', [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['xl', 'Extra large']])}</div>
+          <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Density</span><div class="chips" style="margin:0"><button class="chip sm ${!display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="0">Compact</button><button class="chip sm ${display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="1">Comfortable</button></div></div>
         </div>
         <div class="actions"><button class="btn" data-act="disp-reset">Reset display</button></div>
-        <p class="sub">Auto is light from 6 AM and dark from 7 PM. These apply to this device only.</p>${subEnd}`;
+        <p class="sub">Auto matches your phone's light or dark setting. These apply to this device only.</p>${subEnd}`;
     } else if (page === 'data') {
       inner = `${title('Data &amp; backup')}
         <div class="card"><div class="row"><span style="font-size:1.2rem">${CLOUD ? '☁️' : '📱'}</span><div class="grow"><div class="item-title">${CLOUD ? (email ? 'Synced to your account' : 'Saved to the cloud') : 'Stored on this phone only'}</div>
@@ -4144,7 +4173,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         <select class="hb-input" id="add-vis" style="width:auto;min-height:2.2rem;font-size:.88rem" data-add-vis><option value="all">All my clubs</option>${realClubs().map(g => `<option value="${g.id}" ${ui.addVis === g.id ? 'selected' : ''}>Only ${esc(g.name)}</option>`).join('')}<option value="me" ${ui.addVis === 'me' ? 'selected' : ''}>Only me</option></select></div>` : ''}
       <div id="results" style="margin-top:.4rem">${resultsHTML()}</div>
       <button class="link" data-act="manual-open">Can't find it? Add it yourself</button>
-      <div class="formbtns"><button class="btn primary" data-act="close">Done</button></div>`;
+      <div class="formbtns"><button class="btn primary" data-act="close">Close</button></div>`;
   }
   if (ui.sheet === 'manual') {
     inner = `${title('Add your own')}
@@ -4403,7 +4432,7 @@ function settingsRootHTML(inPage) {
       ${mrow('habit', '🎯', 'Reading habit', esc(habit))}
       ${mrow('notif', '🔔', 'Club notifications', clubN ? 'On' : 'Off')}
       ${mrow('privacy', '🔒', 'Privacy', esc(priv))}
-      ${mrow('display', '🎨', 'Look &amp; feel', esc((display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + { dark: 'Dark', light: 'Light', auto: 'Auto' }[display.mode]))}
+      ${mrow('display', '🎨', 'Look &amp; feel', esc((display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + ({ dark: 'Dark', light: 'Light', auto: 'Auto', sunset: 'Sunset' }[display.mode] || 'Auto')))}
     </div>
     <div class="mgroup">
       ${mrow('', '💬', 'Send feedback', '', 'feedback')}
