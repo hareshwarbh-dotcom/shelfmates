@@ -743,7 +743,7 @@ body.in-session { overflow: hidden; }
 })();
 </script>
 <div id="tex" aria-hidden="true"></div><div id="tw" aria-hidden="true"></div>
-<div class="app" id="app"><div class="boot" style="min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center"><img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px"><div style="font-size:1.05rem;opacity:.7">Opening Shelfmates…</div></div></div>
+<div class="app" id="app"><div class="boot" style="min-height:80vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.8rem;text-align:center"><img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px"><div style="font-size:1.05rem;opacity:.7">Opening Shelfmates &amp; Me…</div></div></div>
 <div id="sheet-root"></div>
 <div id="session-root"></div>
 <div id="cele-root"></div>
@@ -818,7 +818,7 @@ let syncState = 'ok';   // ok | pending | error
 /* reading moods: each sets the whole look, with a light and a dark version */
 const MOODS = {
   paper:     { name: 'Paper & Ink', for: 'Fiction, literary', l: ['#f7f1e5', '#fffaf0', '#efe6d4', '#e3d8c3', '#2b2620', '#7a6f60', '#2f4a8a'], d: ['#1a1712', '#24201a', '#302a22', '#3a332a', '#efe6d6', '#a89c88', '#8fa8e0'] },
-  classic:   { name: 'Classic', for: 'The original Shelfmates look', whiteText: true, l: ['#faf7f2', '#ffffff', '#f1eee8', '#e8e2d7', '#1c1f2a', '#6b6f7a', '#2f6fdb'], d: ['#121419', '#1c1f27', '#262a34', '#2c303b', '#ecedf0', '#9a9ea9', '#2f6fdb'] },
+  classic:   { name: 'Classic', for: 'The original Shelfmates & Me look', whiteText: true, l: ['#faf7f2', '#ffffff', '#f1eee8', '#e8e2d7', '#1c1f2a', '#6b6f7a', '#2f6fdb'], d: ['#121419', '#1c1f27', '#262a34', '#2c303b', '#ecedf0', '#9a9ea9', '#2f6fdb'] },
   sepia:     { name: 'Sepia', for: 'Classics, poetry, long evenings', l: ['#f1e7d3', '#f8efdc', '#e8dcc3', '#dccfb3', '#3b2f20', '#7d6a4f', '#8a5a2b'], d: ['#1e1810', '#2a2216', '#352b1d', '#3f3423', '#f0e3cc', '#b09a78', '#d9a066'] },
   noir:      { name: 'Noir', for: 'Thriller, mystery, crime', l: ['#f2efee', '#ffffff', '#ebe5e3', '#ddd5d2', '#1b1718', '#6e6466', '#b3202a'], d: ['#0d0d0f', '#17171a', '#232327', '#2a2a2f', '#eeeaea', '#9a9396', '#e04a52'] },
   enchanted: { name: 'Enchanted', for: 'Fantasy', l: ['#f3f0fa', '#ffffff', '#e9e4f5', '#ddd6ee', '#1f1a33', '#6c6585', '#6a4bc4'], d: ['#14112a', '#1e1a3a', '#2a2550', '#332d5c', '#ece8fb', '#a49fc4', '#e3b85a'] }
@@ -1153,7 +1153,7 @@ function dailyHTML(d) {
     : pf === 'android' && installPrompt ? `<button class="btn accent block" data-act="daily-install">📲 Install app</button>`
     : installStepsHTML() + installGuideImg();
   return `<div style="position:relative">${x}<div style="text-align:center;padding:.6rem .4rem .4rem">
-      <div style="font-size:2.4rem" aria-hidden="true">📲</div><h2 class="sheet-title" style="margin:.3rem 0 .4rem">Install Shelfmates</h2>
+      <div style="font-size:2.4rem" aria-hidden="true">📲</div><h2 class="sheet-title" style="margin:.3rem 0 .4rem">Install Shelfmates &amp; Me</h2>
       <p class="sub" style="margin:0;color:var(--ink)">Opens full screen with its own icon, one tap from your Home Screen. No app store needed.</p></div>
     ${body}
     <div class="formbtns"><button class="btn" data-act="close">Not now</button><button class="btn" data-act="daily-installed">I've already installed it</button></div></div>`;
@@ -1206,7 +1206,7 @@ async function ensurePush() {
   if (pushNeedsInstall()) { openSheet('settings', { page: 'install' }); toast('On iPhone, install the app first to get notifications'); return false; }
   let perm = Notification.permission;
   if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch (e) { perm = 'denied'; } }
-  if (perm !== 'granted') { toast(perm === 'denied' ? "Notifications are blocked. Turn them on for Shelfmates in your phone's settings." : 'No problem. Turn it on anytime.'); return false; }
+  if (perm !== 'granted') { toast(perm === 'denied' ? "Notifications are blocked. Turn them on for Shelfmates & Me in your phone's settings." : 'No problem. Turn it on anytime.'); return false; }
   return true;
 }
 /* change the reminder / celebrations switches and settings for this phone */
@@ -1253,7 +1253,7 @@ function remindPageHTML(title, subEnd, part) {
   const blocked = pushSupported() && Notification.permission === 'denied', off = !pushSupported() || blocked;
   const note = !pushSupported() ? `<div class="banner info"><span class="b-icon">ℹ️</span><div class="sub" style="color:var(--ink)">This browser can't show notifications. Try Chrome on Android, or the installed app on iPhone.</div></div>`
     : pushNeedsInstall() ? `<div class="banner info"><span class="b-icon">📲</span><div class="grow"><div class="sub" style="color:var(--ink)">On iPhone, notifications work in the <b>installed app</b> (iOS 16.4 or newer).</div><div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="set-page" data-id="install">Install as app</button></div></div></div>`
-    : blocked ? `<div class="banner info"><span class="b-icon">🔕</span><div class="sub" style="color:var(--ink)">Notifications are blocked for Shelfmates. Turn them on in your phone's settings (Settings → Notifications), then come back here.</div></div>` : '';
+    : blocked ? `<div class="banner info"><span class="b-icon">🔕</span><div class="sub" style="color:var(--ink)">Notifications are blocked for Shelfmates & Mes. Turn them on in your phone's settings (Settings → Notifications), then come back here.</div></div>` : '';
   const quick = [['Every day', [0, 1, 2, 3, 4, 5, 6]], ['Weekdays', [1, 2, 3, 4, 5]], ['Weekends', [0, 6]]];
   const g = db.me.goal || 0, gu = goalUnit(), goals = gu === 'min' ? [0, 15, 20, 30, 45, 60] : [0, 10, 20, 30, 50], unitW = gu === 'min' ? 'min' : 'pages';
   const custom = g && !goals.includes(g);
@@ -1337,7 +1337,7 @@ function langCheck(text) {
 /* true if it's OK to share this text with clubs */
 function langOK(text) {
   const c = langCheck(text);
-  if (c === 'block') { toast("That has a word that isn't allowed on Shelfmates. Please edit it before sharing."); document.getElementById('thought')?.focus(); return false; }
+  if (c === 'block') { toast("That has a word that isn't allowed on Shelfmates & Me. Please edit it before sharing."); document.getElementById('thought')?.focus(); return false; }
   if (c === 'strong') return confirm('Heads up: this has a strong word, and your club friends will see it.\n\nOK to post anyway, or Cancel to edit.');
   return true;
 }
@@ -1949,7 +1949,7 @@ function installGuideImg() {
   const pf = platform(), f = pf === 'android' ? 'install-android.jpg' : pf.startsWith('ios') ? 'install-iphone.jpg' : '';
   if (!f || isInstalled()) return '';
   return `<div id="guide-pic"><div class="section-label">Step by step, with pictures</div>
-    <a href="${f}" target="_blank" rel="noopener" aria-label="Open the picture guide full size"><img src="${f}" loading="lazy" alt="${pf === 'android' ? 'Android: tap the menu, tap Install app, tap Install, then open Shelfmates from your Home Screen' : 'iPhone: tap Share in Safari, tap Add to Home Screen, tap Add, then open Shelfmates from your Home Screen'}" style="width:100%;border-radius:var(--radius-lg);border:1px solid var(--line);display:block" onerror="this.closest('#guide-pic').remove()"></a>
+    <a href="${f}" target="_blank" rel="noopener" aria-label="Open the picture guide full size"><img src="${f}" loading="lazy" alt="${pf === 'android' ? 'Android: tap the menu, tap Install app, tap Install, then open Shelfmates & Me from your Home Screen' : 'iPhone: tap Share in Safari, tap Add to Home Screen, tap Add, then open Shelfmates & Me from your Home Screen'}" style="width:100%;border-radius:var(--radius-lg);border:1px solid var(--line);display:block" onerror="this.closest('#guide-pic').remove()"></a>
     <p class="small" style="text-align:center;margin-top:.3rem">Tap the picture to zoom in.</p></div>`;
 }
 let installPrompt = null;
@@ -2009,7 +2009,7 @@ function addEyes(root) {
 /* ---------- gentle account nudges (guests only, once each) ---------- */
 const NUDGE = {
   books3: ['📚', 'Your shelf is growing', 'Save it with an account so you never lose it.'],
-  post: ['✍️', 'Keep your thoughts safe', 'Create an account and use Shelfmates on your laptop too.'],
+  post: ['✍️', 'Keep your thoughts safe', 'Create an account and use Shelfmates & Me on your laptop too.'],
   club: ['👥', 'Take your club everywhere', 'Create an account so you can open your club from any device.'],
   save: ['☁️', 'Save your shelf first?', "Right now your books live only in this browser. Create a free account so they're safe if you switch phones or clear your browser."],
   savepost: ['✍️', 'Save your thoughts first?', "Right now what you share lives only in this browser. Create a free account so it's safe if you switch phones or clear your browser."]
@@ -2107,7 +2107,7 @@ const STAMPS = [
     '<circle cx="20" cy="24" r="6" fill="#854F0B"/><circle cx="44" cy="24" r="6" fill="#854F0B"/><circle cx="20" cy="24" r="3" fill="#FAC775"/><circle cx="44" cy="24" r="3" fill="#FAC775"/><circle cx="32" cy="37" r="15" fill="#BA7517"/><ellipse cx="32" cy="43" rx="7" ry="5" fill="#FAEEDA"/><ellipse cx="32" cy="40.5" rx="2.5" ry="1.8" fill="#412402"/><circle cx="26" cy="34" r="1.9" fill="#412402"/><circle cx="38" cy="34" r="1.9" fill="#412402"/><path d="M26 24 L32 8 L38 24 Z" fill="#D4537E"/><circle cx="30" cy="18" r="1.2" fill="#fff"/><circle cx="34" cy="14" r="1.2" fill="#fff"/><circle cx="32" cy="8" r="2.6" fill="#EF9F27"/>'],
   ['chair', 'Pulled up a chair', "Join someone's club", 'Pip the penguin settles in', 'gray',
     '<rect x="15" y="20" width="34" height="24" rx="5" fill="#F0997B"/><rect x="12" y="40" width="40" height="12" rx="4" fill="#D85A30"/><ellipse cx="32" cy="36" rx="12" ry="16" fill="#2C2C2A"/><ellipse cx="32" cy="39" rx="8.5" ry="13" fill="#fff"/><circle cx="28.5" cy="30" r="1.8" fill="#2C2C2A"/><circle cx="35.5" cy="30" r="1.8" fill="#2C2C2A"/><path d="M30 33 L34 33 L32 36 Z" fill="#EF9F27"/><ellipse cx="27" cy="52" rx="3.5" ry="1.6" fill="#EF9F27"/><ellipse cx="37" cy="52" rx="3.5" ry="1.6" fill="#EF9F27"/>'],
-  ['home', 'Moved in', 'Install Shelfmates as an app', 'Clover the rabbit unpacks', 'red',
+  ['home', 'Moved in', 'Install Shelfmates & Me as an app', 'Clover the rabbit unpacks', 'red',
     '<ellipse cx="22" cy="19" rx="4" ry="10" fill="#fff" stroke="#D3D1C7"/><ellipse cx="32" cy="18" rx="4" ry="10" fill="#fff" stroke="#D3D1C7"/><ellipse cx="22" cy="19" rx="2" ry="7" fill="#F4C0D1"/><ellipse cx="32" cy="18" rx="2" ry="7" fill="#F4C0D1"/><circle cx="27" cy="37" r="12" fill="#fff" stroke="#D3D1C7"/><circle cx="23" cy="36" r="1.8" fill="#2C2C2A"/><circle cx="31" cy="36" r="1.8" fill="#2C2C2A"/><path d="M25.8 40 L28.2 40 L27 41.6 Z" fill="#ED93B1"/><circle cx="20" cy="41" r="2" fill="#F4C0D1"/><circle cx="34" cy="41" r="2" fill="#F4C0D1"/><rect x="43" y="44" width="14" height="11" fill="#fff" stroke="#A32D2D"/><path d="M41 45 L50 36 L59 45 Z" fill="#E24B4A"/><rect x="48" y="49" width="4" height="6" fill="#A32D2D"/>'],
   ['genres', 'Genre hopper', 'Read books from 3 different genres', 'Hops the frog leaps between shelves', 'green',
     '<rect x="15" y="54" width="34" height="5" rx="1" fill="#7F77DD"/><rect x="16" y="48" width="32" height="6" rx="1" fill="#D85A30"/><rect x="18" y="42" width="28" height="6" rx="1" fill="#378ADD"/><ellipse cx="32" cy="34" rx="13" ry="9" fill="#639922"/><circle cx="25" cy="26" r="5" fill="#639922"/><circle cx="39" cy="26" r="5" fill="#639922"/><circle cx="25" cy="26" r="3" fill="#fff"/><circle cx="39" cy="26" r="3" fill="#fff"/><circle cx="25.5" cy="26.5" r="1.5" fill="#173404"/><circle cx="39.5" cy="26.5" r="1.5" fill="#173404"/><path d="M26 36 Q32 40 38 36" stroke="#173404" stroke-width="1.4" fill="none" stroke-linecap="round"/><circle cx="22" cy="34" r="1.8" fill="#ED93B1"/><circle cx="42" cy="34" r="1.8" fill="#ED93B1"/>'],
@@ -2115,7 +2115,7 @@ const STAMPS = [
     '<ellipse cx="30" cy="44" rx="19" ry="4" fill="#5DCAA5"/><ellipse cx="18" cy="47" rx="3" ry="4" fill="#5DCAA5"/><ellipse cx="40" cy="47" rx="3" ry="4" fill="#5DCAA5"/><path d="M12 43 Q30 14 48 43 Z" fill="#1D9E75"/><path d="M22 42 L26 31 L34 31 L38 42 M26 31 L30 24 L34 31" stroke="#9FE1CB" stroke-width="1.3" fill="none"/><circle cx="51" cy="38" r="6" fill="#5DCAA5"/><circle cx="52.5" cy="36.5" r="1.3" fill="#04342C"/><path d="M50 40.5 Q52 42 54 40.5" stroke="#04342C" fill="none" stroke-linecap="round"/>'],
   ['session', 'Settled in', 'Finish a reading session', 'Lumi the moth finds the lamp', 'purple',
     '<path d="M24 52 L40 52 L37 46 L27 46 Z" fill="#534AB7"/><rect x="31" y="30" width="2.5" height="16" fill="#534AB7"/><path d="M19 30 Q32 12 45 30 Z" fill="#FAC775"/><ellipse cx="32" cy="31" rx="9" ry="3" fill="#FFF3D6"/><path d="M44 18 Q50 12 52 18 Q50 22 44 20 Z M44 18 Q38 12 36 18 Q38 22 44 20 Z" fill="#CECBF6"/><ellipse cx="44" cy="19" rx="1.4" ry="3" fill="#3C3489"/>'],
-  ['feedback', 'Helped build Shelfmates', 'Send us feedback', 'Buzz the bee says thank you', 'amber',
+  ['feedback', 'Helped build Shelfmates & Me', 'Send us feedback', 'Buzz the bee says thank you', 'amber',
     '<defs><clipPath id="bzc"><ellipse cx="30" cy="38" rx="13" ry="10"/></clipPath></defs><ellipse cx="25" cy="24" rx="6" ry="9" fill="#E6F1FB" stroke="#85B7EB" transform="rotate(-20 25 24)"/><ellipse cx="35" cy="24" rx="6" ry="9" fill="#E6F1FB" stroke="#85B7EB" transform="rotate(20 35 24)"/><ellipse cx="30" cy="38" rx="13" ry="10" fill="#EF9F27"/><g clip-path="url(#bzc)" fill="#412402"><rect x="23" y="26" width="4" height="24"/><rect x="31" y="26" width="4" height="24"/></g><circle cx="45" cy="36" r="7" fill="#EF9F27"/><circle cx="47" cy="34.5" r="1.6" fill="#412402"/><path d="M44.5 39 Q47 40.5 49.5 39" stroke="#412402" fill="none" stroke-linecap="round"/><path d="M44 30 Q42 24 39 23 M48 30 Q49 24 52 23" stroke="#412402" fill="none"/><rect x="12" y="46" width="12" height="3" rx="1" fill="#5F5E5A" transform="rotate(-35 18 47)"/><rect x="9" y="50" width="4" height="7" rx="1" fill="#854F0B" transform="rotate(-35 11 53)"/>']
 ];
 const STAMP = Object.fromEntries(STAMPS.map(s => [s[0], s]));
@@ -2407,7 +2407,7 @@ function homeHTML() {
     </button>`;
   }).join('');
   return `
-    ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
+    ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates & Me as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="install-show">Show me</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="install-dismiss">✕</button></div>` : remindOfferHTML()}
     <div class="home-grid"><div class="home-left">${readingNowHTML()}${todayCardHTML()}</div><div class="home-right">
     ${fromClubsHTML()}
@@ -2613,7 +2613,7 @@ function pickTile(x, i, showReaders) {
 }
 function popularRowHTML() {
   const { popL, staff, off } = discoverPicks();
-  return `${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates</div>
+  return `${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates &amp; Me</div>
     <div class="pick-strip">${popL.map((x, i) => pickTile(x, i, true)).join('')}</div>` : ''}
     <div class="section-label">✨ Staff picks this week</div>
     <div class="pick-strip">${staff.map((x, i) => pickTile(x, off + i, false)).join('')}</div>`;
@@ -2625,7 +2625,7 @@ function discoverHTML() {
     return `<div class="card" style="margin-top:.2rem"><div class="item-title">👥 Your clubs will live here</div>
       <p class="sub" style="margin:.3rem 0 .7rem">See what friends are reading and what stayed with them. Start a club and send the link, or join one with a code.</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" style="flex:1" data-act="create-open">＋ Start a club</button>${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}</div></div>
-      ${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates</div>
+      ${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates &amp; Me</div>
       <p class="sub" style="margin:-.2rem 0 .6rem">What readers here are adding and finishing this week.</p>
       <div class="shelf">${popL.map((x, i) => pickTile(x, i, true)).join('')}</div>` : ''}
       <div class="section-label">✨ Staff picks this week</div>
@@ -3020,8 +3020,8 @@ function crSheetHTML(name, d) {
       ${mgr && !own ? (m.hidden ? `<button class="mrow" data-act="cr-hide" data-id="${m.id}" data-un="1"><span class="mi">👁</span><span class="mt">Show it again</span></button>`
         : `<button class="mrow" data-act="cr-hide" data-id="${m.id}"><span class="mi">🙈</span><span class="mt">Hide from the club<small>${esc(who)} still sees it. You can show it again.</small></span></button>`) : ''}
       ${own ? `<button class="mrow danger" data-act="cr-del" data-id="${m.id}"><span class="mi">🗑️</span><span class="mt">Delete message</span></button>` : ''}
-      ${!own && !r.demo && CLOUD ? (wasReported(m.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates team has it.</small></span></div>`
-        : `<button class="mrow danger" data-act="cr-report" data-id="${m.id}"><span class="mi">🚩</span><span class="mt">Report this message<small>Sends it to the Shelfmates team. ${esc(who)} isn't told who reported it.</small></span></button>`) : ''}
+      ${!own && !r.demo && CLOUD ? (wasReported(m.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates & Me team has it.</small></span></div>`
+        : `<button class="mrow danger" data-act="cr-report" data-id="${m.id}"><span class="mi">🚩</span><span class="mt">Report this message<small>Sends it to the Shelfmates & Me team. ${esc(who)} isn't told who reported it.</small></span></button>`) : ''}
       ${!own && r.demo ? '<div class="mrow static"><span class="mi">🧪</span><span class="mt">Demo club<small>These readers are pretend.</small></span></div>' : ''}
     </div>${close('Cancel')}`;
   }
@@ -3066,7 +3066,7 @@ async function crSend(rid) {
   if (r.endedAt) return;
   if (!termsOk('terms-cr')) return;
   const c = langCheck(text);
-  if (c === 'block') { toast("That has a word that isn't allowed on Shelfmates. Please edit it before sending."); ta.focus(); return; }
+  if (c === 'block') { toast("That has a word that isn't allowed on Shelfmates & Me. Please edit it before sending."); ta.focus(); return; }
   if (c === 'strong' && !confirm('Heads up: this has a strong word, and your club will see it.\n\nOK to send anyway, or Cancel to edit.')) return;
   const spoil = document.getElementById('cr-spoil')?.checked, pg = parseInt(document.getElementById('cr-page')?.value, 10);
   const page = spoil && Number.isFinite(pg) ? Math.max(0, Math.min(100000, pg)) : null;
@@ -3458,7 +3458,7 @@ async function rnRefresh() {
   if (before !== JSON.stringify(list) && ui.tab === 'home' && !ui.clubPage && !ui.sheet) render();
 }
 setInterval(() => { if (db && ui.tab === 'home' && !ui.clubPage && document.visibilityState === 'visible') rnRefresh(); else if (db && sessGet() && document.visibilityState === 'visible') rnCountRefresh(); }, 60000);
-/* how many people are reading on Shelfmates right now: a number only (supabase-update-20) */
+/* how many people are reading on Shelfmates & Me right now: a number only (supabase-update-20) */
 let rnCountAt = 0;
 async function rnCountRefresh() {
   if (!CLOUD || !sb || PREVIEW || !authUser || Date.now() - rnCountAt < 20000) return;
@@ -3471,10 +3471,10 @@ async function rnCountRefresh() {
   const el = document.getElementById('sess-count'); if (el) el.innerHTML = sessCountText();
   if (ui.tab === 'home' && !ui.clubPage && !ui.sheet && !s) render();
 }
-const sessCountText = () => ui.readersNow == null ? '' : ui.readersNow ? `📖 You and ${ui.readersNow} ${ui.readersNow === 1 ? 'other' : 'others'} are reading on Shelfmates right now` : '';
+const sessCountText = () => ui.readersNow == null ? '' : ui.readersNow ? `📖 You and ${ui.readersNow} ${ui.readersNow === 1 ? 'other' : 'others'} are reading on Shelfmates & Me right now` : '';
 function readingNowHTML() {
   if (sessGet()) return '';   // you're already reading (the bar at the bottom brings you back)
-  const n0 = ui.readersNow || 0, appLine = n0 ? `📖 ${n0} ${n0 === 1 ? 'person is' : 'people are'} reading on Shelfmates right now` : '';
+  const n0 = ui.readersNow || 0, appLine = n0 ? `📖 ${n0} ${n0 === 1 ? 'person is' : 'people are'} reading on Shelfmates & Me right now` : '';
   let list = (ui.readingNow || []).slice(), demo = false;
   if (!list.length) {   // demo clubs: one of the pretend readers is reading, so new people see how it looks
     const g = myClubs().find(x => x.demo), h = new Date().getHours();
@@ -3656,7 +3656,7 @@ async function storyImage(span, withCovers = true) {
 
 
 /* ---------- share cards: 1080×1920 story pictures (today's reading, finished, currently reading) ---------- */
-const SHORT_LINK = 'shelfmatesandme.pages.dev';
+const SHORT_LINK = 'shelfmatesandme.cornerseat.dev';
 const cardLink = g => location.origin + location.pathname + (g ? `?join=${g.code}&from=card` : '?from=card');
 const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 function finishedFacts(b) {
@@ -3736,7 +3736,7 @@ async function cardImage(o, withCover = true) {
   }
   // sign-off: logo + invite
   const g = o.clubId ? db.groups.find(z => z.id === o.clubId) : null;
-  const line1 = g ? `Join my club, ${g.name}` : 'Read with me on Shelfmates', line2 = g ? `${SHORT_LINK} · code ${String(g.code || '').toUpperCase()}` : SHORT_LINK;
+  const line1 = g ? `Join my club, ${g.name}` : 'Read with me on Shelfmates & Me', line2 = g ? `${SHORT_LINK} · code ${String(g.code || '').toUpperCase()}` : SHORT_LINK;
   x.font = `600 40px ${sans}`; const l1 = cardLines(x, line1, 700, 1)[0]; const w1 = x.measureText(l1).width;
   x.font = `400 32px ${sans}`; const w2 = x.measureText(line2).width;
   const logo = await loadImg('icon-192.png'), ls = 96, gap = 28, tw = Math.max(w1, w2), gx = (W - (ls + gap + tw)) / 2, fy = H - 210;
@@ -3754,7 +3754,7 @@ function cardSheetHTML(d) {
     <div class="card-prev"><img id="card-prev" alt="Preview of your picture" src="${d.url || ''}" ${d.url ? '' : 'style="opacity:0"'}><span class="small" id="card-wait">${d.url ? '' : 'Making your picture…'}</span></div>
     ${d.kind === 'today' && d.mins ? `<div class="mgroup"><button class="mrow" role="switch" aria-checked="${!!d.showMins}" data-act="card-mins"><span class="mi">⏱</span><span class="mt">Show my reading time<small>${fmtMins(d.mins)} today</small></span><span class="switch"><input type="checkbox" tabindex="-1" ${d.showMins ? 'checked' : ''}><span></span></span></button></div>` : ''}
     ${clubs.length ? `<div class="section-label">Link on the picture</div><div class="mgroup" style="margin-top:0">
-      <button class="mrow" role="radio" aria-checked="${!g}" data-act="card-link" data-id=""><span class="mi radio ${!g ? 'on' : ''}"></span><span class="mt">Read with me on Shelfmates<small>Friends get the app, not your clubs</small></span></button>
+      <button class="mrow" role="radio" aria-checked="${!g}" data-act="card-link" data-id=""><span class="mi radio ${!g ? 'on' : ''}"></span><span class="mt">Read with me on Shelfmates &amp; Me<small>Friends get the app, not your clubs</small></span></button>
       ${clubs.map(c => `<button class="mrow" role="radio" aria-checked="${g && g.id === c.id}" data-act="card-link" data-id="${c.id}"><span class="mi radio ${g && g.id === c.id ? 'on' : ''}"></span><span class="mt">Join my club, ${esc(c.name)}</span></button>`).join('')}
     </div>${g ? `<p class="small" style="margin:.4rem .2rem 0;color:var(--warn, #b4541a)">⚠️ Anyone who sees this picture can join <b>${esc(g.name)}</b> with its code. Fine for friends, think twice for a public story.</p>` : ''}` : ''}
     <button class="btn accent block" style="margin-top:.9rem" data-act="card-go" ${d.url ? '' : 'disabled'}>${phone ? '📤 Share picture' : '⬇️ Download picture'}</button>
@@ -3873,7 +3873,7 @@ const rtActions = {
     const name = `shelfmates-${d.kind}.png`, file = new File([d.blob], name, { type: 'image/png' });
     ev('card_share', d.kind + (g ? '|club' : ''));
     if (platform() !== 'desktop' && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], text: (g ? `Join my book club on Shelfmates: ` : 'Read with me on Shelfmates: ') + link }); } catch (e) {}
+      try { await navigator.share({ files: [file], text: (g ? `Join my book club on Shelfmates & Me: ` : 'Read with me on Shelfmates & Me: ') + link }); } catch (e) {}
       return;
     }
     const a = document.createElement('a'); a.href = d.url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
@@ -4176,7 +4176,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
       <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html" rel="noopener">Deleting your data</a></p>
-      ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, Shelfmates earns from qualifying purchases. It helps keep Shelfmates running.</p>' : ''}
+      ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, Shelfmates &amp; Me earns from qualifying purchases. It helps keep Shelfmates &amp; Me running.</p>' : ''}
       ${isInstalled() ? '' : '<button class="btn primary block" style="margin-top:1rem" data-act="settings" data-id="install">📲 Install as app</button>'}
       <button class="btn accent block" style="margin-top:${isInstalled() ? '1' : '.5'}rem" data-act="about-invite">💌 Invite a friend</button>
       ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
@@ -4224,7 +4224,7 @@ ${settingsRootHTML(false)}        ${close()}`;
     const u = userById(d.id) || { name: 'this person' };
     inner = `${title('Block ' + esc(u.name) + '?')}
       <p class="sub" style="margin-top:0">You won't see ${esc(u.name)}'s books, thoughts, lines or club read messages, and they won't see yours. You'll both stay in any clubs you share, and they aren't told.</p>
-      <p class="sub">If they're bothering you, you can also report them, so the Shelfmates team can look into it.</p>
+      <p class="sub">If they're bothering you, you can also report them, so the Shelfmates & Me team can look into it.</p>
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn danger" data-act="block-do" data-id="${d.id}">Block</button></div>`;
   }
   if (ui.sheet === 'member') {
@@ -4257,8 +4257,8 @@ ${settingsRootHTML(false)}        ${close()}`;
           <button class="btn danger block" data-act="club-remove" data-club="${g.id}" data-user="${d.id}">Remove from ${esc(g.name)}</button>`; })()}
       ${!isMe && !u.demo && CLOUD && !iBlocked(d.id) ? `<div class="mgroup" style="margin-top:1rem">
         <button class="mrow danger" data-act="block-ask" data-id="${d.id}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}<small>You won't see each other's books, thoughts or messages</small></span></button>
-        ${wasReported('u:' + d.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates team has it.</small></span></div>`
-          : `<button class="mrow danger" data-act="report-user" data-id="${d.id}"><span class="mi">🚩</span><span class="mt">Report ${esc(u.name)}<small>Sends it to the Shelfmates team. They aren't told who reported them.</small></span></button>`}
+        ${wasReported('u:' + d.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates & Me team has it.</small></span></div>`
+          : `<button class="mrow danger" data-act="report-user" data-id="${d.id}"><span class="mi">🚩</span><span class="mt">Report ${esc(u.name)}<small>Sends it to the Shelfmates & Me team. They aren't told who reported them.</small></span></button>`}
       </div>` : ''}
       <div class="section-label">What stayed with ${isMe ? 'you' : 'them'}</div>
       ${posts.length ? posts.map(p => `<div class="card"><div class="item-title" style="font-size:.9rem">${esc(p.title)} ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.3rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`).join('') : '<div class="sub">Nothing shared yet.</div>'}
@@ -4417,8 +4417,8 @@ ${settingsRootHTML(false)}        ${close()}`;
     else inner = `${title('Thought by ' + esc(u.name))}
       <div class="mgroup" style="margin-top:0">
         ${g && canManage(g) ? `<button class="mrow" data-act="club-hide" data-club="${g.id}" data-id="${p.id}"><span class="mi">🙈</span><span class="mt">Hide from ${esc(g.name)}<small>It stays on ${esc(u.name)}'s profile and in other clubs. You can show it again from About.</small></span></button>` : ''}
-        ${CLOUD ? (wasReported(p.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates team has it.</small></span></div>`
-          : `<button class="mrow danger" data-act="post-report" data-id="${p.id}"><span class="mi">🚩</span><span class="mt">Report this thought<small>Sends it to the Shelfmates team. ${esc(u.name)} isn't told who reported it.</small></span></button>`) : ''}
+        ${CLOUD ? (wasReported(p.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates & Me team has it.</small></span></div>`
+          : `<button class="mrow danger" data-act="post-report" data-id="${p.id}"><span class="mi">🚩</span><span class="mt">Report this thought<small>Sends it to the Shelfmates & Me team. ${esc(u.name)} isn't told who reported it.</small></span></button>`) : ''}
         ${CLOUD && !p.demo && p.userId !== ME ? `<button class="mrow danger" data-act="block-ask" data-id="${p.userId}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}<small>You won't see each other's books, thoughts or messages</small></span></button>` : ''}
       </div>
       ${close('Cancel')}`;
@@ -5485,7 +5485,7 @@ const actions = {
   'adm-evgroup'(k) { adm.evGroup = k; paintPortalMain(); },
   'adm-logwho'(k) { adm.logWho = k; paintPortalMain(); },
   async 'adm-reset'(email) {
-    if (!confirm(`Email a 6-digit password reset code to ${email}?\n\nThey open Shelfmates → Me → Account & backup → Sign in → Forgot password, then type the code.`)) return;
+    if (!confirm(`Email a 6-digit password reset code to ${email}?\n\nThey open Shelfmates & Me → Me → Account & backup → Sign in → Forgot password, then type the code.`)) return;
     const { error } = await sb.auth.resetPasswordForEmail(email);
     toast(error ? "Couldn't send: " + error.message : 'Reset code sent to ' + email);
   },
@@ -6152,7 +6152,7 @@ const PORTAL_TABS = [['overview', '📊', 'Overview'], ['usage', '📈', 'Usage'
   ['feedback', '💬', 'Feedback & reports'], ['notify', '🔔', 'Notifications'], ['settings', '⚙️', 'App settings'], ['demo', '🧪', 'Demo clubs'],
   ['viewas', '👁', 'View as…'], ['bin', '🗑️', 'Recently deleted'], ['log', '🕓', 'Admin log']];
 function renderPortal() {
-  document.title = 'Shelfmates Admin'; document.body.classList.add('portal');
+  document.title = 'Shelfmates & Me Admin'; document.body.classList.add('portal');
   const app = document.getElementById('app'); app.classList.add('no-nav');
   const msg = (ic, t, s, btn = '') => `<div class="portal-msg"><div style="font-size:2.6rem" aria-hidden="true">${ic}</div><h1 class="hb-logo" style="margin:.4rem 0">${t}</h1><p class="sub">${s}</p>${btn}</div>`;
   if (!CLOUD) { app.innerHTML = msg('📡', 'Admin needs the internet', 'Check your connection and reload this page.'); return; }
@@ -6164,7 +6164,7 @@ function renderPortal() {
       ${adm.menu ? '<span class="portal-top-sec">All sections</span>' : `<button class="portal-menu-btn" data-act="adm-menu" aria-label="All admin sections">☰ <span>${(PORTAL_TABS.find(x => x[0] === adm.tab) || PORTAL_TABS[0]).slice(1).join(' ')}</span></button>`}
       <button class="link small" style="white-space:nowrap" data-act="pa-signout">Sign out</button></div>
     <div class="portal-wrap">
-    <nav class="portal-nav" aria-label="Admin sections"><div class="portal-brand">🛡️ Shelfmates <b>Admin</b></div>
+    <nav class="portal-nav" aria-label="Admin sections"><div class="portal-brand">🛡️ Shelfmates &amp; Me <b>Admin</b></div>
       ${PORTAL_TABS.map(([k, ic, l]) => `<button class="${adm.tab === k ? 'on' : ''}" data-act="adm-tab" data-id="${k}" ${adm.tab === k ? 'aria-current="page"' : ''}><span aria-hidden="true">${ic}</span> ${l}${k === 'feedback' && adm.fbNew ? ` <span class="pill info">${adm.fbNew}</span>` : ''}</button>`).join('')}
       <div class="portal-me small">${esc(signedInEmail())}<br><a href="./">Open the app ↗</a> · <button class="link" data-act="pa-signout">Sign out</button></div></nav>
     <main class="portal-main" id="portal-main"></main></div>`;
@@ -6187,7 +6187,7 @@ if (PORTAL) { const _rs = renderSheet; renderSheet = function () { _rs(); if (wi
 /* ----- sign in (the installed SM Admin app keeps its own sign-in) ----- */
 function portalSignInHTML() {
   return `<div class="portal-msg" style="margin-top:10vh;text-align:left;max-width:24rem">
-    <div style="text-align:center"><img src="admin-icon-192.png" alt="" width="72" height="72" style="border-radius:18px"><h1 class="hb-logo" style="margin:.5rem 0 .2rem">Shelfmates Admin</h1>
+    <div style="text-align:center"><img src="admin-icon-192.png" alt="" width="72" height="72" style="border-radius:18px"><h1 class="hb-logo" style="margin:.5rem 0 .2rem">Shelfmates &amp; Me Admin</h1>
       <p class="sub" style="margin:0 0 1rem">Sign in with your admin account. This device remembers you.</p></div>
     <form data-form="portal-signin" class="card" style="padding:1rem 1rem 1.1rem">
       <label class="hb-label" for="pa-email" style="margin-top:0">Email</label>
@@ -6263,7 +6263,7 @@ const LANG_HINT = 'Separate words with commas. Whole words only.';
 function langCheckHTML() {
   const le = (adm.settings || {}).lang_extra || {};
   return `<div class="section-label" style="margin-top:1.6rem">🧼 Language check</div>
-    <p class="sub" style="margin-top:0">Shelfmates checks thoughts against its own built-in word lists. Add extra words here only if something slips through. ${LANG_HINT}</p>
+    <p class="sub" style="margin-top:0">Shelfmates & Me checks thoughts against its own built-in word lists. Add extra words here only if something slips through. ${LANG_HINT}</p>
     <label class="hb-label" for="lang-strong">"Post anyway?" nudge</label><textarea class="hb-input" id="lang-strong" rows="2">${esc((le.strong || []).join(', '))}</textarea>
     <label class="hb-label" for="lang-block">Not allowed</label><textarea class="hb-input" id="lang-block" rows="2">${esc((le.block || []).join(', '))}</textarea>
     <div class="actions"><button class="btn primary" data-act="lang-save">Save words</button></div>`;
