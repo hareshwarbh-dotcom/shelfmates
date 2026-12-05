@@ -4591,7 +4591,8 @@ function closeSheet() {
   const wasCompose = ui.sheet === 'compose', wasEdit = wasCompose && ui.share.editId;
   if (wasEdit) { ui.share = ui.shareKeep || { bookId: null, reaction: null, text: '', photo: '' }; ui.shareKeep = null; }
   ui.sheet = null; ui.sheetData = {}; render();
-  if (wasCompose && !wasEdit && hasDraft()) toast('Draft saved ✍️');
+  /*ADMIN{*/if (PORTAL) renderSheet();   // the portal redraws its page but not the sheet layer: clear it, or the dimmed backdrop stays and the page looks frozen
+/*}ADMIN*/  if (wasCompose && !wasEdit && hasDraft()) toast('Draft saved ✍️');
 }
 /* Open WhatsApp itself (no in-between browser window that gets left behind), then the phone's share sheet, then wa.me */
 function shareToWhatsApp(msg, url) {
