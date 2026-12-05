@@ -5016,7 +5016,13 @@ const actions = {
   'open-admin'() { const w = window.open('admin.html', '_blank'); if (!w) location.href = 'admin.html'; },
   'pv-role'() { startPreview('member', PREVIEW.role === 'mod' ? 'member' : 'mod'); toast(PREVIEW.role === 'mod' ? 'Now previewing as a moderator' : 'Now previewing as a member'); },
   'pv-restart'() { startPreview('new'); },
-  'pv-exit'() { exitPreview(); },
+  'pv-exit'() {
+    if (window.__pvFromAdmin) {   // opened from the admin portal's View as…: go back there
+      try { if (window.opener && !window.opener.closed) { window.close(); } } catch (e) {}
+      location.replace('admin.html#viewas'); return;
+    }
+    exitPreview();
+  },
   'post-menu'(id, el) { openSheet('post-menu', { club: el.dataset.club, id }); },
   'block-ask'(id) { openSheet('block-ask', { id }); },
   async 'block-do'(id) {
@@ -5518,7 +5524,7 @@ applyDisplay();
     const qs = new URLSearchParams(location.search), pvKind = qs.get('preview');
     const fromLink = !PORTAL && openFromLink(qs);
     if (!PORTAL) { countOpen(); evOpen(); setTimeout(evFlush, 1500); if (fromLink || pvKind) dailyPending = false; else setTimeout(dailyAsk, 900); }
-    if (pvKind && isAdmin && PREVIEWS[pvKind]) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startPreview(pvKind); }
+    if (pvKind && isAdmin && PREVIEWS[pvKind]) { window.__pvFromAdmin = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} startPreview(pvKind); }
     if (!db && pendingJoin) {
       const { data } = await sb.rpc('club_preview', { p_code: pendingJoin });
       const row = Array.isArray(data) ? data[0] : data;

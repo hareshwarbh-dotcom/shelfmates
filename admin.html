@@ -510,6 +510,19 @@ body.portal .app { max-width: none; padding: 0; margin: 0; }
 .notif-preview { display: flex; flex-direction: column; gap: .15rem; margin-top: .8rem; padding: .7rem .9rem; border-radius: 14px; background: var(--soft); font-size: .9rem; max-width: 26rem; }
 .tbl.picks td { padding: .25rem; } .tbl.picks .hb-input { min-height: 2.2rem; padding: .3rem .5rem; font-size: .88rem; }
 .portal-top { display: none; }
+.stat.tap { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: .6rem .75rem; }
+.stat.tap .n { font-size: 1.5rem; font-weight: 700; } .stat.tap .l { font-size: .8rem; color: var(--muted); }
+.stat.tap.hl { background: var(--ink); color: var(--on-ink); border-color: var(--ink); } .stat.tap.hl .l { color: var(--on-ink); opacity: .75; }
+.stat.tap:hover { border-color: var(--accent); } .stat.tap:focus-visible { outline: 2px solid var(--accent); }
+.adm-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.adm-tile { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; gap: .25rem; padding: .85rem .9rem; border: 1px solid var(--line); border-radius: var(--radius-lg); background: var(--card); min-height: 5.2rem; }
+.adm-tile .at-ic { font-size: 1.35rem; } .adm-tile .at-l { font-weight: 600; font-size: .95rem; } .adm-tile .at-n { font-size: .8rem; color: var(--muted); }
+.adm-tile.alert { border-color: #c0392b; } .adm-tile.alert .at-n { color: #c0392b; font-weight: 700; }
+.portal-menu-btn { all: unset; cursor: pointer; flex: 1; min-width: 0; display: flex; gap: .4rem; align-items: center; padding: .5rem .7rem; border: 1px solid var(--line); border-radius: var(--radius-md); font-weight: 600; }
+.portal-menu-btn span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.portal-top-sec { flex: 1; font-weight: 600; color: var(--muted); }
+.bookgrp-open { background: var(--soft); padding-left: 1.2rem; }
+.adm-savebar { position: sticky; bottom: 0; display: flex; gap: .8rem; align-items: center; justify-content: flex-end; margin: 1.4rem -0.2rem 0; padding: .75rem .2rem calc(.75rem + env(safe-area-inset-bottom)); background: var(--bg); border-top: 1px solid var(--line); }
 @media (max-width: 820px) {
   .portal-wrap { grid-template-columns: minmax(0, 1fr); }
   .portal-nav { display: none; }
@@ -4630,7 +4643,7 @@ async function uploadSquare(file) {
   if (ui.sheet !== 'admin-item' || !ui.sheetData.item || ui.sheetData.item.id !== id) return;
   ui.sheetData.pa = error ? null : data; renderSheet();
 }
-const adm = { tab: 'overview', q: '', data: null, list: null, bin: null, log: null, people: null, loading: false, error: '' };
+const adm = { tab: location.hash === '#viewas' ? 'viewas' : 'overview', q: '', data: null, list: null, bin: null, log: null, people: null, loading: false, error: '' };
 const fmtDate = t => t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
 /* ---------- usage and activity (supabase-update-22) ---------- */
 const PUSH_T = { reminder: 'Reading reminder', club: 'Club news', clubmates: 'Clubmate started a book', clubread: 'New club read', meetup: 'Meet-up reminder', clubread_msg: 'Club read messages' };
@@ -4642,6 +4655,7 @@ function evText(e) {
     open: ['👋', (() => { const [how, os] = String(e.ref || '').split('|'); const OS = { android: 'Android', ios: 'iPhone', ipad: 'iPad', desktop: 'computer' };
       return `opened the app (${how === 'play' ? 'Play Store app' : how === 'installed' ? 'home screen app' : 'browser'}${OS[os] ? ' · ' + OS[os] : ''})`; })()],
     session: ['⏱', `read for ${n} min · ${b}`],
+    read: ['⏱', `read ${e.mins} min · ${e.pages} ${e.pages === 1 ? 'page' : 'pages'} · ${b}`],
     pages: ['📖', `read ${n} ${n === 1 ? 'page' : 'pages'} · ${b}`],
     finish: ['🎉', `finished ${b}`],
     add_book: ['📚', `added ${b} to their shelf`],
@@ -4660,7 +4674,31 @@ function evText(e) {
 const agoShort = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : fmtDate(t); };
 const dayHead = t => { const d = new Date(t), td = new Date(); const y = new Date(Date.now() - 86400000);
   return d.toDateString() === td.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' }); };
-function feedListHTML(list, withName) {
+/* a timer session also logs the pages it moved: show them as one line */
+function mergeReads(list) {
+  const out = [], used = new Set();
+  list.forEach((e, i) => {
+    if (used.has(i)) return;
+    if (e.kind === 'session' || e.kind === 'pages') {
+      const other = e.kind === 'session' ? 'pages' : 'session';
+      const j = list.findIndex((x, k) => k !== i && !used.has(k) && x.kind === other && x.user_id === e.user_id && x.ref === e.ref && Math.abs(Date.parse(x.at) - Date.parse(e.at)) < 5 * 60000);
+      if (j >= 0) { used.add(j); const s = e.kind === 'session' ? e : list[j], pg = e.kind === 'pages' ? e : list[j]; out.push({ ...s, kind: 'read', mins: s.n, pages: pg.n }); return; }
+    }
+    out.push(e);
+  });
+  return out;
+}
+const FEED_RANGES = [['today', 'Today', 1], ['7', '7 days', 7], ['30', '30 days', 30]];
+function feedListHTML(list, withName, key = 'feed') {
+  adm.show = adm.show || {}; adm.range = adm.range || {};
+  const rg = adm.range[key] || '7', days = (FEED_RANGES.find(x => x[0] === rg) || FEED_RANGES[1])[2];
+  const from = rg === 'today' ? new Date(new Date().toDateString()).getTime() : Date.now() - days * 86400000;
+  const all = mergeReads(list.filter(e => Date.parse(e.at) >= from)), n = adm.show[key] || 25;
+  const chips = `<div class="chips" style="margin:.2rem 0 .4rem">${FEED_RANGES.map(([k, l]) => `<button class="chip sm ${rg === k ? 'on' : ''}" aria-pressed="${rg === k}" data-act="adm-range" data-k="${key}" data-id="${k}">${l}</button>`).join('')}<span class="small" style="align-self:center;margin-left:.3rem">${all.length} ${all.length === 1 ? 'event' : 'events'}</span></div>`;
+  const body = feedRowsHTML(all.slice(0, n), withName);
+  return chips + body + (all.length > n ? `<button class="btn block" style="margin-top:.6rem" data-act="adm-more" data-id="${key}">Show 25 more · ${all.length - n} left</button>` : '');
+}
+function feedRowsHTML(list, withName) {
   let last = '', out = '';
   for (const e of list) {
     const h = dayHead(e.at); if (h !== last) { out += `${last ? '</div>' : ''}<div class="section-label">${h}</div><div class="mgroup" style="margin-top:0">`; last = h; }
@@ -4741,7 +4779,7 @@ function personActivityHTML(pa) {
   if (!pa) return '<div class="section-label">Activity</div><div class="sub">Run supabase-update-22.sql in Supabase to see activity here.</div>';
   const mm = n => n >= 60 ? `${Math.floor(n / 60)} h${n % 60 ? ` ${n % 60} min` : ''}` : `${n} min`;
   return `<div class="section-label">Activity</div>
-    <div class="meta">${pa.last_seen ? 'Last active ' + agoShort(pa.last_seen) : 'Not active yet'}${pa.last_open ? ' · last opened the app ' + agoShort(pa.last_open) : ''}${pa.how === 'play' ? ' · 📱 Play Store app' : pa.installed === true ? ' · 📱 home screen app' : pa.installed === false ? ' · 🌐 browser' : ''}${({ android: ' · 🤖 Android', ios: ' · 🍎 iPhone', ipad: ' · 🍎 iPad', desktop: ' · 💻 computer' })[pa.os] || ''}${pa.terms_at ? '' : ' · club rules not agreed yet'}${pa.blocked_by ? ` · 🚫 blocked by ${pa.blocked_by} ${pa.blocked_by === 1 ? 'person' : 'people'}` : ''}${pa.push_on ? ' · 🔔 notifications on' : ''}</div>
+    <div class="meta">${pa.last_seen ? 'Last active ' + agoShort(pa.last_seen) : 'Not active yet'}${pa.how === 'play' ? ' · 📱 Play Store app' : pa.installed === true ? ' · 📱 home screen app' : pa.installed === false ? ' · 🌐 browser' : ''}${({ android: ' · 🤖 Android', ios: ' · 🍎 iPhone', ipad: ' · 🍎 iPad', desktop: ' · 💻 computer' })[pa.os] || ''}${pa.terms_at ? '' : ' · club rules not agreed yet'}${pa.blocked_by ? ` · 🚫 blocked by ${pa.blocked_by} ${pa.blocked_by === 1 ? 'person' : 'people'}` : ''}${pa.push_on ? ' · 🔔 notifications on' : ''}</div>
     <div class="card tbl-wrap" style="margin-top:.5rem"><table class="tbl"><thead><tr><th></th><th>Last 30 days</th><th>All time</th></tr></thead><tbody>
       <tr><td>Days active</td><td>${pa.days_30}</td><td></td></tr>
       <tr><td>Pages read</td><td>${pa.pages_30}</td><td>${pa.pages_all}</td></tr>
@@ -4749,7 +4787,25 @@ function personActivityHTML(pa) {
       <tr><td>Timer sessions</td><td>${pa.sessions_30}</td><td>${pa.sessions_all}</td></tr>
       <tr><td>Lines saved</td><td></td><td>${pa.lines}</td></tr>
       <tr><td>Likes given</td><td></td><td>${pa.likes_given}</td></tr></tbody></table></div>
-    <div class="section-label">Timeline</div>${feedListHTML(pa.feed || [], false)}`;
+    <div class="section-label">Timeline</div>${feedListHTML(pa.feed || [], false, 'person')}`;
+}
+function adminListHTML(kind, list) {
+  const grp = rows => `<div class="mgroup" style="margin-top:0">${rows.map(r => adminRow(kind, r)).join('')}</div>`;
+  if (kind === 'people') {
+    const acc = list.filter(r => r.email), gst = list.filter(r => !r.email);
+    return `${acc.length ? `<div class="section-label">☁️ Signed in · ${acc.length}</div>${grp(acc)}` : ''}${gst.length ? `<div class="section-label">👤 Guests · ${gst.length}</div>${grp(gst)}` : ''}`;
+  }
+  if (kind === 'books') {
+    const by = new Map();
+    list.forEach(r => { const k = norm(r.title) + '|' + norm(r.author || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
+    const groups = [...by.entries()].sort((x, y) => y[1].length - x[1].length || x[1][0].title.localeCompare(y[1][0].title));
+    return `<p class="small" style="margin:.1rem 0 .4rem">${groups.length} ${groups.length === 1 ? 'book' : 'books'} · ${list.length} on people's shelves. Tap a book to see who has it.</p>
+      <div class="mgroup" style="margin-top:0">${groups.map(([k, rows]) => { const r = rows[0], open = adm.bookOpen === k;
+        const st = ['reading', 'want', 'finished', 'paused', 'aside'].map(x => [x, rows.filter(y => y.status === x).length]).filter(x => x[1]).map(([x, n]) => `${n} ${{ reading: 'reading', want: 'want to read', finished: 'finished', paused: 'paused', aside: 'set aside' }[x]}`).join(' · ');
+        return `<button class="mrow" data-act="adm-bookgrp" data-id="${esc(k)}" aria-expanded="${open}"><span class="mi">📚</span><span class="mt">${esc(r.title)}<small>${esc(r.author || 'Unknown author')} · ${rows.length} ${rows.length === 1 ? 'reader' : 'readers'} · ${st}</small></span><span class="mc">${open ? '▾' : '›'}</span></button>
+          ${open ? `<div class="bookgrp-open">${rows.map(x => adminRow('books', x)).join('')}</div>` : ''}`; }).join('')}</div>`;
+  }
+  return grp(list);
 }
 const daysLeft = t => Math.max(0, 30 - Math.floor((Date.now() - Date.parse(t)) / 86400000));
 function adminRow(kind, r) {
@@ -4769,12 +4825,12 @@ function adminBodyHTML() {
   else if (adm.tab === 'overview' && adm.data) {
     const a = adm.data;
     body = `<div class="stats">
-        <div class="stat hl"><div class="n">${a.users}</div><div class="l">People</div></div>
-        <div class="stat"><div class="n">${a.email_users}</div><div class="l">With an account</div></div>
-        <div class="stat"><div class="n">${a.active_7d}</div><div class="l">Active, 7 days</div></div>
-        <div class="stat"><div class="n">${a.groups}</div><div class="l">Clubs</div></div>
-        <div class="stat"><div class="n">${a.books}</div><div class="l">Books</div></div>
-        <div class="stat"><div class="n">${a.posts}</div><div class="l">Thoughts</div></div>
+        <button class="stat hl tap" data-act="adm-tab" data-id="people"><span class="n">${a.users}</span><span class="l">People ›</span></button>
+        <button class="stat tap" data-act="adm-tab" data-id="people"><span class="n">${a.email_users}</span><span class="l">With an account ›</span></button>
+        <button class="stat tap" data-act="adm-tab" data-id="usage"><span class="n">${a.active_7d}</span><span class="l">Active, 7 days ›</span></button>
+        <button class="stat tap" data-act="adm-tab" data-id="clubs"><span class="n">${a.groups}</span><span class="l">Clubs ›</span></button>
+        <button class="stat tap" data-act="adm-tab" data-id="books"><span class="n">${a.books}</span><span class="l">Books ›</span></button>
+        <button class="stat tap" data-act="adm-tab" data-id="posts"><span class="n">${a.posts}</span><span class="l">Thoughts ›</span></button>
       </div>
       ${adm.fbNew ? `<button class="banner accent" style="width:100%;text-align:left;cursor:pointer;color:var(--ink)" data-act="adm-tab" data-id="feedback"><span class="b-icon">💬</span><span class="sub" style="color:var(--ink)">${adm.fbNew} new feedback ${adm.fbNew === 1 ? 'message' : 'messages'} to read.</span></button>` : ''}
       ${a.bin ? `<button class="banner info" style="width:100%;text-align:left;cursor:pointer;color:var(--ink)" data-act="adm-tab" data-id="bin"><span class="b-icon">🗑️</span><span class="sub" style="color:var(--ink)">${a.bin} ${a.bin === 1 ? 'item' : 'items'} in Recently deleted. They're cleared after 30 days.</span></button>` : ''}
@@ -4787,13 +4843,13 @@ function adminBodyHTML() {
           <tr><td>New this week</td><td>${v.accNew}</td><td>${v.gstNew}</td></tr>
           <tr><td>Active this week</td><td>${v.accAct}</td><td>${v.gstAct}</td></tr>
           <tr><td>Solo (no club)</td><td>${v.accSolo ?? 0}</td><td>${v.gstSolo ?? 0}</td></tr></tbody></table></div>`; })() : ''}
-      ${adm.topClubs && adm.topClubs.length ? `<div class="section-label">Biggest clubs</div>
-      <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Club</th><th>Members</th><th>Owners</th></tr></thead><tbody>${adm.topClubs.map(c => `<tr><td>${esc(c.name)}</td><td>${c.members.length}</td><td>${esc(c.members.filter(m => m.role === 'owner').map(m => m.name).join(', ') || '—')}</td></tr>`).join('')}</tbody></table></div>` : ''}
-      <div class="section-label">Most added books</div>
-      <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Book</th><th>People</th></tr></thead><tbody>${(a.top_books || []).map(r => `<tr><td>${esc(r.title)}</td><td>${r.n}</td></tr>`).join('') || '<tr><td colspan="2">None yet</td></tr>'}</tbody></table></div>`;
+      ${adm.topClubs && adm.topClubs.length ? `<div class="section-label">Top 10 clubs</div>
+      <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Club</th><th>Members</th><th>Owners</th></tr></thead><tbody>${adm.topClubs.slice(0, 10).map(c => `<tr><td>${esc(c.name)}</td><td>${c.members.length}</td><td>${esc(c.members.filter(m => m.role === 'owner').map(m => m.name).join(', ') || '—')}</td></tr>`).join('')}</tbody></table></div>` : ''}
+      <div class="section-label">Top 10 books</div>
+      <div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Book</th><th>People</th></tr></thead><tbody>${(a.top_books || []).slice(0, 10).map(r => `<tr><td>${esc(r.title)}</td><td>${r.n}</td></tr>`).join('') || '<tr><td colspan="2">None yet</td></tr>'}</tbody></table></div>`;
   } else if (['people', 'clubs', 'books', 'posts'].includes(adm.tab)) {
     body = `<form data-form="adm-search" class="row" style="gap:.4rem;margin-bottom:.4rem"><label class="sr" for="adm-q">Search</label><input class="hb-input" id="adm-q" type="search" placeholder="Search ${adm.tab === 'posts' ? 'thoughts' : adm.tab}" value="${esc(adm.q)}"><button class="btn" type="submit">Search</button></form>
-      ${adm.list && adm.list.length ? `<div class="mgroup" style="margin-top:0">${adm.list.map(r => adminRow(adm.tab, r)).join('')}</div>` : '<div class="empty">Nothing found.</div>'}`;
+      ${adm.list && adm.list.length ? adminListHTML(adm.tab, adm.list) : '<div class="empty">Nothing found.</div>'}`;
   } else if (adm.tab === 'reads') {
     body = adminReadsHTML();
   } else if (adm.tab === 'demo') {
@@ -4812,13 +4868,13 @@ function adminBodyHTML() {
         : '<div class="empty">Nothing here. 🎉</div>'}`;
   } else if (adm.tab === 'feedback') {
     const f = adm.fb || [];
-    body = f.length ? f.map(x => `<div class="card fb-card ${x.status === 'done' ? 'done' : ''}">
+    body = (f.length ? f.map(x => `<div class="card fb-card ${x.status === 'done' ? 'done' : ''}">
         <div class="meta">${esc(x.name || 'Someone')}${x.email ? ' · <a href="mailto:' + esc(x.email) + '">' + esc(x.email) + '</a>' : ''} · ${new Date(x.created_at).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}</div>
         <div class="fb-msg">${esc(x.message)}</div>
         ${x.images && x.images.length ? `<div class="fb-imgs">${x.images.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener"><img src="${esc(u)}" alt="Screenshot"></a>`).join('')}</div>` : ''}
         <div class="row" style="justify-content:space-between;gap:.4rem"><span class="small">${esc(x.page || '')}${x.device ? ' · ' + esc(x.device) : ''}</span>
           <span class="row" style="gap:.3rem"><button class="btn" data-act="adm-fb" data-id="${x.id}" data-s="${x.status === 'done' ? 'new' : 'done'}">${x.status === 'done' ? 'Reopen' : '✓ Done'}</button><button class="btn danger" data-act="adm-fb-del" data-id="${x.id}">Delete</button></span></div>
-      </div>`).join('') : '<div class="empty">No feedback yet.</div>';
+      </div>`).join('') : '<div class="empty">No feedback yet.</div>') + langCheckHTML();
   } else if (adm.tab === 'usage') {
     body = adm.usage ? usageHTML(adm.usage) : '';
   } else if (adm.tab === 'activity') {
@@ -4933,7 +4989,7 @@ async function admLoad() {
       adm.reads = data || [];
       if (adm.readOpen) { const m = await sb.rpc('admin_read_msgs', { p_read: adm.readOpen }); adm.readMsgs = m.error ? [] : m.data; }
     }
-    else if (adm.tab === 'feedback') { const { data, error } = await sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(200); if (error) throw error; adm.fb = data; adm.fbNew = data.filter(x => x.status === 'new').length; }
+    else if (adm.tab === 'feedback') { const [{ data, error }, st] = await Promise.all([sb.from('feedback').select('*').order('created_at', { ascending: false }).limit(200), sb.from('app_settings').select('key,value')]); if (error) throw error; adm.settings = Object.fromEntries((st.data || []).map(r => [r.key, r.value])); adm.fb = data; adm.fbNew = data.filter(x => x.status === 'new').length; }
     else if (adm.tab === 'bin') {
       const res = await Promise.all(['people', 'clubs', 'books', 'posts'].map(k => sb.rpc('admin_list', { p_kind: k, p_q: '', p_bin: true }).then(r => { if (r.error) throw r.error; return (r.data || []).map(x => ({ ...x, kind: k })); })));
       adm.bin = res.flat().sort((a, b) => Date.parse(b.deleted_at) - Date.parse(a.deleted_at));
@@ -5057,7 +5113,7 @@ async function admClubPhoto(r, url, undoable = true) {
 async function admRun(fn, args, okMsg) {
   const { error } = await sb.rpc(fn, args);
   if (error) { toast(error.message); return false; }
-  if (okMsg) toast(okMsg);
+  if (okMsg && !adm.quiet) toast(okMsg);
   refresh();
   return true;
 }
@@ -5410,7 +5466,11 @@ const actions = {
     if (error) { toast("Couldn't delete: " + error.message); return; }
     toast('Feedback deleted'); admLoad();
   },
-  'adm-tab'(id) { adm.tab = id; adm.q = ''; adm.list = null; adm.readOpen = null; renderPortal(); scrollTo(0, 0); admLoad(); },
+  'adm-tab'(id) { adm.menu = false; adm.tab = id; adm.q = ''; adm.list = null; adm.readOpen = null; adm.show = {}; adm.bookOpen = null; renderPortal(); scrollTo(0, 0); admLoad(); },
+  'adm-range'(id, el) { adm.range = adm.range || {}; adm.show = adm.show || {}; adm.range[el.dataset.k] = id; adm.show[el.dataset.k] = 25; adm.sheetRefresh ? adm.sheetRefresh() : null; paintPortalMain(); if (el.dataset.k === 'person') renderSheet(); },
+  'adm-more'(k) { adm.show = adm.show || {}; adm.show[k] = (adm.show[k] || 25) + 25; paintPortalMain(); if (k === 'person') renderSheet(); },
+  'adm-bookgrp'(k) { adm.bookOpen = adm.bookOpen === k ? null : k; paintPortalMain(); },
+  'adm-menu'() { adm.menu = true; renderPortal(); scrollTo(0, 0); },
   'adm-read-open'(id) { adm.readOpen = id || null; adm.readMsgs = null; scrollTo(0, 0); admLoad(); },
   async 'adm-read-op'(id, el) {
     const op = el.dataset.op;
@@ -5592,7 +5652,13 @@ const actions = {
   'open-admin'() { const w = window.open('admin.html', '_blank'); if (!w) location.href = 'admin.html'; },
   'pv-role'() { startPreview('member', PREVIEW.role === 'mod' ? 'member' : 'mod'); toast(PREVIEW.role === 'mod' ? 'Now previewing as a moderator' : 'Now previewing as a member'); },
   'pv-restart'() { startPreview('new'); },
-  'pv-exit'() { exitPreview(); },
+  'pv-exit'() {
+    if (window.__pvFromAdmin) {   // opened from the admin portal's View as…: go back there
+      try { if (window.opener && !window.opener.closed) { window.close(); } } catch (e) {}
+      location.replace('admin.html#viewas'); return;
+    }
+    exitPreview();
+  },
   'post-menu'(id, el) { openSheet('post-menu', { club: el.dataset.club, id }); },
   'block-ask'(id) { openSheet('block-ask', { id }); },
   async 'block-do'(id) {
@@ -6094,8 +6160,7 @@ function renderPortal() {
   if (!isAdmin) { app.innerHTML = msg('🚫', 'Admins only', `${esc(signedInEmail())} isn't an admin account.`, '<button class="btn primary" data-act="pa-switch">Sign in with another account</button><p class="small" style="margin-top:.8rem"><a href="./">Back to the app</a></p>'); return; }
   if (!adm.started) { adm.started = true; sb.rpc('admin_purge_expired').then(() => {}); setTimeout(admLoad, 0); }
   app.innerHTML = `<div class="portal-top"><span class="portal-top-t">🛡️ Admin</span>
-      <label class="sr" for="portal-sec">Section</label>
-      <select id="portal-sec" class="hb-input" data-portal-sec>${PORTAL_TABS.map(([k, ic, l]) => `<option value="${k}" ${adm.tab === k ? 'selected' : ''}>${ic} ${l}${k === 'feedback' && adm.fbNew ? ` (${adm.fbNew} new)` : ''}</option>`).join('')}</select>
+      ${adm.menu ? '<span class="portal-top-sec">All sections</span>' : `<button class="portal-menu-btn" data-act="adm-menu" aria-label="All admin sections">☰ <span>${(PORTAL_TABS.find(x => x[0] === adm.tab) || PORTAL_TABS[0]).slice(1).join(' ')}</span></button>`}
       <button class="link small" style="white-space:nowrap" data-act="pa-signout">Sign out</button></div>
     <div class="portal-wrap">
     <nav class="portal-nav" aria-label="Admin sections"><div class="portal-brand">🛡️ Shelfmates <b>Admin</b></div>
@@ -6106,8 +6171,15 @@ function renderPortal() {
 }
 function paintPortalMain() {
   const m = document.getElementById('portal-main'); if (!m) return;
+  if (adm.menu) { m.innerHTML = portalMenuHTML(); return; }
   const t = PORTAL_TABS.find(x => x[0] === adm.tab) || PORTAL_TABS[0];
   m.innerHTML = `<h1 class="portal-h">${t[1]} ${t[2]}</h1>${adminBodyHTML()}`;
+}
+/* phone: every section as a tile, with a count where there's one worth knowing */
+function portalMenuHTML() {
+  const a = adm.data || {};
+  const badge = { overview: '', people: a.users, clubs: a.groups, books: a.books, posts: a.posts, feedback: adm.fbNew ? `${adm.fbNew} new` : '', bin: a.bin || '' };
+  return `<div class="adm-tiles">${PORTAL_TABS.map(([k, ic, l]) => `<button class="adm-tile ${k === 'feedback' && adm.fbNew ? 'alert' : ''}" data-act="adm-tab" data-id="${k}"><span class="at-ic" aria-hidden="true">${ic}</span><span class="at-l">${l}</span>${badge[k] ? `<span class="at-n">${badge[k]}</span>` : ''}</button>`).join('')}</div>`;
 }
 if (PORTAL) { const _rs = renderSheet; renderSheet = function () { _rs(); if (window.__pulled && isAdmin) paintPortalMain(); }; }
 
@@ -6158,10 +6230,7 @@ function notifyHTML() {
       <label class="hb-label" for="ms-counts">Member counts to celebrate</label>
       <input class="hb-input" id="ms-counts" value="${esc((ms.counts || []).join(', '))}" placeholder="10, 25, 50, 100" inputmode="numeric">
       <div class="small" style="margin-top:.3rem">Numbers separated by commas.</div>
-      <label class="hb-label" for="ms-text">Message</label>
-      <input class="hb-input" id="ms-text" maxlength="200" value="${esc(ms.text || '')}">
-      <div class="small" style="margin-top:.3rem"><b>{club}</b> becomes the club's name, <b>{n}</b> the member count.</div>
-      <div class="notif-preview" aria-label="Preview"><b>🎉 ${esc(ex)}</b><span>${fillT(ms.text)}</span></div>
+      <div class="notif-preview" aria-label="What members see"><b>🎉 ${esc(ex)}</b><span>${fillT(msDefault().text)}</span></div>
       <div class="actions"><button class="btn primary" data-act="ms-save">Save milestones</button></div>
     </div>
     ${(adm.msList || []).length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Club</th><th>Reached</th><th>When</th><th>Notified</th></tr></thead><tbody>
@@ -6171,9 +6240,9 @@ function notifyHTML() {
       <p class="sub" style="margin-top:0">Goes to that club's members who have "Club celebrations" on. Send a test to yourself first.</p>
       <label class="hb-label" for="cs-club">Club</label>
       <select class="hb-input" id="cs-club" data-cs="club"><option value="">Choose a club…</option>${clubs.map(c => `<option value="${c.id}" ${cs.club === c.id ? 'selected' : ''}>${esc(c.name)} · ${c.members.length} ${c.members.length === 1 ? 'member' : 'members'}</option>`).join('')}</select>
-      <label class="hb-label" for="cs-title">Title</label>
+      <label class="hb-label" for="cs-title">Title <span class="small">(required)</span></label>
       <input class="hb-input" id="cs-title" data-cs="title" maxlength="80" value="${esc(cs.title)}" placeholder="${esc(csClub ? '🎉 ' + csClub.name : '🎉 Your club')}">
-      <label class="hb-label" for="cs-body">Message</label>
+      <label class="hb-label" for="cs-body">Message <span class="small">(optional)</span></label>
       <textarea class="hb-input" id="cs-body" data-cs="body" rows="3" maxlength="240" placeholder="e.g. We just crossed 10 members! Thanks for reading together 📚">${esc(cs.body)}</textarea>
       <div class="actions"><button class="btn" data-act="cs-send" data-test="1">Send a test to me</button><button class="btn primary" data-act="cs-send">Send to members</button></div>
     </div>`;
@@ -6190,47 +6259,47 @@ const FEATURES = [
   ['story', '📈 Reading story', 'The Me row and the link under Today']];
 const FEATURE_NAMES = { shelf: '📚 Shelf and progress', thoughts: '💬 Thoughts and likes', invites: '👥 Clubs created or joined', timer: '⏱ Reading timer', journal: '📓 Journal', lines: '✍️ Lines', cards: '📸 Share cards', reminder: '⏰ Reminder taps', clubreads: '📖 Club reads', goal: '🎯 Daily goal', readalong: '🟢 Read along', calendar: '🗓️ Calendar', milestone: '🎉 Milestone banner', stamps: '🏅 Stamps page', moods: '🎨 Mood changed', sounds_off: '🔕 Turned sounds off', story: '📈 Reading story', demo: '🧪 Demo club opened', amazon: '🛒 Amazon taps' };
 const LANG_HINT = 'Separate words with commas. Whole words only.';
+function langCheckHTML() {
+  const le = (adm.settings || {}).lang_extra || {};
+  return `<div class="section-label" style="margin-top:1.6rem">🧼 Language check</div>
+    <p class="sub" style="margin-top:0">Shelfmates checks thoughts against its own built-in word lists. Add extra words here only if something slips through. ${LANG_HINT}</p>
+    <label class="hb-label" for="lang-strong">"Post anyway?" nudge</label><textarea class="hb-input" id="lang-strong" rows="2">${esc((le.strong || []).join(', '))}</textarea>
+    <label class="hb-label" for="lang-block">Not allowed</label><textarea class="hb-input" id="lang-block" rows="2">${esc((le.block || []).join(', '))}</textarea>
+    <div class="actions"><button class="btn primary" data-act="lang-save">Save words</button></div>`;
+}
 function settingsHTML() {
   const s = adm.settings || {}, pop = { save: true, install: true, ...(s.popups || {}) }, le = s.lang_extra || {};
-  const picks = adm.picks || (adm.picks = (Array.isArray(s.staff_picks) && s.staff_picks.length ? s.staff_picks : STAFF_PICKS_ALL.map(x => ({ title: x.title, author: x.author, isbn: ((x.coverUrl || '').match(/isbn\/([0-9Xx]+)/) || [])[1] || '', pages: x.pages, genre: x.genre }))).map(x => ({ ...x })));
+  const picks = adm.picks || (adm.picks = (Array.isArray(s.staff_picks) && s.staff_picks.length ? s.staff_picks : STAFF_PICKS_ALL.slice(0, 10).map(x => ({ title: x.title, author: x.author, isbn: ((x.coverUrl || '').match(/isbn\/([0-9Xx]+)/) || [])[1] || '', pages: x.pages, genre: x.genre }))).map(x => ({ ...x })));
   const sw = (id, on, t, sub) => `<label class="mrow static"><span class="mt">${t}<small>${sub}</small></span><span class="switch"><input type="checkbox" id="${id}" ${on ? 'checked' : ''} aria-label="${esc(t)}"><span></span></span></label>`;
   return `<p class="sub" style="margin-top:0">Changes reach people the next time they open the app.</p>
     <div class="section-label">Once-a-day pop-ups</div>
     <div class="mgroup" style="margin-top:0">${sw('set-pop-save', pop.save !== false, '☁️ "Save your shelf" for guests', 'Asks guests to create a free account, at most once a day')}
       ${sw('set-pop-install', pop.install !== false, '📲 "Install the app"', 'Asks signed-in phone users in a browser to install, at most once a day')}</div>
-    <div class="actions"><button class="btn primary" data-act="set-pop">Save pop-ups</button></div>
 
     <div class="section-label">🧩 Features</div>
     <p class="sub" style="margin-top:0">Off hides a feature for everyone. Nobody's data is deleted: switch it back on and it's all there. Demo clubs and the Amazon button have their own settings.</p>
     <div class="mgroup" style="margin-top:0">${FEATURES.map(([k, t, sub]) => sw('set-feat-' + k, (s.features || {})[k] !== false, t, sub)).join('')}</div>
-    <div class="actions"><button class="btn primary" data-act="set-feat">Save features</button></div>
 
     <div class="section-label">📣 WhatsApp channel</div>
     <p class="sub" style="margin-top:0">For product news. When a link is saved, "What's new" appears on the Me tab and the About page. Leave it empty to hide it.</p>
     <label class="sr" for="set-wa">WhatsApp channel link</label>
     <input class="hb-input" id="set-wa" type="url" inputmode="url" placeholder="https://whatsapp.com/channel/…" value="${esc((s.whatsapp || {}).url || '')}">
-    <div class="actions"><button class="btn primary" data-act="set-wa">Save link</button></div>
 
     <div class="section-label">🛒 Amazon affiliate</div>
     <p class="sub" style="margin-top:0">Your Associate ID, added to every "Buy on Amazon" link on book cards. Leave it empty and save to hide the buttons.</p>
     <label class="sr" for="set-amz">Amazon Associate ID</label>
     <input class="hb-input" id="set-amz" placeholder="shelfmates01-21" value="${esc(s.amazon ? s.amazon.tag || '' : AMAZON_DEFAULT)}">
-    <div class="actions"><button class="btn primary" data-act="set-amz">Save ID</button></div>
 
-    <div class="section-label">⭐ Staff picks · ${picks.length}</div>
-    <p class="sub" style="margin-top:0">Shown in Clubs (for people with no clubs yet) and "Need ideas?" when there aren't enough popular books yet. Six are shown each week, rotating.</p>
+    <div class="section-label">⭐ Staff picks · ${picks.length} of 10</div>
+    <p class="sub" style="margin-top:0">Shown in Clubs (for people with no clubs yet) and "Need ideas?" when there aren't enough popular books yet. Six are shown each week, rotating. Keep it to 10.</p>
     <div class="card tbl-wrap"><table class="tbl picks"><thead><tr><th>Title</th><th>Author</th><th>ISBN (for the cover)</th><th>Pages</th><th>Genre</th><th></th></tr></thead><tbody>
       ${picks.map((p, i) => `<tr><td><input class="hb-input" data-pk="${i}.title" value="${esc(p.title || '')}" aria-label="Title"></td><td><input class="hb-input" data-pk="${i}.author" value="${esc(p.author || '')}" aria-label="Author"></td>
         <td><input class="hb-input" data-pk="${i}.isbn" value="${esc(p.isbn || '')}" aria-label="ISBN" inputmode="numeric"></td><td><input class="hb-input" data-pk="${i}.pages" value="${esc(p.pages || '')}" aria-label="Pages" inputmode="numeric" style="width:5rem"></td>
         <td><select class="hb-input" data-pk="${i}.genre" aria-label="Genre"><option value="">—</option>${GENRES.map(([v, l]) => `<option value="${v}" ${p.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></td>
         <td><button class="iconbtn" style="border:none" aria-label="Remove ${esc(p.title || 'this book')}" data-act="pk-del" data-id="${i}">✕</button></td></tr>`).join('')}</tbody></table></div>
-    <div class="actions"><button class="btn" data-act="pk-add">＋ Add a book</button><button class="btn primary" data-act="pk-save">Save staff picks</button>${Array.isArray(s.staff_picks) && s.staff_picks.length ? '<button class="btn danger" data-act="pk-reset">Use the built-in list</button>' : ''}</div>
+    <div class="actions"><button class="btn" data-act="pk-add">＋ Add a book</button>${Array.isArray(s.staff_picks) && s.staff_picks.length ? '<button class="btn danger" data-act="pk-reset">Use the built-in list</button>' : ''}</div>
 
-    <div class="section-label">🧼 Language check: extra words</div>
-    <p class="sub" style="margin-top:0">Added to the built-in lists. ${LANG_HINT}</p>
-    <label class="hb-label" for="lang-strong">"Post anyway?" nudge</label><textarea class="hb-input" id="lang-strong" rows="2">${esc((le.strong || []).join(', '))}</textarea>
-    <label class="hb-label" for="lang-block">Not allowed</label><textarea class="hb-input" id="lang-block" rows="2">${esc((le.block || []).join(', '))}</textarea>
-    <div class="actions"><button class="btn primary" data-act="lang-save">Save words</button></div>`;
+    <div class="adm-savebar"><span class="small" id="set-dirty">${adm.setDirty ? 'Unsaved changes' : 'All changes saved'}</span><button class="btn primary" data-act="set-all" ${adm.setDirty ? '' : 'disabled'}>Save changes</button></div>`;
 }
 async function setSetting(key, value, okMsg) {
   if (!(await admRun('admin_setting_set', { p_key: key, p_value: value }, okMsg))) return false;
@@ -6246,16 +6315,14 @@ Object.assign(actions, {
   'pv-open'(k) { window.open('./?preview=' + encodeURIComponent(k), '_blank'); },
   async 'ms-save'() {
     const counts = [...new Set((document.getElementById('ms-counts').value || '').split(/[,\s]+/).map(Number).filter(n => Number.isInteger(n) && n > 1 && n < 100000))].sort((a, b) => a - b);
-    const text = (document.getElementById('ms-text').value || '').trim();
     if (!counts.length) { toast('Add at least one number, like 10'); return; }
-    if (!text) { toast('Write a message'); return; }
-    await setSetting('milestones', { on: document.getElementById('ms-on').checked, counts, text }, 'Milestones saved');
+    await setSetting('milestones', { on: document.getElementById('ms-on').checked, counts }, 'Milestones saved');
   },
   async 'cs-send'(_, el) {
     const cs = adm.cs || {}, c = (adm.clubsAll || []).find(x => x.id === cs.club), test = !!el.dataset.test;
     if (!c) { toast('Choose a club'); return; }
-    const title = (cs.title || '').trim() || '🎉 ' + c.name, body = (cs.body || '').trim();
-    if (!body) { toast('Write a message'); document.getElementById('cs-body')?.focus(); return; }
+    const title = (cs.title || '').trim(), body = (cs.body || '').trim() || `Open ${c.name} to see what's new`;
+    if (!title) { toast('Write a title'); document.getElementById('cs-title')?.focus(); return; }
     if (!test && !confirm(`Send "${title}" to members of ${c.name} who have club celebrations on?`)) return;
     toast('Sending…');
     const { data, error } = await sb.functions.invoke('reading-reminders', { body: { club_send: { group_id: c.id, title, body, test } } });
@@ -6277,23 +6344,37 @@ Object.assign(actions, {
   },
   async 'set-feat'() { await setSetting('features', Object.fromEntries(FEATURES.map(([k]) => [k, !!document.getElementById('set-feat-' + k)?.checked])), 'Features saved'); },
   async 'set-pop'() { await setSetting('popups', { save: document.getElementById('set-pop-save').checked, install: document.getElementById('set-pop-install').checked }, 'Pop-ups saved'); },
-  'pk-add'() { adm.picks.push({ title: '', author: '', isbn: '', pages: '', genre: '' }); paintPortalMain(); const ins = document.querySelectorAll('[data-pk$=".title"]'); ins[ins.length - 1]?.focus(); },
-  'pk-del'(i) { adm.picks.splice(+i, 1); paintPortalMain(); },
+  'pk-add'() { if (adm.picks.length >= 10) { toast('Keep it to 10 books. Remove one first'); return; } adm.setDirty = true; adm.picks.push({ title: '', author: '', isbn: '', pages: '', genre: '' }); paintPortalMain(); const ins = document.querySelectorAll('[data-pk$=".title"]'); ins[ins.length - 1]?.focus(); },
+  'pk-del'(i) { adm.setDirty = true; adm.picks.splice(+i, 1); paintPortalMain(); },
   async 'pk-save'() {
     const list = adm.picks.map(p => ({ title: String(p.title || '').trim(), author: String(p.author || '').trim(), isbn: String(p.isbn || '').replace(/[^0-9Xx]/g, ''), pages: parseInt(p.pages, 10) || 0, genre: p.genre || '' })).filter(p => p.title);
     if (list.length < 6) { toast('Keep at least 6 books, so each week has a full row'); return; }
     if (await setSetting('staff_picks', list, 'Staff picks saved')) { adm.picks = null; paintPortalMain(); }
   },
   async 'pk-reset'() { if (!confirm('Go back to the built-in staff picks?')) return; if (await setSetting('staff_picks', [], 'Using the built-in list')) { adm.picks = null; paintPortalMain(); } },
+  async 'set-all'() {
+    const tag = (document.getElementById('set-amz')?.value || '').trim(), url = (document.getElementById('set-wa')?.value || '').trim();
+    if (tag && !/^[A-Za-z0-9-]{3,40}$/.test(tag)) { toast('That doesn\'t look like an Associate ID, like shelfmates01-21'); return; }
+    if (url && !/^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(url)) { toast('The WhatsApp link should look like https://whatsapp.com/channel/…'); return; }
+    const picks = adm.picks.map(p => ({ title: String(p.title || '').trim(), author: String(p.author || '').trim(), isbn: String(p.isbn || '').replace(/[^0-9Xx]/g, ''), pages: parseInt(p.pages, 10) || 0, genre: p.genre || '' })).filter(p => p.title);
+    if (picks.length < 6 || picks.length > 10) { toast('Staff picks: keep between 6 and 10 books'); return; }
+    adm.quiet = true;
+    const ok = await setSetting('popups', { save: document.getElementById('set-pop-save').checked, install: document.getElementById('set-pop-install').checked })
+      && await setSetting('features', Object.fromEntries(FEATURES.map(([k]) => [k, !!document.getElementById('set-feat-' + k)?.checked])))
+      && await setSetting('whatsapp', { url }) && await setSetting('amazon', { tag }) && await setSetting('staff_picks', picks);
+    adm.quiet = false;
+    if (ok) { adm.setDirty = false; adm.picks = null; toast('Settings saved'); paintPortalMain(); }
+  },
   async 'lang-save'() { await setSetting('lang_extra', { strong: wordList('lang-strong'), block: wordList('lang-block') }, 'Words saved'); }
 });
 document.addEventListener('input', e => {
   const t = e.target; if (!PORTAL || !t.dataset) return;
+  if (adm.tab === 'settings' && t.closest && t.closest('#portal-main') && !adm.setDirty) { adm.setDirty = true; const d = document.getElementById('set-dirty'); if (d) d.textContent = 'Unsaved changes'; d?.nextElementSibling?.removeAttribute('disabled'); }
   if (t.dataset.pk && adm.picks) { const [i, f] = t.dataset.pk.split('.'); adm.picks[+i][f] = t.value; }
   if (t.dataset.cs) { adm.cs = adm.cs || {}; adm.cs[t.dataset.cs] = t.value; if (t.dataset.cs === 'club') paintPortalMain(); }
   if (t.dataset.admLogq) { adm.logQ = t.value; const pos = t.selectionStart; paintPortalMain(); const n = document.getElementById('adm-logq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } }
 });
-document.addEventListener('change', e => { const t = e.target; if (PORTAL && t.dataset && 'portalSec' in t.dataset) { actions['adm-tab'](t.value); return; } if (PORTAL && t.dataset && t.dataset.pk && adm.picks) { const [i, f] = t.dataset.pk.split('.'); adm.picks[+i][f] = t.value; } });
+document.addEventListener('change', e => { const t = e.target; if (PORTAL && adm.tab === 'settings' && t.closest && t.closest('#portal-main') && !adm.setDirty) { adm.setDirty = true; const d = document.getElementById('set-dirty'); if (d) d.textContent = 'Unsaved changes'; d?.nextElementSibling?.removeAttribute('disabled'); } if (PORTAL && t.dataset && t.dataset.pk && adm.picks) { const [i, f] = t.dataset.pk.split('.'); adm.picks[+i][f] = t.value; } });
 /*}ADMIN*/
 (async function init() {
   setTimeout(() => { try { const f = sessionStorage.getItem('sm.flash'); if (f) { sessionStorage.removeItem('sm.flash'); toast(f); } } catch (e) {} }, 1200);
@@ -6334,7 +6415,7 @@ document.addEventListener('change', e => { const t = e.target; if (PORTAL && t.d
     const qs = new URLSearchParams(location.search), pvKind = qs.get('preview');
     const fromLink = !PORTAL && openFromLink(qs);
     if (!PORTAL) { countOpen(); evOpen(); setTimeout(evFlush, 1500); if (fromLink || pvKind) dailyPending = false; else setTimeout(dailyAsk, 900); }
-    if (pvKind && isAdmin && PREVIEWS[pvKind]) { try { history.replaceState(null, '', location.pathname); } catch (e) {} startPreview(pvKind); }
+    if (pvKind && isAdmin && PREVIEWS[pvKind]) { window.__pvFromAdmin = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} startPreview(pvKind); }
     if (!db && pendingJoin) {
       const { data } = await sb.rpc('club_preview', { p_code: pendingJoin });
       const row = Array.isArray(data) ? data[0] : data;
