@@ -132,6 +132,8 @@ img { max-width: 100%; }
 .iconbtn { background: none; border: 1px solid var(--line); border-radius: var(--radius-md); width: 2.4rem; height: 2.4rem; font-size: 1.1rem; cursor: pointer; flex-shrink: 0; color: var(--ink); position: relative; display: inline-flex; align-items: center; justify-content: center; }
 .iconbtn::after { content: ''; position: absolute; inset: -4px; }
 .syncdot { position: absolute; top: 4px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--green); }
+.guest-chip { display: inline-flex; align-items: center; gap: .35rem; border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: var(--radius-pill); padding: .4rem .85rem; font: inherit; font-size: .85rem; margin: 0 0 .7rem; cursor: pointer; }
+.guest-chip b { color: var(--accent-text); font-weight: 600; } .guest-chip.sm { font-size: .78rem; padding: .25rem .7rem; margin: .35rem 0 0; }
 .syncdot.pending { background: var(--warning); } .syncdot.error { background: var(--red); }
 .link { background: none; border: none; color: var(--accent-text); font-weight: 600; font-size: .88rem; padding: .6rem .3rem; min-height: 2.6rem; cursor: pointer; }
 .btn { min-height: 2.6rem; }
@@ -2195,7 +2197,7 @@ function editableFcover(b) {
   </label>`;
 }
 const clubBadge = (g, cls = '') => g && g.photo ? `<img class="club-badge ${cls}" src="${esc(g.photo)}" alt="" loading="lazy">` : `<span class="club-badge ${cls}" aria-hidden="true">${g && g.emoji ? esc(g.emoji) : initial(g ? g.name : '?')}</span>`;
-const avatar = (u, cls = '') => u && u.emoji && !u.avatar ? `<span class="av ${cls}" style="font-size:1.05em">${esc(u.emoji)}</span>` : u && u.avatar ? `<img class="av ${cls}" src="${esc(u.avatar)}" alt="" style="object-fit:cover;padding:0">` : `<span class="av ${cls} ${u && u.id === ME ? 'me' : ''}">${initial(u ? u.name : '?')}</span>`;
+const avatar = (u, cls = '') => u && u.emoji && !u.avatar ? `<span class="av ${cls}" style="font-size:1.05em">${esc(u.emoji)}</span>` : u && u.avatar ? `<img class="av ${cls}" src="${esc(u.avatar)}" alt="" style="object-fit:cover;padding:0">` : `<span class="av ${cls} ${u && u.id === ME ? 'me' : ''}">${u && u.id === ME && needName() ? '👤' : initial(u ? u.name : '?')}</span>`;
 const postPill = p => p.kind === 'line' ? '<span class="pill info">✍️ a line</span>' : reactionPill(p.reaction);
 const reactionPill = k => REACT[k] ? `<span class="pill ${REACT[k].pill}">${REACT[k].emoji} ${REACT[k].label}</span>` : '';
 document.addEventListener('error', e => {
@@ -2295,9 +2297,9 @@ function welcomeHTML() {
       <div class="mrow static"><span class="mi">🧭</span><span class="mt">Discover<small>through friends, coworkers and family</small></span></div>
       <div class="mrow static"><span class="mi">⏱</span><span class="mt">Build the habit<small>a calm reading timer, and a gentle reminder on the days you pick</small></span></div>
     </div>
-    <label class="hb-label" for="ob-name">What should your clubs call you?</label>
-    <input class="hb-input" id="ob-name" placeholder="Your first name" autocomplete="given-name" maxlength="40" enterkeyhint="go">
-    <button class="btn primary block" style="margin-top:.7rem" data-act="onboard">${pendingJoin ? 'Join the club' : 'Continue as guest'}</button>
+    ${pendingJoin ? `<label class="hb-label" for="ob-name">What should your club call you?</label>
+    <input class="hb-input" id="ob-name" placeholder="Your first name" autocomplete="given-name" maxlength="40" enterkeyhint="go">` : ''}
+    <button class="btn primary block" style="margin-top:.7rem" data-act="onboard">${pendingJoin ? 'Join the club' : 'Start reading'}</button>
     <p class="sub" style="text-align:center;margin:.5rem 0 1rem">No sign-up needed. Save your shelf with an account anytime.<br><span class="small">See our <a href="terms.html" target="_blank" rel="noopener">club rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</span></p>
     <div class="mgroup">
       ${CLOUD ? `<button class="mrow" data-act="w-create"><span class="mi">☁️</span><span class="mt">Create free account<small>Use your books on any phone or laptop</small></span><span class="mc">›</span></button>` : ''}
@@ -2375,6 +2377,7 @@ function homeHTML() {
   return `
     ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates & Me as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="install-show">Show me</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="install-dismiss">✕</button></div>` : remindOfferHTML()}
+    ${isGuest() ? `<button class="guest-chip" data-act="cele-save"><span aria-hidden="true">👤</span> Guest · <b>Save your shelf</b> <span aria-hidden="true">›</span></button>` : ''}
     <div class="home-grid"><div class="home-left">${readingNowHTML()}${todayCardHTML()}</div><div class="home-right">
     ${fromClubsHTML()}
     </div></div>`;
@@ -3885,7 +3888,8 @@ function meHTML() {
   const bits = [fin ? `${fin} ${fin === 1 ? 'book' : 'books'} finished in ${yr}` : (() => { const r = myBooks().find(b => b.status === 'reading' && !b.demo); return r ? `Reading ${esc(r.title.length > 28 ? r.title.slice(0, 27) + '…' : r.title)}` : 'Just getting started'; })(), mins ? fmtMins(mins) + ' reading' : '', nStamps && feat('stamps') ? `<button class="link" style="padding:0;font-size:inherit" data-act="settings" data-id="stamps">🏅 ${nStamps} ${nStamps === 1 ? 'stamp' : 'stamps'}</button>` : ''].filter(Boolean);
   return `<div class="card me-head">
       <button class="me-av" data-act="settings" data-id="profile" aria-label="Edit your profile">${avatar(db.me, 'lg')}</button>
-      <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${esc(db.me.name)}</div>
+      <div class="grow" style="min-width:0"><div class="item-title" style="font-size:1.2rem">${needName() ? 'Guest' : esc(db.me.name)}</div>
+        ${isGuest() ? `<button class="guest-chip sm" data-act="cele-save">Not signed up · <b>Save your shelf</b> ›</button>` : ''}
         ${db.me.bio ? `<div class="sub" style="margin:.1rem 0 0">${esc(db.me.bio)}</div>` : ''}
         <div class="meta" style="margin-top:.3rem">${bits.map((b, i) => i ? `<span style="white-space:nowrap">· ${b}</span>` : b).join(' ')}</div></div>
       <button class="btn" data-act="settings" data-id="profile">Edit</button>
@@ -4165,14 +4169,14 @@ ${settingsRootHTML(false)}        ${close()}`;
   }
   if (ui.sheet === 'w-join') {
     inner = `${title('Join with code')}<p class="sub">Type the club code a friend sent you.</p>
-      ${db ? '' : `<label class="hb-label" for="wj-name">Your name</label><input class="hb-input" id="wj-name" maxlength="40" autocomplete="given-name">`}
-      <label class="hb-label" for="wj-code">Club code</label><input class="hb-input" id="wj-code" autocapitalize="off" autocomplete="off" style="letter-spacing:.2rem;text-transform:uppercase" placeholder="e.g. K7M2QA">
+      ${db ? nameFieldHTML() : `<label class="hb-label" for="wj-name">Your name</label><input class="hb-input" id="wj-name" maxlength="40" autocomplete="given-name">`}
+      <label class="hb-label" for="wj-code">Club code</label><input class="hb-input" id="wj-code" autocapitalize="off" autocomplete="off" style="letter-spacing:.2rem;text-transform:uppercase" placeholder="e.g. K7M2QA" value="${esc(d.code || '')}">
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="w-join-save">Join</button></div>`;
   }
 
   /* ---- clubs ---- */
   if (ui.sheet === 'create') {
-    inner = `${title('Start a club')}
+    inner = `${title('Start a club')}${nameFieldHTML()}
       <label class="hb-label" for="g-name">Club name</label><input class="hb-input" id="g-name" maxlength="40" placeholder="e.g. Weekend Readers" enterkeyhint="done">
       <p class="sub">You'll get a link and a code to invite people next.</p>
       ${termsBox('terms-club')}
@@ -4737,6 +4741,17 @@ function saveFromOther(x, userId) {
 /* ============================================================
    Actions
    ============================================================ */
+/* guests start without a name; we ask only when a club needs one */
+const GUEST_NAME = 'Reader';
+const needName = () => !!(db && db.me.noName && db.me.name === GUEST_NAME);
+const isGuest = () => CLOUD && !!db && !signedInEmail();
+const nameFieldHTML = () => needName() ? `<label class="hb-label" for="club-me">What should your clubs call you?</label><input class="hb-input" id="club-me" maxlength="40" placeholder="Your first name" autocomplete="given-name">` : '';
+function takeName() {
+  if (!needName()) return true;
+  const el = document.getElementById('club-me'), n = (el && el.value || '').trim();
+  if (!n) { toast('Add your name so your club knows you'); el && el.focus(); return false; }
+  db.me.name = n; delete db.me.noName; save(); return true;
+}
 function startApp(name) {
   db = seed(name); applyDemos(); save();
   ui.tab = 'home'; render();
@@ -4755,8 +4770,10 @@ const actions = {
   'cele-share'(id) { document.getElementById('cele-root').innerHTML = ''; composeFor(id); },
   undo() { const f = toastUndo; toastUndo = null; document.getElementById('toast').classList.add('hide'); if (f) f(); },
   async onboard() {
-    const name = document.getElementById('ob-name').value.trim();
-    if (!name) { toast('Add your name to continue'); document.getElementById('ob-name').focus(); return; }
+    const box = document.getElementById('ob-name');
+    if (!box) { startApp(GUEST_NAME); db.me.noName = true; save(); await finishOnboard(); return; }   // no name needed until they join or start a club
+    const name = box.value.trim();
+    if (!name) { toast('Add your name to continue'); box.focus(); return; }
     startApp(name); await finishOnboard();
   },
   about() { openSheet('about'); },
@@ -4806,7 +4823,7 @@ const actions = {
       const name = document.getElementById('wj-name').value.trim();
       if (!name) { toast('Add your name'); return; }
       pendingJoin = code; ui.sheet = null; startApp(name); await finishOnboard();
-    } else { ui.sheet = null; render(); await joinByCode(code); }
+    } else { if (!takeName()) return; ui.sheet = null; render(); await joinByCode(code); }
   },
   tab(id) { ui.tab = id; ui.clubPage = null; render(); scrollTo(0, 0); },
   shelf(id) { ui.shelfTab = id; render(); },
@@ -4918,7 +4935,7 @@ const actions = {
   'name-save'() {
     const n = document.getElementById('s-name').value.trim();
     if (!n) { toast("Name can't be empty"); return; }
-    db.me.name = n; save(); render(); backToMenu(); toast('Saved');
+    db.me.name = n; delete db.me.noName; save(); render(); backToMenu(); toast('Saved');
   },
   'goal-set'(id) { use('goal'); const prev = db.me.goal || 0; ui.goalBox = false; db.me.goal = +id; save(); render(); toast(+id ? `Daily goal: ${id} ${goalUnit() === 'min' ? 'min' : 'pages'} a day` : 'No daily goal', () => { db.me.goal = prev; save(); render(); }); },
   'goal-unit'(id) {
@@ -4966,6 +4983,7 @@ const actions = {
   'create-save'() {
     const name = document.getElementById('g-name').value.trim();
     if (!name) { toast('Give your club a name'); return; }
+    if (!takeName()) return;
     if (!termsOk('terms-club')) return;
     const g = { id: uid(), name, code: joinCode(), members: [ME], createdBy: ME, createdAt: Date.now() };
     const wasSolo = isSolo();
@@ -5519,7 +5537,8 @@ applyDisplay();
     if (PORTAL && authUser) { const { data: a } = await sb.rpc('am_i_admin'); isAdmin = !!a; }   // admin accounts may have no reading profile
     window.__pulled = true;
     ui.loading = false;
-    if (db && pendingJoin) await joinByCode(pendingJoin);
+    if (db && pendingJoin && needName()) { const c = pendingJoin; pendingJoin = null; try { history.replaceState(null, '', location.pathname); } catch (e) {} render(); openSheet('w-join', { code: c }); }
+    else if (db && pendingJoin) await joinByCode(pendingJoin);
     else render();
     const qs = new URLSearchParams(location.search), pvKind = qs.get('preview');
     const fromLink = !PORTAL && openFromLink(qs);
