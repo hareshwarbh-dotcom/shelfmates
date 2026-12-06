@@ -1253,7 +1253,7 @@ function remindPageHTML(title, subEnd, part) {
   const blocked = pushSupported() && Notification.permission === 'denied', off = !pushSupported() || blocked;
   const note = !pushSupported() ? `<div class="banner info"><span class="b-icon">ℹ️</span><div class="sub" style="color:var(--ink)">This browser can't show notifications. Try Chrome on Android, or the installed app on iPhone.</div></div>`
     : pushNeedsInstall() ? `<div class="banner info"><span class="b-icon">📲</span><div class="grow"><div class="sub" style="color:var(--ink)">On iPhone, notifications work in the <b>installed app</b> (iOS 16.4 or newer).</div><div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="set-page" data-id="install">Install as app</button></div></div></div>`
-    : blocked ? `<div class="banner info"><span class="b-icon">🔕</span><div class="sub" style="color:var(--ink)">Notifications are blocked for Shelfmates & Mes. Turn them on in your phone's settings (Settings → Notifications), then come back here.</div></div>` : '';
+    : blocked ? `<div class="banner info"><span class="b-icon">🔕</span><div class="sub" style="color:var(--ink)">Notifications are blocked for Shelfmates & Me. Turn them on in your phone's settings (Settings → Notifications), then come back here.</div></div>` : '';
   const quick = [['Every day', [0, 1, 2, 3, 4, 5, 6]], ['Weekdays', [1, 2, 3, 4, 5]], ['Weekends', [0, 6]]];
   const g = db.me.goal || 0, gu = goalUnit(), goals = gu === 'min' ? [0, 15, 20, 30, 45, 60] : [0, 10, 20, 30, 50], unitW = gu === 'min' ? 'min' : 'pages';
   const custom = g && !goals.includes(g);
@@ -1264,7 +1264,7 @@ function remindPageHTML(title, subEnd, part) {
     <div class="chips" style="margin:0">${goals.map(x => `<button class="chip sm ${g === x && !ui.goalBox ? 'on' : ''}" data-act="goal-set" data-id="${x}">${x ? x + ' ' + unitW : 'Off'}</button>`).join('')}
       <button class="chip sm ${custom || ui.goalBox ? 'on' : ''}" data-act="goal-custom">${custom && !ui.goalBox ? g + ' ' + unitW : 'Other…'}</button></div>
     ${ui.goalBox ? `<div class="row" style="gap:.5rem;margin-top:.55rem"><input id="goal-num" type="number" inputmode="numeric" min="1" max="${gu === 'min' ? 600 : 1000}" value="${g || ''}" placeholder="${gu === 'min' ? 'e.g. 25' : 'e.g. 15'}" aria-label="${gu === 'min' ? 'Minutes' : 'Pages'} a day" style="width:6.5rem"><span class="sub">${unitW} a day</span><button class="btn accent" style="margin-left:auto" data-act="goal-custom-save">Set goal</button></div>` : ''}
-    <p class="small" style="margin:.4rem .1rem 0">${gu === 'min' ? 'Counts the time on your reading timer. Pages you log without the timer count about 1.5 min each. ' : ''}Optional. No streaks, no pressure.</p>`;
+    <p class="small" style="margin:.4rem .1rem 0">${gu === 'min' ? 'Minutes come from your reading timer. Optional, no streaks, no pressure.' : 'Optional. No streaks, no pressure.'}</p>`;
   const head = part === 'habit' ? `${title('Reading habit')}${goalHTML}` : part === 'clubs' ? `${title('Club notifications')}${note}` : `${title('Notifications')}${note}`;
   return `${head}
     ${part === 'clubs' ? '' : `${part === 'habit' ? note : ''}<div class="section-label">⏰ Reading reminder</div>
@@ -3239,7 +3239,7 @@ document.addEventListener('input', e => {
   if (t.id === 'cr-text') ui.crDraft = t.value;
   if (t.id === 'cr-page') { ui.crPage = t.value; const sp = document.getElementById('cr-spoil'); if (sp && !sp.checked) { sp.checked = true; ui.crSpoil = true; } }
 });
-document.addEventListener('click', e => { if (e.target.closest && e.target.closest('.amz-btn')) use('amazon'); }, true);
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('.amz-btn'); if (a) use('amazon|' + (a.dataset.t || '').slice(0, 120)); }, true);
 document.addEventListener('change', e => { if (e.target.id === 'cr-spoil') ui.crSpoil = e.target.checked; });
 
 /* ============================================================
@@ -3247,12 +3247,10 @@ document.addEventListener('change', e => { if (e.target.id === 'cr-spoil') ui.cr
    Reading time is private (like pages). Lines are private unless you share one.
    ============================================================ */
 const minutesOn = day => (db.log || []).filter(l => l.day === day).reduce((n, l) => n + (l.minutes || 0), 0);
-/* daily goal: pages a day (default) or minutes a day. Minutes come from the timer; pages logged without it count ~1.5 min each */
+/* daily goal: pages a day (default) or minutes a day. Each counts only what was tracked: pages logged, or minutes on the timer */
 const goalUnit = () => db.me.goalUnit === 'min' ? 'min' : 'pages';
 const goalOn = day => {
-  if (goalUnit() !== 'min') return pagesOn(day);
-  const timed = {}; (db.sessions || []).forEach(x => { if (x.start && dayStr(new Date(x.start)) === day) timed[x.bookId] = (timed[x.bookId] || 0) + (x.pages || 0); });
-  return (db.log || []).filter(l => l.day === day).reduce((n, l) => n + (l.minutes || 0) + Math.round(Math.max(0, (l.pages || 0) - (timed[l.bookId] || 0)) * 1.5), 0);
+  return goalUnit() === 'min' ? minutesOn(day) : pagesOn(day);
 };
 const goalTxt = n => goalUnit() === 'min' ? fmtMins(n) : `${n} ${n === 1 ? 'page' : 'pages'}`;
 const goalLeftMin = () => { const g = db.me.goal || 0; return goalUnit() === 'min' && g ? Math.max(0, g - goalOn(dayStr())) : 0; };
@@ -3649,7 +3647,7 @@ async function storyImage(span, withCovers = true) {
   }
   if (!covers.length) { x.fillStyle = '#C9C3F2'; x.font = `italic 400 40px ${serif}`; x.fillText('Reading at my own pace.', 80, top + 80); }
   if (s.lines[0]) { x.fillStyle = '#F4F1FF'; x.font = `italic 400 38px ${serif}`; const t = '“' + s.lines[0].text.slice(0, 70) + (s.lines[0].text.length > 70 ? '…' : '') + '”'; x.fillText(t, 80, 1160, W - 160); }
-  x.fillStyle = '#C9C3F2'; x.font = `400 30px ${sans}`; x.fillText('Read at your own pace · shelfmatesandme.pages.dev', 80, 1270);
+  x.fillStyle = '#C9C3F2'; x.font = `400 30px ${sans}`; x.fillText('Read at your own pace · ' + SHORT_LINK, 80, 1270);
   try { return await new Promise((res, rej) => { try { c.toBlob(b => b ? res(b) : rej(new Error('no image')), 'image/png'); } catch (e) { rej(e); } }); }
   catch (e) { if (withCovers) return storyImage(span, false); throw e; }
 }
@@ -3657,7 +3655,9 @@ async function storyImage(span, withCovers = true) {
 
 /* ---------- share cards: 1080×1920 story pictures (today's reading, finished, currently reading) ---------- */
 const SHORT_LINK = 'shelfmatesandme.cornerseat.dev';
-const cardLink = g => location.origin + location.pathname + (g ? `?join=${g.code}&from=card` : '?from=card');
+/* links people share always use the new address; local tests keep their own */
+const SHARE_BASE = () => /pages\.dev$|cornerseat\.dev$/.test(location.hostname) ? 'https://' + SHORT_LINK + '/' : location.origin + location.pathname;
+const cardLink = g => SHARE_BASE() + (g ? `?join=${g.code}&from=card` : '?from=card');
 const ordinal = n => n + ((n % 100 >= 11 && n % 100 <= 13) ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' }[n % 10] || 'th'));
 function finishedFacts(b) {
   const end = b.status === 'finished' ? (b.updatedAt || Date.now()) : Date.now(), y = new Date(end).getFullYear();
@@ -4365,7 +4365,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         ${fcover(x)}
         <div><h2 class="sheet-title" style="margin:0 0 .2rem">${esc(x.title)}</h2><div class="sub">${esc(x.author || '')}</div>
           <div class="small" style="margin-top:.3rem">${[x.pages || (info && info.pages) ? (x.pages || info.pages) + ' pages' : '', info && info.year ? 'First published ' + info.year : ''].filter(Boolean).join(' · ')}</div>
-          <div style="margin-top:.5rem">${mine && mine.status !== 'want' ? '<span class="pill ok">✓ On your shelf</span>' : saveBtn(x.title, d.k === 'x' ? 'save-pick' : d.k === 'p' ? 'save-post' : 'save-book', d.k === 'x' ? d.id : x.id, '🔖 Want to read', 'font-size:.85rem')}</div>${amazonUrl(x.title, x.author) ? `<a class="btn sm amz-btn" href="${esc(amazonUrl(x.title, x.author))}" target="_blank" rel="noopener sponsored">🛒 Buy on Amazon</a>${amzIndia() ? '<div class="small" style="margin-top:.2rem">Helps keep Shelfmates running</div>' : ''}` : ''}</div>
+          <div style="margin-top:.5rem">${mine && mine.status !== 'want' ? '<span class="pill ok">✓ On your shelf</span>' : saveBtn(x.title, d.k === 'x' ? 'save-pick' : d.k === 'p' ? 'save-post' : 'save-book', d.k === 'x' ? d.id : x.id, '🔖 Want to read', 'font-size:.85rem')}</div>${amazonUrl(x.title, x.author) ? `<a class="btn sm amz-btn" data-t="${esc(x.title)}" href="${esc(amazonUrl(x.title, x.author))}" target="_blank" rel="noopener sponsored">🛒 Buy on Amazon</a>${amzIndia() ? '<div class="small" style="margin-top:.2rem">Helps keep Shelfmates & Me running</div>' : ''}` : ''}</div>
       </div>
       <div class="section-label">About the book</div>
       ${!info ? '<div class="skel" style="height:.8rem;width:95%"></div><div class="skel" style="height:.8rem;width:85%;margin-top:.4rem"></div><div class="skel" style="height:.8rem;width:60%;margin-top:.4rem"></div>'
@@ -4618,7 +4618,7 @@ function composeFor(id) {
   Object.assign(ui.share, { bookId: id, editId: null });
   draftSave(); ui.sheet = null; ui.clubPage = null; ui.tab = 'share'; render(); openSheet('compose');
 }
-const inviteLink = g => location.origin + location.pathname + '?join=' + g.code;
+const inviteLink = g => SHARE_BASE() + '?join=' + g.code;
 
 /* ============================================================
    Admin dashboard (only for people on the admins list)
@@ -4648,7 +4648,7 @@ const adm = { tab: location.hash === '#viewas' ? 'viewas' : 'overview', q: '', d
 const fmtDate = t => t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: '2-digit' }) : '';
 /* ---------- usage and activity (supabase-update-22) ---------- */
 const PUSH_T = { reminder: 'Reading reminder', club: 'Club news', clubmates: 'Clubmate started a book', clubread: 'New club read', meetup: 'Meet-up reminder', clubread_msg: 'Club read messages' };
-const EV_GROUPS = { all: ['All', null], reading: ['📖 Reading', ['session', 'pages', 'finish']], shelf: ['📚 Shelf', ['add_book']], sharing: ['✍️ Sharing', ['post', 'line', 'like']],
+const EV_GROUPS = { all: ['All', null], reading: ['📖 Reading', ['session', 'pages', 'finish']], shelf: ['📚 Shelf', ['add_book', 'use']], sharing: ['✍️ Sharing', ['post', 'line', 'like']],
   clubs: ['👥 Clubs', ['join_club', 'create_club', 'read_join', 'read_msg']], accounts: ['☁️ Accounts', ['account']], push: ['🔔 Notifications', ['push_tap']] };
 function evText(e) {
   const b = `<i>${esc(e.ref || 'a book')}</i>`, n = e.n || 0, pt = (PUSH_T[e.ref] || 'a').toLowerCase();
@@ -4669,7 +4669,8 @@ function evText(e) {
     read_msg: ['💬', `posted in the club read · ${b}`],
     account: ['☁️', 'created an account'],
     push_sent: ['🔔', `was sent a notification: ${pt}`],
-    push_tap: ['👆', `tapped a notification: ${pt}`]
+    push_tap: ['👆', `tapped a notification: ${pt}`],
+    use: ['🛒', (() => { const t = String(e.ref || '').split('|')[1]; return `tapped Buy on Amazon${t ? ` · <i>${esc(t)}</i>` : ''}`; })()]
   })[e.kind] || ['•', esc(e.kind)];
 }
 const agoShort = t => { const m = Math.round((Date.now() - Date.parse(t)) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : fmtDate(t); };
@@ -4694,7 +4695,7 @@ function feedListHTML(list, withName, key = 'feed') {
   adm.show = adm.show || {}; adm.range = adm.range || {};
   const rg = adm.range[key] || '7', days = (FEED_RANGES.find(x => x[0] === rg) || FEED_RANGES[1])[2];
   const from = rg === 'today' ? new Date(new Date().toDateString()).getTime() : Date.now() - days * 86400000;
-  const all = mergeReads(list.filter(e => Date.parse(e.at) >= from)), n = adm.show[key] || 25;
+  const all = mergeReads(list.filter(e => Date.parse(e.at) >= from && (e.kind !== 'use' || String(e.ref || '').startsWith('amazon')))), n = adm.show[key] || 25;
   const chips = `<div class="chips" style="margin:.2rem 0 .4rem">${FEED_RANGES.map(([k, l]) => `<button class="chip sm ${rg === k ? 'on' : ''}" aria-pressed="${rg === k}" data-act="adm-range" data-k="${key}" data-id="${k}">${l}</button>`).join('')}<span class="small" style="align-self:center;margin-left:.3rem">${all.length} ${all.length === 1 ? 'event' : 'events'}</span></div>`;
   const body = feedRowsHTML(all.slice(0, n), withName);
   return chips + body + (all.length > n ? `<button class="btn block" style="margin-top:.6rem" data-act="adm-more" data-id="${key}">Show 25 more · ${all.length - n} left</button>` : '');
