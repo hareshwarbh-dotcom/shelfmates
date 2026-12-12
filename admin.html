@@ -1434,13 +1434,18 @@ async function evFlush() {
   evBusy = false;
 }
 /* "opened the app today": once a day per person */
+/* opened from the Play Store app? Android passes the app as the referrer on launch; kept for this visit only,
+   because the Play app shares its storage with Chrome and a lasting flag would mislabel Chrome visits */
+const PLAY_PKG = 'android-app://dev.pages.shelfmatesandme.twa';
+try { if ((document.referrer || '').startsWith(PLAY_PKG)) sessionStorage.setItem('sm.play', '1'); } catch (e) {}
+const fromPlay = () => { try { return sessionStorage.getItem('sm.play') === '1'; } catch (e) { return false; } };
 function evOpen() {
   if (!authUser || PORTAL) return;
   const k = 'sm.evOpen:' + authUser.id, d = dayStr();
   if (localStorage.getItem(k) === d) return;
   try { localStorage.setItem(k, d); } catch (e) {}
   const ua = navigator.userAgent, os = /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? 'ipad' : platform().replace('-other', '');
-  ev('open', (isInstalled() ? 'installed' : 'browser') + '|' + os + '|' + (readerCountry() || ''));   // supabase-update-23 reads how and phone
+  ev('open', (fromPlay() ? 'play' : isInstalled() ? 'installed' : 'browser') + '|' + os + '|' + (readerCountry() || ''));   // supabase-update-23 reads how and phone
 }
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') evFlush(); else if (db) evOpen(); });
 function logPages(b, delta) {
@@ -2080,10 +2085,10 @@ function celebrate(kind, b, undo) {
       <p>${body.replace('{t}', t)}</p>
       ${kind === 'finish' ? `<div class="ccover">${fcover(b)}</div>
         <div class="formbtns" style="margin-top:.9rem"><button class="btn accent" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button></div>
-        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>` : undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : '<p class="small" style="margin-top:.8rem">Tap anywhere to close</p>'}
+        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>` : `${kind === 'start' && b.pages ? `<p class="small" style="margin-top:.7rem">📄 ${b.pages} pages in this edition. <button class="link" data-act="cele-pages" data-id="${b.id}">Yours different? Change it</button></p>` : ''}${undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : '<p class="small" style="margin-top:.8rem">Tap anywhere to close</p>'}`}
     </div></div>`;
   clearTimeout(celeTimer);
-  if (kind === 'start') celeTimer = setTimeout(() => { root.innerHTML = ''; celeUndo = null; }, 4500);
+  if (kind === 'start') celeTimer = setTimeout(() => { root.innerHTML = ''; celeUndo = null; }, b.pages ? 7000 : 4500);
 }
 /* ---------- stamps (badges) ---------- */
 const RAMP = {
@@ -2311,11 +2316,16 @@ function setSyncState(s) {
 
 /* ----- Welcome (new visitors) ----- */
 const olCover = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
-const WELCOME_BOOKS = [
-  { title: 'Atomic Habits', author: 'James Clear', coverUrl: olCover('9780735211292') },
-  { title: 'The Silent Patient', author: 'Alex Michaelides', coverUrl: olCover('9781250301697') },
-  { title: 'The God of Small Things', author: 'Arundhati Roy', coverUrl: olCover('9780679457312') },
-  { title: 'The Jungle Book', author: 'Rudyard Kipling', coverUrl: olCover('9780141325293') }];
+/* welcome covers: the first four of the staff picks you set in admin, otherwise this default four */
+const WELCOME_DEFAULT = [
+  { title: 'The Midnight Library', author: 'Matt Haig', coverUrl: olCover('9780525559474') },
+  { title: 'Project Hail Mary', author: 'Andy Weir', coverUrl: olCover('9780593135204') },
+  { title: 'Ikigai', author: 'Héctor García', coverUrl: olCover('9780143130727') },
+  { title: 'Malgudi Days', author: 'R. K. Narayan', coverUrl: olCover('9780143039655') }];
+const welcomeBooks = () => { const c = appCfg().staff_picks;
+  // a saved copy of the built-in picks doesn't count: only a list you changed replaces the default four
+  const builtIn = Array.isArray(c) && c.slice(0, 4).every((x, i) => STAFF_PICKS_ALL[i] && norm(x.title) === norm(STAFF_PICKS_ALL[i].title));
+  return Array.isArray(c) && c.length >= 4 && !builtIn ? c.slice(0, 4).map(x => ({ title: x.title, author: x.author || '', coverUrl: x.isbn ? olCover(x.isbn) : '' })) : WELCOME_DEFAULT; };
 const PILLARS = `<div class="mgroup">
   <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>at your own pace, your own books</small></span></div>
   <div class="mrow static"><span class="mi">🧭</span><span class="mt">Discover<small>through friends, coworkers and family</small></span></div>
@@ -2325,7 +2335,7 @@ function welcomeHTML() {
   return `<div class="welcome">
     <h1 class="hb-logo">${APP.first} <span>${esc(APP.second)}</span></h1>
     <p class="tag">Your books, your pace, shared with friends.</p>
-    ${pendingJoin ? `<div class="banner accent"><span class="b-icon" id="invite-pic">💌</span><div><div class="item-title" id="invite-title">You've been invited to a club</div><div class="sub">Add your name to join. No sign-up needed.</div></div></div>` : `<div class="wcovers">${WELCOME_BOOKS.map(fcover).join('')}</div>`}
+    ${pendingJoin ? `<div class="banner accent"><span class="b-icon" id="invite-pic">💌</span><div><div class="item-title" id="invite-title">You've been invited to a club</div><div class="sub">Add your name to join. No sign-up needed.</div></div></div>` : `<div class="wcovers">${welcomeBooks().map(fcover).join('')}</div>`}
     <div class="mgroup">
       <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>at your own pace, your own books</small></span></div>
       <div class="mrow static"><span class="mi">🧭</span><span class="mt">Discover<small>through friends, coworkers and family</small></span></div>
@@ -2340,6 +2350,7 @@ function welcomeHTML() {
       ${CLOUD && !pendingJoin ? `<button class="mrow" data-act="w-join"><span class="mi">🔑</span><span class="mt">Join with code<small>A friend gave you a club code</small></span><span class="mc">›</span></button>` : ''}
       ${CLOUD ? `<button class="mrow" data-act="w-signin"><span class="mi">👋</span><span class="mt">Sign in<small>I already have an account</small></span><span class="mc">›</span></button>` : ''}
     </div>
+    <p class="small" style="text-align:center;margin:1.4rem 0 0;opacity:.75">by Corner Seat Developer</p>
   </div>`;
 }
 
@@ -2734,6 +2745,15 @@ function myPageIn(r) {
   const pages = b.pages || r.pages || 0;
   return b.page ? b.page : (b.percent && pages ? Math.round(b.percent * pages / 100) : 0);
 }
+/* club reads can follow chapters instead of pages (editions differ, chapters don't) */
+const byCh = r => (r.chapters || 0) > 0;
+const unitWord = (r, n) => byCh(r) ? `chapter ${n}` : `page ${n}`;
+function chapterOf(r, u = ME) {
+  const b = readerBook(r, u); if (b && b.status === 'finished') return Infinity;
+  const m = readMembers(r).find(x => x.userId === u); return (m && m.chapter) || 0;
+}
+/* how far I am in this club read's own unit: chapters or pages */
+const myPosIn = r => byCh(r) ? chapterOf(r) : myPageIn(r);
 const msgTime = ts => { const s = (Date.now() - ts) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + ' h ago';
   return new Date(ts).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }); };
 const dateLong = d => new Date(String(d).length === 10 ? d + 'T12:00' : d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' });
@@ -2748,8 +2768,8 @@ function readsFromSummary(s) {
   return {
     reads: (s.reads || []).map(r => ({ id: r.id, groupId: r.group_id, title: r.title, author: r.author || '', pages: r.pages || 0, coverUrl: r.cover_url || '', genre: r.genre || '',
       startedBy: r.started_by, startedAt: t(r.started_at) || Date.now(), finishBy: r.finish_by || null, endedAt: t(r.ended_at), pinned: r.pinned || null,
-      meetAt: t(r.meet_at), meetWhere: r.meet_where || '', msgs: +r.msgs || 0, unread: +r.unread || 0 })),
-    members: (s.members || []).map(m => ({ readId: m.read_id, userId: m.user_id, bookId: m.book_id })),
+      meetAt: t(r.meet_at), meetWhere: r.meet_where || '', chapters: +r.chapters || 0, msgs: +r.msgs || 0, unread: +r.unread || 0 })),
+    members: (s.members || []).map(m => ({ readId: m.read_id, userId: m.user_id, bookId: m.book_id, chapter: +m.chapter || 0 })),
     rsvp: (s.rsvp || []).map(v => ({ readId: v.read_id, userId: v.user_id })),
     suggestions: (s.suggestions || []).map(x => ({ id: x.id, groupId: x.group_id, userId: x.user_id, title: x.title, author: x.author || '', pages: x.pages || 0, coverUrl: x.cover_url || '', genre: x.genre || '' }))
   };
@@ -2859,7 +2879,9 @@ function clubReadCardHTML(g) {
 function readPageHTML(g, r) {
   const ended = !!r.endedAt, mgr = canManage(g), joined = readJoined(r), mine = readerBook(r, ME), live = !ended;
   const starter = r.startedBy ? nameOf(r.startedBy) : '';
-  const prog = b => { if (!b) return null; const pages = b.pages || r.pages || 0;
+  const prog = (b, u = ME) => { if (byCh(r)) { const joinedU = readJoined(r, u); if (!b && !joinedU) return null; if (b && b.status === 'finished') return { pct: 100, label: 'Finished ✓' };
+      const ch = chapterOf(r, u); return { pct: ch ? Math.min(95, Math.round(ch / r.chapters * 100)) : 0, label: ch ? `Chapter ${ch} of ${r.chapters}` : 'Just started' }; }
+    if (!b) return null; const pages = b.pages || r.pages || 0;
     if (b.status === 'finished') return { pct: 100, label: 'Finished ✓' };
     const pct = b.page && pages ? Math.min(100, Math.round(b.page / pages * 100)) : (b.percent || 0);
     return { pct, label: b.page ? `Page ${b.page}${pages ? ' of ' + pages : ''}` : pct ? pct + '%' : 'Just started' }; };
@@ -2870,16 +2892,17 @@ function readPageHTML(g, r) {
       <div class="row" style="align-items:flex-start;gap:.9rem">${coverHTML(r, 74, 111)}<div class="grow" style="min-width:0">
         <span class="cr-tag">📖 Club read${ended ? ' · ended' : ''}</span>
         <h2 class="cr-title">${esc(r.title)}</h2>
-        <div class="meta">${esc(r.author || 'Unknown author')}${r.pages ? ' · ' + r.pages + ' pages' : ''}</div>
+        <div class="meta">${esc(r.author || 'Unknown author')}${byCh(r) ? ' · ' + r.chapters + ' chapters' : r.pages ? ' · ' + r.pages + ' pages' : ''}</div>
         <div class="meta" style="margin-top:.25rem">${starter ? `Started by ${esc(starter)} · ` : ''}${esc(dateLong(r.startedAt))}</div>
         ${r.finishBy && live ? `<div class="meta">🏁 Finish by ${esc(dateLong(r.finishBy))}</div>` : ''}
         ${ended ? `<div class="meta">Ended ${esc(dateLong(r.endedAt))}</div>` : ''}
       </div></div>
       ${live ? (joined ? (mine ? (() => { const p = prog(mine); return `<div class="cr-mine"><div class="row" style="justify-content:space-between"><span class="small" style="color:var(--ink)"><b>You</b> · ${esc(p.label)}</span>
-            <button class="btn" data-act="cr-bookmark" data-id="${mine.id}">📍 Move my bookmark</button></div><div class="bar" style="margin-top:.4rem"><div style="width:${p.pct}%"></div></div></div>`; })()
+            ${byCh(r) ? `<button class="btn" data-act="cr-chapter" data-id="${r.id}">📑 Which chapter?</button>` : `<button class="btn" data-act="cr-bookmark" data-id="${mine.id}">📍 Move my bookmark</button>`}</div><div class="bar" style="margin-top:.4rem"><div style="width:${p.pct}%"></div></div></div>`; })()
           : `<div class="actions"><button class="btn" data-act="cr-join" data-id="${r.id}">＋ Add it to my shelf</button></div>`)
         : `<button class="btn primary block" style="margin-top:.8rem" data-act="cr-join" data-id="${r.id}">➕ Join this read</button><p class="small" style="text-align:center;margin:.3rem 0 0">Adds it to your shelf as Reading. Read at your own pace.</p>`) : ''}
       ${live && mgr ? `<div class="cr-mgr"><button class="link small" data-act="cr-finish" data-id="${r.id}">🏁 ${r.finishBy ? 'Change' : 'Set a'} finish date</button>
+        ${r.demo ? '' : `<button class="link small" data-act="cr-unit" data-id="${r.id}">📑 ${byCh(r) ? 'Chapters' : 'Pages'} or ${byCh(r) ? 'pages' : 'chapters'}</button>`}
         ${r.meetAt ? '' : `<button class="link small" data-act="cr-meet" data-id="${r.id}">📅 Plan a meet-up</button>`}
         <button class="link small danger-link" data-act="cr-end" data-id="${r.id}">End club read</button></div>` : ''}
     </div>
@@ -2901,7 +2924,7 @@ function readPageHTML(g, r) {
 
     <div class="section-label">👥 Reading together · ${readers.length}</div>
     ${readers.length ? `<div class="mgroup" style="margin-top:0">${readers.map(m => { const u = m.userId === ME ? { ...db.me, name: 'You' } : (userById(m.userId) || { name: 'Former member' });
-        const b = readerBook(r, m.userId), p = prog(b), hide = m.userId !== ME && u.showProgress === false;
+        const b = readerBook(r, m.userId), p = prog(b, m.userId), hide = m.userId !== ME && u.showProgress === false;
         return `<div class="mrow static">${avatar(u, 'sm')}<span class="mt">${esc(u.name)}<small>${hide ? 'Progress hidden' : p ? esc(p.label) : 'Not started yet'}</small>
           ${!hide && p ? `<span class="bar" style="display:block;margin-top:.3rem"><span style="display:block;height:100%;width:${p.pct}%;background:var(--accent)"></span></span>` : ''}</span></div>`; }).join('')}</div>`
       : '<div class="card empty">No one has joined yet.</div>'}
@@ -2912,22 +2935,22 @@ function readPageHTML(g, r) {
         <label class="sr" for="cr-text">Write a message</label>
         <textarea class="hb-input" id="cr-text" rows="2" maxlength="1000" placeholder="Say something about the book…">${esc(ui.crDraft || '')}</textarea>
         <div class="row" style="justify-content:space-between;gap:.5rem;margin-top:.5rem;flex-wrap:wrap">
-          <label class="small cr-spoil" style="color:var(--ink)"><input type="checkbox" id="cr-spoil" ${ui.crSpoil ? 'checked' : ''}> 🙈 Spoiler from page
-            <input class="hb-input" id="cr-page" type="number" inputmode="numeric" min="0" max="100000" value="${ui.crPage ?? (Number.isFinite(myPageIn(r)) ? myPageIn(r) : (r.pages || 0))}" aria-label="Page"></label>
+          <label class="small cr-spoil" style="color:var(--ink)"><input type="checkbox" id="cr-spoil" ${ui.crSpoil ? 'checked' : ''}> 🙈 Spoiler from ${byCh(r) ? 'chapter' : 'page'}
+            <input class="hb-input" id="cr-page" type="number" inputmode="numeric" min="0" max="${byCh(r) ? r.chapters : 100000}" value="${ui.crPage ?? (Number.isFinite(myPosIn(r)) ? myPosIn(r) : (byCh(r) ? r.chapters : r.pages || 0))}" aria-label="${byCh(r) ? 'Chapter' : 'Page'}"></label>
           <button class="btn primary" data-act="cr-send" data-id="${r.id}">Send</button>
         </div>
         ${termsBox('terms-cr')}
-        <p class="small" style="margin:.35rem 0 0">Tick 🙈 if it gives away anything past a page. People who haven't got there yet see it blurred.</p>
+        <p class="small" style="margin:.35rem 0 0">Tick 🙈 if it gives away anything past a ${byCh(r) ? 'chapter' : 'page'}. People who haven't got there yet see it blurred.</p>
       </div>`
       : `<div class="banner info"><span class="b-icon">📕</span><div class="sub" style="color:var(--ink)">This club read has ended. The discussion stays here to read.</div></div>`}`;
 }
 function crMsgHTML(m, g, r, pinned) {
   const u = m.userId === ME ? { ...db.me, name: 'You' } : (userById(m.userId) || { name: 'Former member' });
-  const blur = m.page !== null && m.page !== undefined && m.userId !== ME && myPageIn(r) < m.page && !CRX.reveal.has(m.id);
+  const blur = m.page !== null && m.page !== undefined && m.userId !== ME && myPosIn(r) < m.page && !CRX.reveal.has(m.id);
   const likes = CRX.likes.filter(l => l.m === m.id), mineL = likes.some(l => l.u === ME), canLike = m.userId !== ME && !m.hidden && !r.endedAt || (m.userId !== ME && !m.hidden && mineL);
   return `<div class="cr-msg ${m.hidden ? 'hid' : ''} ${pinned ? 'pinned' : ''}">${avatar(u, 'sm')}<div class="grow" style="min-width:0">
-      <div class="cr-head"><b>${esc(u.name)}</b><span class="small">${pinned ? '📌 Pinned · ' : ''}${esc(msgTime(m.createdAt))}${m.page !== null && m.page !== undefined ? ` · 🙈 from p. ${m.page}` : ''}</span></div>
-      ${blur ? `<button class="cr-spoiler" data-act="cr-reveal" data-id="${m.id}">🙈 Spoiler – page ${m.page}. Tap to read</button>` : `<div class="cr-text">${esc(m.text)}</div>`}
+      <div class="cr-head"><b>${esc(u.name)}</b><span class="small">${pinned ? '📌 Pinned · ' : ''}${esc(msgTime(m.createdAt))}${m.page !== null && m.page !== undefined ? ` · 🙈 from ${byCh(r) ? 'ch.' : 'p.'} ${m.page}` : ''}</span></div>
+      ${blur ? `<button class="cr-spoiler" data-act="cr-reveal" data-id="${m.id}">🙈 Spoiler – ${unitWord(r, m.page)}. Tap to read</button>` : `<div class="cr-text">${esc(m.text)}</div>`}
       ${m.hidden ? '<div class="small" style="margin-top:.2rem">🙈 Hidden by a moderator. Only you and the club’s moderators see it.</div>' : ''}
       <div class="cr-acts">${canLike ? `<button class="cr-like ${mineL ? 'on' : ''}" data-act="cr-like" data-id="${m.id}" aria-pressed="${mineL}" aria-label="${mineL ? 'Unlike' : 'Like'}">${mineL ? '❤️' : '🤍'}${likes.length ? ' ' + likes.length : ''}</button>`
         : likes.length ? `<span class="small">❤️ ${likes.length}</span>` : ''}
@@ -2944,6 +2967,16 @@ function crListHTML(g, r) {
 }
 
 /* ---------- sheets ---------- */
+/* pages or chapters, for starting a club read and for changing it later */
+function unitPickHTML(d) {
+  const ch = d.unit === 'chapters';
+  return `<div class="hb-label">Follow everyone's progress by</div>
+    <div class="chips" role="radiogroup" aria-label="Follow progress by"><button class="chip ${ch ? '' : 'on'}" role="radio" aria-checked="${!ch}" data-act="cr-unit-set" data-id="pages">📄 Pages</button><button class="chip ${ch ? 'on' : ''}" role="radio" aria-checked="${ch}" data-act="cr-unit-set" data-id="chapters">📑 Chapters</button></div>
+    ${ch ? `<label class="hb-label" for="cr-chs">How many chapters?</label><input class="hb-input" id="cr-chs" type="number" inputmode="numeric" min="1" max="1000" style="max-width:8rem" value="${d.chapters || ''}">
+      <p class="small" style="margin:.3rem 0 0">Good when people read different editions, Kindle or audiobook. Page numbers differ, chapters don't. Spoilers and progress go by chapter.</p>`
+      : '<p class="small" style="margin:.3rem 0 0">Each person\'s page progress from their own shelf. Switch to chapters if people have different editions.</p>'}`;
+}
+const readChapters = () => { const n = parseInt(document.getElementById('cr-chs')?.value, 10); return n >= 1 && n <= 1000 ? n : 0; };
 function crPickHTML(d) {
   const g = db.groups.find(x => x.id === d.club); if (!g) return '';
   const start = d.mode === 'start', title = t => `<h2 class="sheet-title">${t}</h2>`;
@@ -2954,6 +2987,7 @@ function crPickHTML(d) {
         <label class="hb-label" for="crm-author">Author <span class="sub">(optional)</span></label><input class="hb-input" id="crm-author" maxlength="200" value="${esc(c.author || '')}">
         <label class="hb-label" for="crm-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="crm-pages" type="number" inputmode="numeric" min="0" style="max-width:8rem" value="${c.pages || ''}">`
         : `<div class="card row">${coverHTML(c, 46, 69)}<div class="grow"><div class="item-title">${esc(c.title)}</div><div class="meta">${esc(c.author || 'Unknown author')}${c.pages ? ' · ' + c.pages + ' pages' : ''}</div>${c.by ? `<div class="meta">💡 Suggested by ${esc(nameOf(c.by))}</div>` : ''}</div></div>`}
+      ${start ? unitPickHTML(d) : ''}
       ${start ? `<label class="hb-label" for="cr-fin">Finish by <span class="sub">(optional)</span></label><input class="hb-input" id="cr-fin" type="date" min="${dayStr()}" style="max-width:12rem">
         <p class="sub" style="margin:.6rem 0 0">Everyone in ${esc(g.name)} gets a notification and can join with one tap. It goes on your shelf as Reading.</p>` : `<p class="sub" style="margin:.6rem 0 0">Your club's owners and moderators will see it when they pick the next club read.</p>`}
       <div class="formbtns"><button class="btn" data-act="cr-unchoose">‹ Back</button><button class="btn primary" data-act="${start ? 'cr-start' : 'cr-suggest'}" ${d.busy ? 'disabled' : ''}>${d.busy ? 'Saving…' : start ? '📖 Start club read' : '💡 Suggest it'}</button></div>`;
@@ -3003,6 +3037,22 @@ function crSheetHTML(name, d) {
     return `${title('Finish date')}<p class="sub">A gentle target for the club. Everyone still reads at their own pace.</p>
       <label class="hb-label" for="cr-fin2">Finish by</label><input class="hb-input" id="cr-fin2" type="date" min="${dayStr()}" value="${esc(r.finishBy || '')}" style="max-width:12rem">
       <div class="formbtns">${r.finishBy ? '<button class="btn danger" data-act="cr-finish-save" data-id="clear">Remove date</button>' : '<button class="btn" data-act="close">Cancel</button>'}<button class="btn primary" data-act="cr-finish-save" ${d.busy ? 'disabled' : ''}>Save</button></div>`;
+  }
+  if (name === 'cr-chapter') {
+    const r = readById(d.id); if (!r || !byCh(r)) return '';
+    const cur = d.val ?? (Number.isFinite(chapterOf(r)) ? chapterOf(r) : r.chapters);
+    return `${title('Which chapter are you on?')}<p class="sub">${esc(r.title)} has ${r.chapters} chapters. Messages from later chapters stay blurred for you.</p>
+      <div class="row" style="justify-content:center;gap:.8rem;margin:.8rem 0">
+        <button class="btn" data-act="cr-ch-step" data-id="-1" aria-label="One chapter back">−</button>
+        <input class="hb-input" id="cr-ch" type="number" inputmode="numeric" min="0" max="${r.chapters}" value="${cur}" style="max-width:6rem;text-align:center;font-size:1.3rem" aria-label="Chapter">
+        <button class="btn" data-act="cr-ch-step" data-id="1" aria-label="Next chapter">+</button></div>
+      <p class="small" style="text-align:center;margin:0">Your page progress on your shelf stays as it is.</p>
+      <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="cr-ch-save" ${d.busy ? 'disabled' : ''}>Save</button></div>`;
+  }
+  if (name === 'cr-unit') {
+    const r = readById(d.id); if (!r) return '';
+    return `${title('Pages or chapters')}${unitPickHTML(d)}
+      <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="cr-unit-save" ${d.busy ? 'disabled' : ''}>Save</button></div>`;
   }
   if (name === 'cr-meet') {
     const r = readById(d.id); if (!r) return '';
@@ -3072,7 +3122,7 @@ async function crSend(rid) {
   if (c === 'block') { toast("That has a word that isn't allowed on Shelfmates & Me. Please edit it before sending."); ta.focus(); return; }
   if (c === 'strong' && !confirm('Heads up: this has a strong word, and your club will see it.\n\nOK to send anyway, or Cancel to edit.')) return;
   const spoil = document.getElementById('cr-spoil')?.checked, pg = parseInt(document.getElementById('cr-page')?.value, 10);
-  const page = spoil && Number.isFinite(pg) ? Math.max(0, Math.min(100000, pg)) : null;
+  const page = spoil && Number.isFinite(pg) ? Math.max(0, Math.min(byCh(r) ? r.chapters : 100000, pg)) : null;
   let m;
   if (r.demo) {
     m = { id: 'mine_' + uid(), userId: ME, text, page, createdAt: Date.now() };
@@ -3099,8 +3149,8 @@ async function crPickFor(d) {
   }
   return c;
 }
-async function crStartFrom(g, c, finish, suggestion) {
-  const res = await crRun(g, 'start', { title: c.title, author: c.author || '', pages: c.pages || 0, cover_url: c.coverUrl || '', genre: c.genre || '', finish_by: finish || '', suggestion: suggestion || '' });
+async function crStartFrom(g, c, finish, suggestion, chapters = 0) {
+  const res = await crRun(g, 'start', { title: c.title, author: c.author || '', pages: c.pages || 0, cover_url: c.coverUrl || '', genre: c.genre || '', finish_by: finish || '', suggestion: suggestion || '', chapters: chapters ? String(chapters) : '' });
   if (!res || !res.id) return false;
   await crRefresh();
   const r = readById(res.id);
@@ -3133,8 +3183,10 @@ const crActions = {
   async 'cr-start'() {
     const d = ui.sheetData, g = db.groups.find(x => x.id === d.club), c = await crPickFor(d); if (!g || !c) return;
     const fin = document.getElementById('cr-fin')?.value || '';
+    const chs = d.unit === 'chapters' ? readChapters() : 0;
+    if (d.unit === 'chapters' && !chs) { toast('How many chapters does the book have?'); document.getElementById('cr-chs')?.focus(); return; }
     d.busy = true; renderSheet();
-    const ok = await crStartFrom(g, c, fin, d.suggestion);
+    const ok = await crStartFrom(g, c, fin, d.suggestion, chs);
     if (!ok && ui.sheet === 'cr-pick') { d.busy = false; renderSheet(); }
   },
   async 'cr-suggest'() {
@@ -3167,6 +3219,28 @@ const crActions = {
     await crRefresh(); closeSheet(); toast(val ? '🏁 Finish date set' : 'Finish date removed');
   },
   'cr-meet'(id) { openSheet('cr-meet', { id }); },
+  'cr-unit-set'(v) { const d = ui.sheetData; const n = readChapters(); if (n) d.chapters = n; d.unit = v; renderSheet(); if (v === 'chapters') setTimeout(() => document.getElementById('cr-chs')?.focus(), 50); },
+  'cr-unit'(id) { const r = readById(id); if (!r) return; openSheet('cr-unit', { id, unit: byCh(r) ? 'chapters' : 'pages', chapters: r.chapters || '' }); },
+  async 'cr-unit-save'() {
+    const d = ui.sheetData, r = readById(d.id), g = r && db.groups.find(x => x.id === r.groupId); if (!r || !g) return;
+    const chs = d.unit === 'chapters' ? readChapters() : 0;
+    if (d.unit === 'chapters' && !chs) { toast('How many chapters does the book have?'); return; }
+    d.busy = true; renderSheet();
+    if (!(await crRun(g, 'chapters', { read: r.id, chapters: chs ? String(chs) : '' }))) { d.busy = false; renderSheet(); return; }
+    await crRefresh(); closeSheet(); render(); toast(chs ? `📑 Following by chapters (${chs})` : '📄 Following by pages');
+  },
+  'cr-chapter'(id) { openSheet('cr-chapter', { id }); },
+  'cr-ch-step'(n) { const r = readById(ui.sheetData.id); const el = document.getElementById('cr-ch'); if (!r || !el) return; el.value = Math.max(0, Math.min(r.chapters, (parseInt(el.value, 10) || 0) + +n)); },
+  async 'cr-ch-save'() {
+    const d = ui.sheetData, r = readById(d.id); if (!r) return;
+    const n = Math.max(0, Math.min(r.chapters, parseInt(document.getElementById('cr-ch')?.value, 10) || 0));
+    if (!CLOUD || !sb || PREVIEW) { toast(PREVIEW ? "Can't change this while previewing" : 'This needs an internet connection'); return; }
+    d.busy = true; renderSheet();
+    const { error } = await sb.from('club_read_members').update({ chapter: n }).eq('read_id', r.id).eq('user_id', ME);
+    if (error) { d.busy = false; renderSheet(); toast(/column|schema/i.test(error.message || '') ? 'Chapters need the latest Supabase update first' : "Couldn't save: " + error.message); return; }
+    const m = readMembers(r).find(x => x.userId === ME); if (m) m.chapter = n;
+    save(); closeSheet(); render(); toast(n ? `📑 Chapter ${n} of ${r.chapters}` : 'Saved');
+  },
   async 'cr-meet-save'() {
     const r = readById(ui.sheetData.id), g = r && db.groups.find(x => x.id === r.groupId); if (!r || !g) return;
     const v = document.getElementById('cr-mt')?.value; if (!v) { toast('Pick a date and time'); return; }
@@ -4175,10 +4249,11 @@ ${settingsRootHTML(false)}        ${close()}`;
     tall = true;
     inner = `<h2 class="hb-logo" style="font-size:2rem;white-space:normal">${APP.first} <span>${esc(APP.second)}</span></h2>
       <p class="tag" style="color:var(--muted);margin:.3rem 0 .9rem;font-size:1rem">Your books, your pace, shared with friends.</p>
-      <div class="wcovers">${WELCOME_BOOKS.map(fcover).join('')}</div>
+      <div class="wcovers">${welcomeBooks().map(fcover).join('')}</div>
       ${PILLARS}
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+      <p class="small" style="text-align:center;margin:.3rem 0 0">Made by Corner Seat Developer · <a href="mailto:support@cornerseat.dev">support@cornerseat.dev</a></p>
       <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html" rel="noopener">Deleting your data</a></p>
       ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, Shelfmates &amp; Me earns from qualifying purchases. It helps keep Shelfmates &amp; Me running.</p>' : ''}
       ${isInstalled() ? '' : '<button class="btn primary block" style="margin-top:1rem" data-act="settings" data-id="install">📲 Install as app</button>'}
@@ -4320,7 +4395,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${b.status === 'want' ? '' : `<div class="mgroup">
         <label class="mrow static"><span class="mt">Track my progress<small>Optional. Off means you just show as reading.</small></span><span class="switch"><input type="checkbox" data-track="${b.id}" ${tr ? 'checked' : ''}><span></span></span></label>
         ${tr ? `<div class="mrow static" style="display:block">${progControl(b, 's')}</div>
-          <div class="mrow static"><label class="mt" for="p-total">Total pages<small>Leave blank to track in %</small></label><input class="num" id="p-total" type="number" inputmode="numeric" min="1" value="${b.pages || ''}" data-pages-for="${b.id}"></div>` : ''}
+          <div class="mrow static"><label class="mt" for="p-total">Total pages<small>Match your copy, or leave blank to track in %</small></label><input class="num" id="p-total" type="number" inputmode="numeric" min="1" value="${b.pages || ''}" data-pages-for="${b.id}"></div>` : ''}
       </div>`}
       <div class="mgroup"><div class="mrow static"><label class="mt" for="b-genre">Genre<small>Used by “Match my book”</small></label>
         <select class="hb-input" id="b-genre" style="width:auto;min-height:2.2rem" data-genre-for="${b.id}"><option value="">Not set</option>${GENRES.map(([v, l]) => `<option value="${v}" ${b.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
@@ -5798,6 +5873,10 @@ const actions = {
     if (status === 'reading') { ui.sheet = null; if (!ui.clubPage) ui.tab = 'shelf'; render(); scrollTo(0, 0); celebrate('start', b, () => takeBack(b)); }
     else { (ui.sheetData.added = ui.sheetData.added || []).push(b.id); ui.shelfTab = 'want'; render(); renderResults(); wantToast(r.title, () => { takeBack(b); renderResults(); }); }
   },
+  'cele-pages'(id) {   // the started-a-book note: open the book with its page count ready to change
+    clearTimeout(celeTimer); document.getElementById('cele-root').innerHTML = ''; celeUndo = null;
+    openSheet('book', { id }); setTimeout(() => { const el = document.getElementById('p-total'); if (el) { el.focus(); el.select && el.select(); } }, 250);
+  },
   'manual-open'() { openSheet('manual', { photo: '', title: ui.search.q || '', title0: ui.search.q || '' }); },
   'manual-save'(_, el) {
     const title = document.getElementById('m-title').value.trim();
@@ -6311,7 +6390,7 @@ function settingsHTML() {
     <input class="hb-input" id="set-amz" placeholder="shelfmates01-21" value="${esc(s.amazon ? s.amazon.tag || '' : AMAZON_DEFAULT)}">
 
     <div class="section-label">⭐ Staff picks · ${picks.length} of 10</div>
-    <p class="sub" style="margin-top:0">Shown in Clubs (for people with no clubs yet) and "Need ideas?" when there aren't enough popular books yet. Six are shown each week, rotating. Keep it to 10.</p>
+    <p class="sub" style="margin-top:0">Shown in Clubs (for people with no clubs yet) and "Need ideas?" when there aren't enough popular books yet. Six are shown each week, rotating. Keep it to 10. Once you change the list, its first 4 also show on the welcome screen.</p>
     <div class="card tbl-wrap"><table class="tbl picks"><thead><tr><th>Title</th><th>Author</th><th>ISBN (for the cover)</th><th>Pages</th><th>Genre</th><th></th></tr></thead><tbody>
       ${picks.map((p, i) => `<tr><td><input class="hb-input" data-pk="${i}.title" value="${esc(p.title || '')}" aria-label="Title"></td><td><input class="hb-input" data-pk="${i}.author" value="${esc(p.author || '')}" aria-label="Author"></td>
         <td><input class="hb-input" data-pk="${i}.isbn" value="${esc(p.isbn || '')}" aria-label="ISBN" inputmode="numeric"></td><td><input class="hb-input" data-pk="${i}.pages" value="${esc(p.pages || '')}" aria-label="Pages" inputmode="numeric" style="width:5rem"></td>
