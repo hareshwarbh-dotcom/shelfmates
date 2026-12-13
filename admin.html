@@ -652,6 +652,20 @@ body.in-session { overflow: hidden; }
 .club-tile:focus-visible { outline: 2px solid var(--accent); }
 .ct-name { font-weight: 600; font-size: .92rem; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .ct-meta { font-size: .8rem; color: var(--muted); }
+.club-strip.pills { gap: .45rem; padding-bottom: .6rem; scroll-snap-type: none; }
+.club-pill { all: unset; box-sizing: border-box; cursor: pointer; flex: 0 0 auto; display: inline-flex; align-items: center; gap: .45rem; max-width: 13rem; padding: .3rem .8rem .3rem .3rem; border: 1px solid var(--line); border-radius: 999px; background: var(--card); opacity: .6; transition: opacity .15s, border-color .15s; }
+.club-pill .club-badge, .club-pill .avatar { width: 1.9rem; height: 1.9rem; min-width: 1.9rem; font-size: .85rem; border-radius: 50%; }
+.club-pill.on { opacity: 1; border-color: #E2BA5C; box-shadow: 0 0 0 1px #E2BA5C inset; }
+.club-pill:focus-visible { outline: 2px solid var(--accent); opacity: 1; }
+.cp-name { font-weight: 600; font-size: .88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-new { min-width: 1.15rem; height: 1.15rem; padding: 0 .3rem; border-radius: 999px; background: #E2BA5C; color: #16142B; font-size: .7rem; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; }
+.cp-add { opacity: 1; border-style: dashed; background: transparent; padding: .45rem .85rem; font-size: .85rem; font-weight: 600; }
+@media (min-width: 900px) {
+  .set-cols .mgroup { display: grid; grid-template-columns: 1fr 1fr; gap: .55rem; background: none; border: none; box-shadow: none; overflow: visible; }
+  .set-cols .mgroup > .mrow { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); }
+}
+.ideas-head { margin: 1.6rem 0 .2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
+.cp-head { align-items: center; gap: .6rem; margin: .5rem 0 1rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
 .ct-new { flex-basis: 6.6rem; align-items: center; justify-content: center; text-align: center; border-style: dashed; background: transparent; }
 .ct-plus { font-size: 1.3rem; }
 .invite-guide { border-color: color-mix(in srgb, var(--accent) 40%, var(--line)); }
@@ -1105,7 +1119,7 @@ async function loadAppCfg() {
 }
 /* WhatsApp channel for product news: the link is set in the admin portal (App settings). Hidden when empty. */
 const waLink = () => { const u = String((appCfg().whatsapp || {}).url || '').trim(); return /^https:\/\/(www\.)?whatsapp\.com\/channel\/[A-Za-z0-9_-]+\/?$/.test(u) ? u : ''; };
-const waRow = () => waLink() ? `<div class="mgroup"><a class="mrow" href="${esc(waLink())}" target="_blank" rel="noopener"><span class="mi">📣</span><span class="mt">What's new<small>Follow ${APP.first} ${esc(APP.second)} on WhatsApp for updates</small></span><span class="mc" aria-hidden="true">↗</span></a></div>` : '';
+const waRow = () => waLink() ? `<div class="mgroup"><a class="mrow" href="${esc(waLink())}" target="_blank" rel="noopener"><span class="mi">📣</span><span class="mt">What's new<small>Join our channel for app updates</small></span><span class="mc" aria-hidden="true">↗</span></a></div>` : '';
 const DAILY_KEY = 'sm.dailyAsk';
 const dailyGet = () => { try { return JSON.parse(localStorage.getItem(DAILY_KEY) || '{}'); } catch (e) { return {}; } };
 const dailySet = v => { try { localStorage.setItem(DAILY_KEY, JSON.stringify(v)); } catch (e) {} };
@@ -1142,7 +1156,7 @@ function dailyHTML(d) {
     return `<div style="position:relative">${x}<div style="text-align:center;padding:.6rem .4rem 0">
       <div style="font-size:2.4rem" aria-hidden="true">☁️</div><h2 class="sheet-title" style="margin:.3rem 0 .4rem">Save your shelf</h2>
       <p class="sub" style="margin:0;color:var(--ink)">Right now ${what ? `your <b>${esc(what)}</b> live` : 'everything you add lives'} only on this phone. If you clear your browser, switch phones or reinstall, ${what ? 'they’re' : 'it’s'} gone.</p>
-      <p class="sub" style="margin:.6rem 0 0">A free account keeps everything safe. It takes 20 seconds, with just an email and a password, and no email links to click.</p></div>
+      <p class="sub" style="margin:.6rem 0 0">Keep everything safe. Just an email and password.</p></div>
       <button class="btn accent block" style="margin-top:1rem" data-act="daily-signup">Create free account</button>
       <button class="link" style="display:block;margin:.6rem auto 0" data-act="daily-signin">I already have an account → Sign in</button>
       <p class="small" style="margin:1rem .2rem .2rem;text-align:center">${PRIVACY_LINE}</p>
@@ -1156,7 +1170,7 @@ function dailyHTML(d) {
     : installStepsHTML() + installGuideImg();
   return `<div style="position:relative">${x}<div style="text-align:center;padding:.6rem .4rem .4rem">
       <div style="font-size:2.4rem" aria-hidden="true">📲</div><h2 class="sheet-title" style="margin:.3rem 0 .4rem">Install Shelfmates &amp; Me</h2>
-      <p class="sub" style="margin:0;color:var(--ink)">Opens full screen with its own icon, one tap from your Home Screen. No app store needed.</p></div>
+      <p class="sub" style="margin:0;color:var(--ink)">Full screen, one tap from your Home Screen.</p></div>
     ${body}
     <div class="formbtns"><button class="btn" data-act="close">Not now</button><button class="btn" data-act="daily-installed">I've already installed it</button></div></div>`;
 }
@@ -1267,7 +1281,9 @@ function remindPageHTML(title, subEnd, part) {
       <button class="chip sm ${custom || ui.goalBox ? 'on' : ''}" data-act="goal-custom">${custom && !ui.goalBox ? g + ' ' + unitW : 'Other…'}</button></div>
     ${ui.goalBox ? `<div class="row" style="gap:.5rem;margin-top:.55rem"><input id="goal-num" type="number" inputmode="numeric" min="1" max="${gu === 'min' ? 600 : 1000}" value="${g || ''}" placeholder="${gu === 'min' ? 'e.g. 25' : 'e.g. 15'}" aria-label="${gu === 'min' ? 'Minutes' : 'Pages'} a day" style="width:6.5rem"><span class="sub">${unitW} a day</span><button class="btn accent" style="margin-left:auto" data-act="goal-custom-save">Set goal</button></div>` : ''}
     <p class="small" style="margin:.4rem .1rem 0">${gu === 'min' ? 'Minutes come from your reading timer. Optional, no streaks, no pressure.' : 'Optional. No streaks, no pressure.'}</p>`;
-  const head = part === 'habit' ? `${title('Reading habit')}${goalHTML}` : part === 'clubs' ? `${title('Club notifications')}${note}` : `${title('Notifications')}${note}`;
+  const head = part === 'habit' ? `${title('Reading habit')}${goalHTML}` : part === 'clubs' ? `${title('Notifications')}${note}
+    <div class="section-label">⏰ Reading reminder</div>
+    <div class="mgroup" style="margin-top:0"><button class="mrow" data-act="set-page" data-id="habit"><span class="mi">🔔</span><span class="mt">Reading reminder</span><span class="ms">${on ? `${esc(daysLabel(r.days))} at ${timeLabel(r.time)}` : 'Off'}</span><span class="mc">›</span></button></div>` : `${title('Notifications')}${note}`;
   return `${head}
     ${part === 'clubs' ? '' : `${part === 'habit' ? note : ''}<div class="section-label">⏰ Reading reminder</div>
     <div class="mgroup" style="margin-top:0"><label class="mrow static"><span class="mi">🔔</span><span class="mt">Remind me to read<small>${on ? `${esc(daysLabel(r.days))} at ${timeLabel(r.time)}` : 'On days you pick'}</small></span>
@@ -1277,12 +1293,12 @@ function remindPageHTML(title, subEnd, part) {
       <label class="hb-label" for="rem-time">What time</label>
       <input class="hb-input" id="rem-time" type="time" step="900" value="${esc(r.time)}" data-remind-time style="max-width:10rem">
       <button class="btn block" style="margin-top:.7rem" data-act="rem-test">Send me a test now</button>` : ''}`}
-    ${part === 'habit' ? '' : `${part === 'clubs' ? '' : '<div class="section-label">👥 From your clubs</div>'}
-    <div class="mgroup" style="margin-top:0"><label class="mrow static"><span class="mi">🎉</span><span class="mt">Club celebrations<small>Milestones in your clubs</small></span>
+    ${part === 'habit' ? '' : `<div class="section-label">👥 From your clubs</div>
+    <div class="mgroup" style="margin-top:0"><label class="mrow static"><span class="mi">🎉</span><span class="mt">Club celebrations</span>
       <span class="switch"><input type="checkbox" data-celeb-on ${cel ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="Club celebrations"><span></span></span></label>
-    <label class="mrow static"><span class="mi">📖</span><span class="mt">New books from clubmates<small>When a clubmate starts a book</small></span>
+    <label class="mrow static"><span class="mi">📖</span><span class="mt">New books from clubmates</span>
       <span class="switch"><input type="checkbox" data-mates-on ${matesOn(r) ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="New books from clubmates"><span></span></span></label>
-    <label class="mrow static"><span class="mi">💬</span><span class="mt">Club read messages<small>New messages in club reads you've joined</small></span>
+    <label class="mrow static"><span class="mi">💬</span><span class="mt">Club read messages</span>
       <span class="switch"><input type="checkbox" data-reads-on ${readsOn(r) ? 'checked' : ''} ${off ? 'disabled' : ''} aria-label="Club read messages"><span></span></span></label></div>
     ${part === 'clubs' && pushSupported() && !blocked && !pushNeedsInstall() ? '<button class="btn block" style="margin-top:.7rem" data-act="rem-test">Send me a test now</button>' : ''}`}
     ${subEnd}`;
@@ -1690,7 +1706,7 @@ async function pull() {
     users: [...profs.data.filter(p => p.id !== ME).map(p => ({ id: p.id, name: p.name, showProgress: p.show_progress !== false, avatar: p.avatar_url || '', bio: p.bio || '', genres: p.fav_genres || [], stamps: p.show_stamps ? (p.stamps || {}) : null }))],
     groups: [...groups.map(g => { const gm = members.filter(m => m.group_id === g.id && (m.user_id === ME || profs.data.some(p => p.id === m.user_id)));
       return { id: g.id, name: g.name, code: g.code, about: g.about || '', photo: g.photo_url || '', createdBy: g.created_by, createdAt: Date.parse(g.created_at),
-        members: gm.map(m => m.user_id), roles: Object.fromEntries(gm.map(m => [m.user_id, m.role || 'member'])),
+        members: gm.map(m => m.user_id), roles: Object.fromEntries(gm.map(m => [m.user_id, m.role || 'member'])), joined: Object.fromEntries(gm.map(m => [m.user_id, Date.parse(m.joined_at) || 0])),
         hidden: hiddenRows.filter(x => x.group_id === g.id).map(x => x.post_id) }; })],
     books: books.data.filter(keep).map(rowToBook),
     posts: posts.data.filter(keep).map(rowToPost),
@@ -1957,7 +1973,7 @@ function installGuideImg() {
   if (!f || isInstalled()) return '';
   return `<div id="guide-pic"><div class="section-label">Step by step, with pictures</div>
     <a href="${f}" target="_blank" rel="noopener" aria-label="Open the picture guide full size"><img src="${f}" loading="lazy" alt="${pf === 'android' ? 'Android: tap the menu, tap Install app, tap Install, then open Shelfmates & Me from your Home Screen' : 'iPhone: tap Share in Safari, tap Add to Home Screen, tap Add, then open Shelfmates & Me from your Home Screen'}" style="width:100%;border-radius:var(--radius-lg);border:1px solid var(--line);display:block" onerror="this.closest('#guide-pic').remove()"></a>
-    <p class="small" style="text-align:center;margin-top:.3rem">Tap the picture to zoom in.</p></div>`;
+    </div>`;
 }
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
@@ -2085,7 +2101,7 @@ function celebrate(kind, b, undo) {
       <p>${body.replace('{t}', t)}</p>
       ${kind === 'finish' ? `<div class="ccover">${fcover(b)}</div>
         <div class="formbtns" style="margin-top:.9rem"><button class="btn accent" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button></div>
-        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>` : `${kind === 'start' && b.pages ? `<p class="small" style="margin-top:.7rem">📄 ${b.pages} pages in this edition. <button class="link" data-act="cele-pages" data-id="${b.id}">Yours different? Change it</button></p>` : ''}${undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : '<p class="small" style="margin-top:.8rem">Tap anywhere to close</p>'}`}
+        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>` : `${kind === 'start' && b.pages ? `<p class="small" style="margin-top:.7rem">📄 ${b.pages} pages in this edition. <button class="link" data-act="cele-pages" data-id="${b.id}">Yours different? Change it</button></p>` : ''}${undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : ''}`}
     </div></div>`;
   clearTimeout(celeTimer);
   if (kind === 'start') celeTimer = setTimeout(() => { root.innerHTML = ''; celeUndo = null; }, b.pages ? 7000 : 4500);
@@ -2271,7 +2287,7 @@ function render() {
   if (!ui.clubPage) ui.readPage = null;
   if (club && !club.demo) markClubsSeen(club.id);
   const body = club ? clubPageHTML(club) : ui.tab === 'shelf' ? shelfHTML() : ui.tab === 'discover' ? discoverHTML() : ui.tab === 'share' ? shareHTML() : ui.tab === 'me' ? meHTML() : homeHTML();
-  const onTab = k => !club && (ui.tab === k || (k === 'me' && ui.tab === 'share'));
+  const onTab = k => club ? k === 'discover' : (ui.tab === k || (k === 'me' && ui.tab === 'share'));
   const tab = (k, ic, label) => `<button class="${onTab(k) ? 'on' : ''}" data-act="tab" data-id="${k}" ${onTab(k) ? 'aria-current="page"' : ''}><span class="ic">${ic}</span>${label}</button>`;
   const keepImgs = loadedImgs(app);
   app.innerHTML = `
@@ -2327,9 +2343,9 @@ const welcomeBooks = () => { const c = appCfg().staff_picks;
   const builtIn = Array.isArray(c) && c.slice(0, 4).every((x, i) => STAFF_PICKS_ALL[i] && norm(x.title) === norm(STAFF_PICKS_ALL[i].title));
   return Array.isArray(c) && c.length >= 4 && !builtIn ? c.slice(0, 4).map(x => ({ title: x.title, author: x.author || '', coverUrl: x.isbn ? olCover(x.isbn) : '' })) : WELCOME_DEFAULT; };
 const PILLARS = `<div class="mgroup">
-  <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>at your own pace, your own books</small></span></div>
+  <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>your books, your pace</small></span></div>
   <div class="mrow static"><span class="mi">🧭</span><span class="mt">Discover<small>through friends, coworkers and family</small></span></div>
-  <div class="mrow static"><span class="mi">⏱</span><span class="mt">Build the habit<small>a calm reading timer, and a gentle reminder on the days you pick</small></span></div>
+  <div class="mrow static"><span class="mi">⏱</span><span class="mt">Build the habit<small>a calm timer and gentle reminders</small></span></div>
 </div>`;
 function welcomeHTML() {
   return `<div class="welcome">
@@ -2337,18 +2353,18 @@ function welcomeHTML() {
     <p class="tag">Your books, your pace, shared with friends.</p>
     ${pendingJoin ? `<div class="banner accent"><span class="b-icon" id="invite-pic">💌</span><div><div class="item-title" id="invite-title">You've been invited to a club</div><div class="sub">Add your name to join. No sign-up needed.</div></div></div>` : `<div class="wcovers">${welcomeBooks().map(fcover).join('')}</div>`}
     <div class="mgroup">
-      <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>at your own pace, your own books</small></span></div>
+      <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>your books, your pace</small></span></div>
       <div class="mrow static"><span class="mi">🧭</span><span class="mt">Discover<small>through friends, coworkers and family</small></span></div>
-      <div class="mrow static"><span class="mi">⏱</span><span class="mt">Build the habit<small>a calm reading timer, and a gentle reminder on the days you pick</small></span></div>
+      <div class="mrow static"><span class="mi">⏱</span><span class="mt">Build the habit<small>a calm timer and gentle reminders</small></span></div>
     </div>
     ${pendingJoin ? `<label class="hb-label" for="ob-name">What should your club call you?</label>
     <input class="hb-input" id="ob-name" placeholder="Your first name" autocomplete="given-name" maxlength="40" enterkeyhint="go">` : ''}
     <button class="btn primary block" style="margin-top:.7rem" data-act="onboard">${pendingJoin ? 'Join the club' : 'Start reading'}</button>
     <p class="sub" style="text-align:center;margin:.5rem 0 1rem">No sign-up needed. Save your shelf with an account anytime.<br><span class="small">See our <a href="terms.html" target="_blank" rel="noopener">club rules</a> and <a href="privacy.html" target="_blank" rel="noopener">privacy policy</a>.</span></p>
     <div class="mgroup">
-      ${CLOUD ? `<button class="mrow" data-act="w-create"><span class="mi">☁️</span><span class="mt">Create free account<small>Use your books on any phone or laptop</small></span><span class="mc">›</span></button>` : ''}
-      ${CLOUD && !pendingJoin ? `<button class="mrow" data-act="w-join"><span class="mi">🔑</span><span class="mt">Join with code<small>A friend gave you a club code</small></span><span class="mc">›</span></button>` : ''}
-      ${CLOUD ? `<button class="mrow" data-act="w-signin"><span class="mi">👋</span><span class="mt">Sign in<small>I already have an account</small></span><span class="mc">›</span></button>` : ''}
+      ${CLOUD ? `<button class="mrow" data-act="w-create"><span class="mi">☁️</span><span class="mt">Create free account<small>On any phone or laptop</small></span><span class="mc">›</span></button>` : ''}
+      ${CLOUD && !pendingJoin ? `<button class="mrow" data-act="w-join"><span class="mi">🔑</span><span class="mt">Join with code</span><span class="mc">›</span></button>` : ''}
+      ${CLOUD ? `<button class="mrow" data-act="w-signin"><span class="mi">👋</span><span class="mt">Sign in</span><span class="mc">›</span></button>` : ''}
     </div>
     <p class="small" style="text-align:center;margin:1.4rem 0 0;opacity:.75">by Corner Seat Developer</p>
   </div>`;
@@ -2361,7 +2377,6 @@ function todayCardHTML() {
   const reading = myBooks().filter(b => b.status === 'reading').sort((a, b) => b.updatedAt - a.updatedAt);
   if (!reading.length) return myBooks().some(b => !b.demo) ? '' : `<div class="card" style="text-align:center;padding:1.3rem 1rem"><div style="font-size:2rem">📖</div>
     <div class="item-title" style="font-size:1.05rem;margin:.3rem 0 .2rem">What are you reading right now?</div>
-    <p class="sub" style="margin:0 0 .8rem">Add it to your shelf. Friends in your clubs will see it.</p>
     <button class="btn accent" data-act="add-open">＋ Add the book you're reading</button></div>`;
   const today = dayStr(), n = pagesOn(today), goal = db.me.goal || 0;
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -2463,8 +2478,9 @@ function shelfHTML() {
     ${any ? `<div class="section-label">On my shelf</div>
       <div class="chips">${Object.keys(labels).map(k => `<button class="chip ${ui.shelfTab === k ? 'on' : ''}" data-act="shelf" data-id="${k}">${labels[k]} · ${shelves[k].length}</button>`).join('')}</div>
       ${ui.shelfTab === 'want' && shelves.want.length ? upNextHTML() : items ? `<div class="shelf">${items}</div>` : `<div class="empty">${hint[ui.shelfTab]}</div>`}` : ''}
-    <div class="section-label">Lines that stay with you</div>
-    ${feat('lines') ? myLinesCardHTML() : ''}`;
+    ${feat('lines') ? `<div class="section-label">Lines that stay with you</div>${myLinesCardHTML()}` : ''}
+    <div class="ideas-head"><div class="item-title">💡 Need ideas for your next book?</div><div class="sub">Tap a cover to see it, or save it for later.</div></div>
+    ${popularRowHTML()}`;
 }
 
 /* ----- Clubs tab (was Discover) ----- */
@@ -2488,7 +2504,7 @@ function fromClubsHTML() {
   const clubs = realClubs2();
   if (!clubs.length) return `<div class="section-label">Your clubs</div>
     <div class="card"><div class="item-title">📚 Read with friends</div>
-      <p class="sub" style="margin:.3rem 0 .7rem">Clubs are optional. Start one and send the link to a few friends: everyone reads their own books, at their own pace.</p>
+      <p class="sub" style="margin:.3rem 0 .7rem">Optional. Read your own books, alongside friends.</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" style="flex:1" data-act="create-open">＋ Start a club</button>${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}</div>
       ${myClubs().some(g => g.demo) ? '<button class="link small" style="display:block;margin:.6rem auto 0" data-act="tab" data-id="discover">Peek at the demo clubs in Clubs ›</button>' : ''}</div>`;
   const sn = seenGet(), t = sn.tab || sn.first, seenB = new Set(), lines = [];
@@ -2502,7 +2518,7 @@ function fromClubsHTML() {
   return `<div class="section-label">From your clubs</div>
     <div class="card from-clubs ${top.length ? 'has-new' : ''}">
       ${top.length ? `<div class="fc-lines">${top.map(([, gid, h]) => `<button class="fc-line" data-act="club" data-id="${gid}"><span class="fc-dot" aria-hidden="true"></span><span>${h}</span></button>`).join('')}</div>`
-        : '<p class="sub" style="margin:0">All quiet since you last looked. Your clubs are reading at their own pace.</p>'}
+        : '<p class="sub" style="margin:0">All quiet since you last looked.</p>'}
       <button class="link" style="display:block;margin:.5rem 0 0 auto;padding-right:0" data-act="tab" data-id="discover">Open Clubs ›</button>
     </div>`;
 }
@@ -2556,7 +2572,7 @@ function feedHTML(people, emptyOthers, clubs = []) {
   const posts = db.posts.filter(p => !p.private && people.has(p.userId) && (!clubs.length || postVisible(p, clubs))).sort((a, b) => b.createdAt - a.createdAt).map(p => postCard(p, one)).join('');
   return `<div class="section-label" style="margin-top:.2rem">Reading right now</div>
     ${carousel ? `<div class="carousel">${carousel}</div>` : `<div class="card empty">${others.length ? 'Nobody here is mid-book right now.' : emptyOthers}</div>`}
-    <div class="section-label">What stayed with us</div>
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="section-label">What stayed with us</div>${clubs.some(g => !g.demo) ? '<button class="link small" data-act="compose-open">✍️ Share something</button>' : ''}</div>
     ${posts ? `<div class="feed">${posts}</div>` : '<div class="card empty">When someone finishes a book and shares a thought, it shows up here.</div>'}`;
 }
 const OL = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
@@ -2616,7 +2632,7 @@ async function loadPopular() {
   if (error) { popular.list = []; return; }
   popular.list = (data || []).map(x => ({ title: x.title, author: x.author || '', coverUrl: x.cover_url || '', pages: x.pages || 0, genre: x.genre || '', readers: x.readers }));
   try { localStorage.setItem('sm.popular', JSON.stringify({ day: dayStr(), list: popular.list })); } catch (e) {}
-  if (ui.tab === 'discover' && !ui.clubPage) render();
+  if ((ui.tab === 'discover' || ui.tab === 'shelf') && !ui.clubPage) render();
   if (ui.sheet === 'add' && !ui.search.q) renderResults();
 }
 /* a book tile you tap to open its card; shows 🔖 if saved, ✓ if reading or finished */
@@ -2637,22 +2653,35 @@ function discoverHTML() {
   if (!clubs.length) {
     const { popL, staff, off } = discoverPicks();
     return `<div class="card" style="margin-top:.2rem"><div class="item-title">👥 Your clubs will live here</div>
-      <p class="sub" style="margin:.3rem 0 .7rem">See what friends are reading and what stayed with them. Start a club and send the link, or join one with a code.</p>
+      <p class="sub" style="margin:.3rem 0 .7rem">See what friends are reading. Start a club or join one.</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" style="flex:1" data-act="create-open">＋ Start a club</button>${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}</div></div>
-      ${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates &amp; Me</div>
-      <p class="sub" style="margin:-.2rem 0 .6rem">What readers here are adding and finishing this week.</p>
-      <div class="shelf">${popL.map((x, i) => pickTile(x, i, true)).join('')}</div>` : ''}
-      <div class="section-label">✨ Staff picks this week</div>
-      <p class="sub" style="margin:-.2rem 0 .6rem">Indian and international favourites. New picks every week.</p>
-      <div class="shelf">${staff.map((x, i) => pickTile(x, off + i, false)).join('')}</div>
+      <button class="mrow card" style="margin-top:.8rem" data-act="tab" data-id="shelf"><span class="mi">💡</span><span class="mt">Looking for your next book?<small>On your Shelf</small></span><span class="mc">›</span></button>
       <p class="small" style="text-align:center;margin:1.4rem 0 .2rem">Want friends' reading here too? <button class="link" style="padding:0 .2rem;min-height:0" data-act="create-open">Start a club</button>${CLOUD ? ` · <button class="link" style="padding:0 .2rem;min-height:0" data-act="w-join">Join with code</button>` : ''}</p>`;
   }
-  const strip = `<div class="club-strip">${clubs.map(g => { const n = g.demo ? 0 : clubNewCount(g); return `<button class="club-tile" data-act="club" data-id="${g.id}">
-      <span class="row" style="justify-content:space-between;align-items:flex-start">${clubBadge(g)}${n ? '<span class="fc-dot" aria-hidden="true"></span>' : ''}</span>
-      <span class="ct-name">${esc(g.name)}</span><span class="ct-meta">${g.members.length} ${g.members.length === 1 ? 'member' : 'members'}${n ? ` · <b>${n} new</b>` : g.demo ? ' · demo' : ''}</span></button>`; }).join('')}
-    <button class="club-tile ct-new" data-act="create-open"><span class="ct-plus">＋</span><span class="ct-name">New club</span></button>
-    ${CLOUD ? '<button class="club-tile ct-new" data-act="w-join"><span class="ct-plus">🔑</span><span class="ct-name">Join with code</span></button>' : ''}</div>`;
-  return strip + feedHTML(new Set(clubs.flatMap(g => g.members)), "It's just you so far. Open your club and tap Invite.", clubs) + popularRowHTML();
+  // one club at a time: the one you picked, otherwise the most recently active
+  const sel = clubs.find(g => g.id === ui.clubSel) || [...clubs].sort((a, b) => clubActivity(b) - clubActivity(a))[0];
+  const strip = `<div class="club-strip pills" role="tablist" aria-label="Your clubs">${clubs.map(g => { const n = g.demo ? 0 : clubNewCount(g), on = g.id === sel.id; return `<button class="club-pill ${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-act="club-sel" data-id="${g.id}">
+      ${clubBadge(g)}<span class="cp-name">${esc(g.name)}</span>${n ? `<span class="cp-new" aria-label="${n} new">${n}</span>` : ''}</button>`; }).join('')}
+    <button class="club-pill cp-add" data-act="create-open" aria-label="Start a new club"><span aria-hidden="true">＋</span> New</button>
+    ${CLOUD ? '<button class="club-pill cp-add" data-act="w-join" aria-label="Join a club with a code"><span aria-hidden="true">🔑</span> Join</button>' : ''}</div>`;
+  const head = `<div class="row cp-head"><div class="grow"><div class="item-title">${esc(sel.name)}</div><div class="meta">${sel.members.length} ${sel.members.length === 1 ? 'member' : 'members'}${sel.demo ? ' · demo' : ''}</div></div>
+    <button class="btn sm" data-act="club" data-id="${sel.id}">Open club ›</button></div>`;
+  return strip + head + feedHTML(new Set(sel.members), "It's just you so far. Open your club and tap Invite.", [sel]);
+}
+
+/* when a club last had life in it: a member's book moving, or a thought or line shared there */
+function clubActivity(g) {
+  const ms = new Set(g.members); let t = g.createdAt || 0;
+  for (const b of db.books) if (ms.has(b.userId) && b.userId !== ME && b.updatedAt > t) t = b.updatedAt;
+  for (const p of db.posts) if (ms.has(p.userId) && !p.private && postVisible(p, [g]) && p.createdAt > t) t = p.createdAt;
+  return t;
+}
+/* when a member last did something you can see */
+function memberActivity(id) {
+  let t = 0;
+  for (const b of db.books) if (b.userId === id && b.updatedAt > t) t = b.updatedAt;
+  for (const p of db.posts) if (p.userId === id && !p.private && p.createdAt > t) t = p.createdAt;
+  return t;
 }
 
 /* ----- Club page ----- */
@@ -2678,15 +2707,22 @@ function clubPageHTML(g) {
     + clubReadCardHTML(g)
     + feedHTML(new Set(g.members), g.demo ? '' : 'Your friends\' reading will show up here once they join.', [g]);
   if (t === 'members') {
-    const ids = [ME, ...g.members.filter(id => id !== ME)].filter(id => g.members.includes(id));
-    body = `<div class="mgroup" style="margin-top:.2rem">${ids.map(id => {
+    const srt = ui.memSort || (() => { try { return localStorage.getItem('sm.memSort'); } catch (e) { return null; } })() || 'recent';
+    const nm = id => id === ME ? (db.me.name || '') : ((userById(id) || {}).name || '');
+    const order = { recent: (a, b) => memberActivity(b) - memberActivity(a), first: (a, b) => ((g.joined || {})[a] || 0) - ((g.joined || {})[b] || 0),
+      az: (a, b) => nm(a).localeCompare(nm(b)), za: (a, b) => nm(b).localeCompare(nm(a)) }[srt] || ((a, b) => 0);
+    const ids = [...g.members].sort(order);
+    body = `<div class="row" style="justify-content:flex-end;align-items:center;gap:.4rem;margin:.2rem 0 .4rem"><label class="small" for="mem-sort">Sort by</label>
+      <select class="hb-input" id="mem-sort" data-mem-sort="1" style="width:auto;min-height:2.2rem;padding:.2rem .5rem;font-size:.88rem">
+      ${[['recent', 'Recently active'], ['first', 'First joined'], ['az', 'Name A–Z'], ['za', 'Name Z–A']].map(([k, l]) => `<option value="${k}" ${srt === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+      <div class="mgroup">${ids.map(id => {
       const u = userById(id) || { id, name: 'Member' };
       const now = db.books.filter(b => b.userId === id && b.status === 'reading');
       const done = db.books.filter(b => b.userId === id && b.status === 'finished').length;
       return `<button class="mrow" data-act="member" data-id="${id}">${avatar(u)}<span class="mt">${esc(u.name)}${id === ME ? ' (you)' : ''}${ROLE_PILL[roleOf(g, id)] ? ' ' + ROLE_PILL[roleOf(g, id)] : ''}
         <small>${now.length ? '📖 ' + now.map(b => esc(b.title)).join(', ') : 'Not reading anything right now'}${done ? ` · ${done} finished` : ''}</small></span><span class="mc">›</span></button>`;
     }).join('')}</div>
-    ${canManage(g) ? `<p class="sub" style="margin:.5rem 0 0">Tap someone to ${isOwner(g) ? 'change their role or remove them' : 'remove them if needed'}.</p>` : ''}
+    ${canManage(g) ? `` : ''}
     ${g.demo ? '' : '<button class="btn block" style="margin-top:.7rem" data-act="invite" data-id="' + g.id + '">💌 Invite people</button>'}`;
   }
   if (t === 'about') {
@@ -2700,21 +2736,21 @@ function clubPageHTML(g) {
         ${owners.length ? `<div class="mrow static"><span class="mi">👑</span><span class="mt">${owners.length > 1 ? 'Owners' : 'Owner'}<small>${owners.join(', ')}</small></span></div>` : ''}
         ${mods.length ? `<div class="mrow static"><span class="mi">🛡️</span><span class="mt">${mods.length > 1 ? 'Moderators' : 'Moderator'}<small>${mods.join(', ')}</small></span></div>` : ''}
         <div class="mrow static"><span class="mi">📅</span><span class="mt">Started<small>${g.createdAt ? new Date(g.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'long', year: 'numeric' }) : '—'}${by ? ' by ' + esc(by.id === ME ? 'you' : by.name) : ''}</small></span></div>
-        <div class="mrow static"><span class="mi">👥</span><span class="mt">${g.members.length} ${g.members.length === 1 ? 'member' : 'members'}<small>Everyone reads their own books, at their own pace.</small></span></div>
-        ${g.demo ? '<div class="mrow static"><span class="mi">🧪</span><span class="mt">Demo club<small>Pretend readers so you can see how clubs work. Only you can see it, and nothing here is shared.</small></span></div>' : ''}
+        <div class="mrow static"><span class="mi">👥</span><span class="mt">${g.members.length} ${g.members.length === 1 ? 'member' : 'members'}</span></div>
+        ${g.demo ? '<div class="mrow static"><span class="mi">🧪</span><span class="mt">Demo club<small>Pretend readers. Only you see it.</small></span></div>' : ''}
       </div>
       ${isOwner(g) ? `<div class="section-label">Manage club</div><div class="mgroup" style="margin-top:0">
-        <label class="mrow" style="cursor:pointer"><span class="mi">🖼️</span><span class="mt">${g.photo ? 'Change club picture' : 'Add a club picture'}<small>Shows on Clubs and the invite link</small></span><span class="mc">›</span><input class="file" type="file" accept="image/*" data-club-photo="${g.id}"></label>
+        <label class="mrow" style="cursor:pointer"><span class="mi">🖼️</span><span class="mt">${g.photo ? 'Change club picture' : 'Add a club picture'}</span><span class="mc">›</span><input class="file" type="file" accept="image/*" data-club-photo="${g.id}"></label>
         ${g.photo ? `<button class="mrow" data-act="club-photo-rm" data-id="${g.id}"><span class="mi">🚫</span><span class="mt">Remove club picture</span></button>` : ''}
         <button class="mrow" data-act="club-edit" data-id="${g.id}"><span class="mi">✏️</span><span class="mt">Edit name &amp; description</span><span class="mc">›</span></button>
-        <button class="mrow" data-act="club-newcode" data-id="${g.id}"><span class="mi">🔑</span><span class="mt">Get a new invite code<small>Current code ${esc((g.code || '').toUpperCase())}. The old code and link stop working.</small></span></button>
+        <button class="mrow" data-act="club-newcode" data-id="${g.id}"><span class="mi">🔑</span><span class="mt">Get a new invite code<small>Old code stops working</small></span></button>
       </div>` : ''}
       ${canManage(g) ? `<div class="section-label">Hidden thoughts · ${hiddenPosts.length}</div>
         ${hiddenPosts.length ? `<div class="mgroup" style="margin-top:0">${hiddenPosts.map(p => `<div class="mrow static"><span class="mi">🙈</span><span class="mt">${esc(p.title)}<small>${esc((userById(p.userId) || { name: 'Member' }).name)} · ${esc((p.text || '').slice(0, 60))}</small></span><button class="btn" data-act="club-unhide" data-club="${g.id}" data-id="${p.id}">Show again</button></div>`).join('')}</div>`
-          : '<p class="sub" style="margin:0">Nothing hidden. Tap 🙈 on a thought in this club to hide it here. It stays on that person’s own profile.</p>'}` : ''}
-      ${g.demo ? `<div class="mgroup"><button class="mrow danger" data-act="demo-remove" data-id="${esc(g.demoKey)}"><span class="mi">🗑️</span><span class="mt">Remove this demo club<small>From this phone and your account. You can bring it back in Me → Account &amp; backup.</small></span></button></div>` : ''}
+          : '<p class="sub" style="margin:0">Nothing hidden.</p>'}` : ''}
+      ${g.demo ? `<div class="mgroup"><button class="mrow danger" data-act="demo-remove" data-id="${esc(g.demoKey)}"><span class="mi">🗑️</span><span class="mt">Remove this demo club<small>You can bring it back later</small></span></button></div>` : ''}
       ${!g.demo && CLOUD ? `<div class="mgroup"><button class="mrow danger" data-act="leave-club" data-id="${g.id}"><span class="mi">🚪</span><span class="mt">Leave club</span></button>
-        ${isOwner(g) ? `<button class="mrow danger" data-act="club-delete" data-id="${g.id}"><span class="mi">🗑️</span><span class="mt">Delete club<small>For everyone. You can undo for a few seconds.</small></span></button>` : ''}</div>` : ''}`;
+        ${isOwner(g) ? `<button class="mrow danger" data-act="club-delete" data-id="${g.id}"><span class="mi">🗑️</span><span class="mt">Delete club<small>For everyone</small></span></button>` : ''}</div>` : ''}`;
   }
   return chips + body;
 }
@@ -2869,9 +2905,9 @@ function clubReadCardHTML(g) {
   }
   return `<div class="card cr-card"><span class="cr-tag">📖 Club read</span>
       <div class="item-title">Read one book together</div>
-      <p class="sub" style="margin:.2rem 0 0">Everyone reads the same book at their own pace and talks about it in one place. Spoilers stay hidden until you get there.</p>
+      <p class="sub" style="margin:.2rem 0 0">One book together. Spoilers stay hidden.</p>
       ${mgr ? `<div class="actions" style="margin-top:.6rem"><button class="btn primary" data-act="cr-pick" data-id="${g.id}" data-mode="start">📖 Start a club read</button></div>`
-        : g.demo ? '' : `<p class="small" style="margin:.5rem 0 0">Owners and moderators can start one. Suggest a book you'd like to read together.</p>`}
+        : g.demo ? '' : `<p class="small" style="margin:.5rem 0 0">Suggest a book to read together.</p>`}
     </div>${extras ? `<div class="cr-under">${extras}</div>` : ''}`;
 }
 
@@ -2900,7 +2936,7 @@ function readPageHTML(g, r) {
       ${live ? (joined ? (mine ? (() => { const p = prog(mine); return `<div class="cr-mine"><div class="row" style="justify-content:space-between"><span class="small" style="color:var(--ink)"><b>You</b> · ${esc(p.label)}</span>
             ${byCh(r) ? `<button class="btn" data-act="cr-chapter" data-id="${r.id}">📑 Which chapter?</button>` : `<button class="btn" data-act="cr-bookmark" data-id="${mine.id}">📍 Move my bookmark</button>`}</div><div class="bar" style="margin-top:.4rem"><div style="width:${p.pct}%"></div></div></div>`; })()
           : `<div class="actions"><button class="btn" data-act="cr-join" data-id="${r.id}">＋ Add it to my shelf</button></div>`)
-        : `<button class="btn primary block" style="margin-top:.8rem" data-act="cr-join" data-id="${r.id}">➕ Join this read</button><p class="small" style="text-align:center;margin:.3rem 0 0">Adds it to your shelf as Reading. Read at your own pace.</p>`) : ''}
+        : `<button class="btn primary block" style="margin-top:.8rem" data-act="cr-join" data-id="${r.id}">➕ Join this read</button>`) : ''}
       ${live && mgr ? `<div class="cr-mgr"><button class="link small" data-act="cr-finish" data-id="${r.id}">🏁 ${r.finishBy ? 'Change' : 'Set a'} finish date</button>
         ${r.demo ? '' : `<button class="link small" data-act="cr-unit" data-id="${r.id}">📑 ${byCh(r) ? 'Chapters' : 'Pages'} or ${byCh(r) ? 'pages' : 'chapters'}</button>`}
         ${r.meetAt ? '' : `<button class="link small" data-act="cr-meet" data-id="${r.id}">📅 Plan a meet-up</button>`}
@@ -2940,7 +2976,7 @@ function readPageHTML(g, r) {
           <button class="btn primary" data-act="cr-send" data-id="${r.id}">Send</button>
         </div>
         ${termsBox('terms-cr')}
-        <p class="small" style="margin:.35rem 0 0">Tick 🙈 if it gives away anything past a ${byCh(r) ? 'chapter' : 'page'}. People who haven't got there yet see it blurred.</p>
+        <p class="small" style="margin:.35rem 0 0">Blurred for anyone not there yet.</p>
       </div>`
       : `<div class="banner info"><span class="b-icon">📕</span><div class="sub" style="color:var(--ink)">This club read has ended. The discussion stays here to read.</div></div>`}`;
 }
@@ -2973,8 +3009,8 @@ function unitPickHTML(d) {
   return `<div class="hb-label">Follow everyone's progress by</div>
     <div class="chips" role="radiogroup" aria-label="Follow progress by"><button class="chip ${ch ? '' : 'on'}" role="radio" aria-checked="${!ch}" data-act="cr-unit-set" data-id="pages">📄 Pages</button><button class="chip ${ch ? 'on' : ''}" role="radio" aria-checked="${ch}" data-act="cr-unit-set" data-id="chapters">📑 Chapters</button></div>
     ${ch ? `<label class="hb-label" for="cr-chs">How many chapters?</label><input class="hb-input" id="cr-chs" type="number" inputmode="numeric" min="1" max="1000" style="max-width:8rem" value="${d.chapters || ''}">
-      <p class="small" style="margin:.3rem 0 0">Good when people read different editions, Kindle or audiobook. Page numbers differ, chapters don't. Spoilers and progress go by chapter.</p>`
-      : '<p class="small" style="margin:.3rem 0 0">Each person\'s page progress from their own shelf. Switch to chapters if people have different editions.</p>'}`;
+      <p class="small" style="margin:.3rem 0 0">Best when editions differ.</p>`
+      : ''}`;
 }
 const readChapters = () => { const n = parseInt(document.getElementById('cr-chs')?.value, 10); return n >= 1 && n <= 1000 ? n : 0; };
 function crPickHTML(d) {
@@ -2989,7 +3025,7 @@ function crPickHTML(d) {
         : `<div class="card row">${coverHTML(c, 46, 69)}<div class="grow"><div class="item-title">${esc(c.title)}</div><div class="meta">${esc(c.author || 'Unknown author')}${c.pages ? ' · ' + c.pages + ' pages' : ''}</div>${c.by ? `<div class="meta">💡 Suggested by ${esc(nameOf(c.by))}</div>` : ''}</div></div>`}
       ${start ? unitPickHTML(d) : ''}
       ${start ? `<label class="hb-label" for="cr-fin">Finish by <span class="sub">(optional)</span></label><input class="hb-input" id="cr-fin" type="date" min="${dayStr()}" style="max-width:12rem">
-        <p class="sub" style="margin:.6rem 0 0">Everyone in ${esc(g.name)} gets a notification and can join with one tap. It goes on your shelf as Reading.</p>` : `<p class="sub" style="margin:.6rem 0 0">Your club's owners and moderators will see it when they pick the next club read.</p>`}
+        <p class="sub" style="margin:.6rem 0 0">Everyone gets a notification to join.</p>` : ``}
       <div class="formbtns"><button class="btn" data-act="cr-unchoose">‹ Back</button><button class="btn primary" data-act="${start ? 'cr-start' : 'cr-suggest'}" ${d.busy ? 'disabled' : ''}>${d.busy ? 'Saving…' : start ? '📖 Start club read' : '💡 Suggest it'}</button></div>`;
   }
   return `${title(start ? 'Start a club read' : 'Suggest a book')}
@@ -3019,8 +3055,7 @@ function crSheetHTML(name, d) {
   if (name === 'cr-sugg') {
     const g = db.groups.find(x => x.id === d.club); if (!g) return '';
     const L = clubSuggestions(g), mgr = canManage(g), live = liveRead(g);
-    return `${title('Suggested books')}<p class="sub">Books people in ${esc(g.name)} would like to read together.</p>
-      ${L.length ? L.map(s => `<div class="result">${coverHTML(s, 36, 54)}<div class="grow"><div class="item-title clamp2">${esc(s.title)}</div><div class="meta">${esc(s.author || '')}${s.author ? ' · ' : ''}💡 ${esc(nameOf(s.userId))}</div></div>
+    return `${title('Suggested books')}${L.length ? L.map(s => `<div class="result">${coverHTML(s, 36, 54)}<div class="grow"><div class="item-title clamp2">${esc(s.title)}</div><div class="meta">${esc(s.author || '')}${s.author ? ' · ' : ''}💡 ${esc(nameOf(s.userId))}</div></div>
           <div class="row" style="gap:.3rem">${mgr && !live ? `<button class="btn primary" data-act="cr-sugg-start" data-id="${s.id}">Start</button>` : ''}
           ${mgr || s.userId === ME ? `<button class="iconbtn" style="border:none" aria-label="Remove suggestion" data-act="cr-sugg-rm" data-id="${s.id}">✕</button>` : ''}</div></div>`).join('')
         : '<div class="empty">No suggestions yet.</div>'}
@@ -3034,7 +3069,7 @@ function crSheetHTML(name, d) {
   }
   if (name === 'cr-finish') {
     const r = readById(d.id); if (!r) return '';
-    return `${title('Finish date')}<p class="sub">A gentle target for the club. Everyone still reads at their own pace.</p>
+    return `${title('Finish date')}<p class="sub">A gentle target, not a deadline.</p>
       <label class="hb-label" for="cr-fin2">Finish by</label><input class="hb-input" id="cr-fin2" type="date" min="${dayStr()}" value="${esc(r.finishBy || '')}" style="max-width:12rem">
       <div class="formbtns">${r.finishBy ? '<button class="btn danger" data-act="cr-finish-save" data-id="clear">Remove date</button>' : '<button class="btn" data-act="close">Cancel</button>'}<button class="btn primary" data-act="cr-finish-save" ${d.busy ? 'disabled' : ''}>Save</button></div>`;
   }
@@ -3046,7 +3081,6 @@ function crSheetHTML(name, d) {
         <button class="btn" data-act="cr-ch-step" data-id="-1" aria-label="One chapter back">−</button>
         <input class="hb-input" id="cr-ch" type="number" inputmode="numeric" min="0" max="${r.chapters}" value="${cur}" style="max-width:6rem;text-align:center;font-size:1.3rem" aria-label="Chapter">
         <button class="btn" data-act="cr-ch-step" data-id="1" aria-label="Next chapter">+</button></div>
-      <p class="small" style="text-align:center;margin:0">Your page progress on your shelf stays as it is.</p>
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="cr-ch-save" ${d.busy ? 'disabled' : ''}>Save</button></div>`;
   }
   if (name === 'cr-unit') {
@@ -3057,7 +3091,7 @@ function crSheetHTML(name, d) {
   if (name === 'cr-meet') {
     const r = readById(d.id); if (!r) return '';
     const v = r.meetAt && r.meetAt > Date.now() ? (() => { const x = new Date(r.meetAt); x.setMinutes(x.getMinutes() - x.getTimezoneOffset()); return x.toISOString().slice(0, 16); })() : '';
-    return `${title(r.meetAt ? 'Edit meet-up' : 'Plan a meet-up')}<p class="sub">Everyone in the club gets a reminder the day before and 1 hour before.</p>
+    return `${title(r.meetAt ? 'Edit meet-up' : 'Plan a meet-up')}<p class="sub">Reminders sent a day before and 1 hour before.</p>
       <label class="hb-label" for="cr-mt">Date and time</label><input class="hb-input" id="cr-mt" type="datetime-local" value="${v}" style="max-width:15rem">
       <label class="hb-label" for="cr-mw">Where <span class="sub">(optional)</span></label><input class="hb-input" id="cr-mw" maxlength="300" placeholder="A video call link, or a place" value="${esc(r.meetWhere || '')}">
       ${r.meetAt ? '<button class="link danger-link" style="display:block;margin:.6rem auto 0" data-act="cr-meet-clear">Cancel the meet-up</button>' : ''}
@@ -3069,12 +3103,12 @@ function crSheetHTML(name, d) {
     const mgr = canManage(g), own = m.userId === ME, who = nameOf(m.userId);
     return `${title(own ? 'Your message' : 'Message from ' + esc(who))}<div class="mgroup" style="margin-top:0">
       ${mgr && !m.hidden && !r.endedAt ? (r.pinned === m.id ? `<button class="mrow" data-act="cr-pin" data-id="${m.id}" data-un="1"><span class="mi">📌</span><span class="mt">Unpin</span></button>`
-        : `<button class="mrow" data-act="cr-pin" data-id="${m.id}"><span class="mi">📌</span><span class="mt">Pin to the top<small>Good for "This week: chapters 1–5"</small></span></button>`) : ''}
+        : `<button class="mrow" data-act="cr-pin" data-id="${m.id}"><span class="mi">📌</span><span class="mt">Pin to the top</span></button>`) : ''}
       ${mgr && !own ? (m.hidden ? `<button class="mrow" data-act="cr-hide" data-id="${m.id}" data-un="1"><span class="mi">👁</span><span class="mt">Show it again</span></button>`
-        : `<button class="mrow" data-act="cr-hide" data-id="${m.id}"><span class="mi">🙈</span><span class="mt">Hide from the club<small>${esc(who)} still sees it. You can show it again.</small></span></button>`) : ''}
+        : `<button class="mrow" data-act="cr-hide" data-id="${m.id}"><span class="mi">🙈</span><span class="mt">Hide from the club<small>You can show it again</small></span></button>`) : ''}
       ${own ? `<button class="mrow danger" data-act="cr-del" data-id="${m.id}"><span class="mi">🗑️</span><span class="mt">Delete message</span></button>` : ''}
       ${!own && !r.demo && CLOUD ? (wasReported(m.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates & Me team has it.</small></span></div>`
-        : `<button class="mrow danger" data-act="cr-report" data-id="${m.id}"><span class="mi">🚩</span><span class="mt">Report this message<small>Sends it to the Shelfmates & Me team. ${esc(who)} isn't told who reported it.</small></span></button>`) : ''}
+        : `<button class="mrow danger" data-act="cr-report" data-id="${m.id}"><span class="mi">🚩</span><span class="mt">Report this message<small>They won't know it was you</small></span></button>`) : ''}
       ${!own && r.demo ? '<div class="mrow static"><span class="mi">🧪</span><span class="mt">Demo club<small>These readers are pretend.</small></span></div>' : ''}
     </div>${close('Cancel')}`;
   }
@@ -3416,7 +3450,7 @@ function sessHTML(s) {
     return `<div class="sess-body">
       <div class="sess-cover">${fcover(b)}</div>
       <h2 class="sess-h">${mins >= 1 ? `${fmtMins(mins)} of reading 🌿` : 'A short one 🌿'}</h2>
-      ${mins < 1 ? '<p class="sub" style="text-align:center;margin:.2rem 0 0">Under a minute, so the time isn’t counted. Your bookmark still moves.</p>' : ''}
+      ${mins < 1 ? '<p class="sub" style="text-align:center;margin:.2rem 0 0">Under a minute, so not counted.</p>' : ''}
       ${tracked(b) && b.pages ? `<label class="hb-label" for="sess-pg" style="text-align:center">Which page did you reach?</label>
         <div class="sess-step"><button class="iconbtn" data-act="sess-pg" data-id="-1" aria-label="One page back">−</button>
           <input class="hb-input" id="sess-pg" type="number" inputmode="numeric" min="0" max="${b.pages}" value="${pg}"><span class="sub">of ${b.pages}</span>
@@ -3468,7 +3502,7 @@ function sessHTML(s) {
         ${feat('lines') ? `<button class="btn" style="flex:1" data-act="line-open" data-id="${b.id}">✍️ Save a line</button>` : ''}
         <button class="btn accent land-done" style="flex:1" data-act="sess-done">Done reading</button></div>
       <button class="btn accent block big" style="margin-top:.6rem" data-act="sess-done">Done reading</button>
-      <p class="small" style="text-align:center;margin:.7rem 0 0">Tap ⌄ to use the app while the timer runs</p></div>
+      </div>
     </div>`;
 }
 function sessRender() {
@@ -3583,13 +3617,17 @@ async function hydrateLinePhotos() {
     if (linePhotoUrls[p]) document.querySelectorAll(`img[data-line-photo="${CSS.escape(p)}"]`).forEach(x => { x.src = linePhotoUrls[p]; });
   }
 }
+/* thought or line: one switch at the top of both sheets */
+const shareKindHTML = k => !feat('lines') ? '' : `<div class="chips" role="radiogroup" aria-label="What to share" style="margin:-.1rem 0 .7rem">
+  <button class="chip ${k === 'thought' ? 'on' : ''}" role="radio" aria-checked="${k === 'thought'}" data-act="share-kind" data-id="thought">💬 A thought</button>
+  <button class="chip ${k === 'line' ? 'on' : ''}" role="radio" aria-checked="${k === 'line'}" data-act="share-kind" data-id="line">✍️ A line from the book</button></div>`;
 function lineSheetHTML(d) {
   const books = myBooks().filter(b => !b.demo).sort((a, b) => (a.status === 'reading' ? 0 : 1) - (b.status === 'reading' ? 0 : 1) || b.updatedAt - a.updatedAt);
   const b = books.find(x => x.id === d.bookId) || books[0];
   if (!b) return `<h2 class="sheet-title">Save a line</h2><div class="card empty">Add a book to your shelf first.</div><div class="formbtns"><button class="btn primary" data-act="close">OK</button></div>`;
   const canShare = CLOUD && realClubs().length && !isSolo();
-  return `<h2 class="sheet-title">✍️ Save a line</h2>
-    <p class="sub" style="margin-top:0">A line that stayed with you. Only you see it, unless you share it.</p>
+  return `<h2 class="sheet-title">✍️ Save a line</h2>${shareKindHTML('line')}
+    <p class="sub" style="margin-top:0">🔒 Only you see it, unless you share it.</p>
     <label class="hb-label" for="ln-book">Book</label>
     <select class="hb-input" id="ln-book" data-ln-book="1">${books.map(x => `<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
     <label class="hb-label" for="ln-text">The line</label>
@@ -3600,9 +3638,9 @@ function lineSheetHTML(d) {
       ${d.photo ? `<div class="ln-photo-prev"><img src="${esc(d.photo)}" alt="Photo of the page"><button aria-label="Remove photo" data-act="ln-photo-rm">✕</button></div>`
         : `<label class="btn" style="cursor:pointer">📷 Snap the page<input class="file" type="file" accept="image/*" capture="environment" data-line-photo-in="1"></label>`}
     </div>
-    ${canShare ? `<label class="mrow static" style="margin-top:.8rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">Also share it with my clubs<small>Shared as a quote. The photo stays private.</small></span>
+    ${canShare ? `<label class="mrow static" style="margin-top:.8rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">Also share it with my clubs<small>The photo stays private</small></span>
       <span class="switch"><input type="checkbox" id="ln-share" ${d.share ? 'checked' : ''}><span></span></span></label>
-    <label class="mrow static" style="margin-top:.5rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished the book tap to read it. Lines are also hidden from friends behind your page.</small></span>
+    <label class="mrow static" style="margin-top:.5rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">🙈 Has spoilers<small>Hidden until friends reach it</small></span>
       <span class="switch"><input type="checkbox" id="ln-spoil" ${d.spoil ? 'checked' : ''}><span></span></span></label>` : ''}
     ${canShare ? termsBox('terms-line') : ''}
     <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="ln-save">Save</button></div>`;
@@ -3620,7 +3658,7 @@ function linesSheetHTML(d) {
   const groups = {}; all.forEach(l => { const k = l.bookId || norm(l.title); (groups[k] = groups[k] || []).push(l); });
   const canShare = CLOUD && realClubs().length && !isSolo();
   return `<h2 class="sheet-title">✍️ My lines${d.bookId && all[0] ? ' · ' + esc(all[0].title) : ''}</h2>
-    <p class="sub" style="margin-top:0">Lines that stayed with you. 🔒 Only you see them, unless you share one.</p>
+    <p class="sub" style="margin-top:0">🔒 Only you see these, unless you share one.</p>
     ${Object.values(groups).map(L => { const b = db.books.find(x => x.id === L[0].bookId) || { title: L[0].title, author: L[0].author };
       return `<div class="lines-book"><div class="row" style="gap:.6rem">${coverHTML(b, 28, 42)}<div class="grow"><div class="item-title">${esc(L[0].title)}</div><div class="meta">${L.length} ${L.length === 1 ? 'line' : 'lines'}</div></div></div>
         ${L.map(l => `<div class="line-item">${l.text ? `<blockquote class="line-quote">${esc(l.text)}</blockquote>` : ''}${lineImgHTML(l)}
@@ -3645,7 +3683,7 @@ function lovedBy(title) {
 function upNextHTML() {
   const L = upNext();
   if (!L.length) return '';
-  return `<p class="sub" style="margin:.1rem .2rem .5rem">Your next books, in order. Use ↑ ↓ to choose what comes first.</p>
+  return `<p class="sub" style="margin:.1rem .2rem .5rem">Use ↑ ↓ to reorder.</p>
     <div class="mgroup" style="margin-top:0">${L.map((b, i) => { const lv = lovedBy(b.title).length;
       return `<div class="mrow static upn-row"><span class="upn-n">${i + 1}</span>
         <button class="upn-open" data-act="book" data-id="${b.id}">${coverHTML(b, 34, 51)}<span class="mt" style="min-width:0"><span class="clamp2" style="display:block">${esc(b.title)}</span>
@@ -3831,7 +3869,7 @@ function cardSheetHTML(d) {
     <div class="card-prev"><img id="card-prev" alt="Preview of your picture" src="${d.url || ''}" ${d.url ? '' : 'style="opacity:0"'}><span class="small" id="card-wait">${d.url ? '' : 'Making your picture…'}</span></div>
     ${d.kind === 'today' && d.mins ? `<div class="mgroup"><button class="mrow" role="switch" aria-checked="${!!d.showMins}" data-act="card-mins"><span class="mi">⏱</span><span class="mt">Show my reading time<small>${fmtMins(d.mins)} today</small></span><span class="switch"><input type="checkbox" tabindex="-1" ${d.showMins ? 'checked' : ''}><span></span></span></button></div>` : ''}
     ${clubs.length ? `<div class="section-label">Link on the picture</div><div class="mgroup" style="margin-top:0">
-      <button class="mrow" role="radio" aria-checked="${!g}" data-act="card-link" data-id=""><span class="mi radio ${!g ? 'on' : ''}"></span><span class="mt">Read with me on Shelfmates &amp; Me<small>Friends get the app, not your clubs</small></span></button>
+      <button class="mrow" role="radio" aria-checked="${!g}" data-act="card-link" data-id=""><span class="mi radio ${!g ? 'on' : ''}"></span><span class="mt">Read with me on Shelfmates &amp; Me</span></button>
       ${clubs.map(c => `<button class="mrow" role="radio" aria-checked="${g && g.id === c.id}" data-act="card-link" data-id="${c.id}"><span class="mi radio ${g && g.id === c.id ? 'on' : ''}"></span><span class="mt">Join my club, ${esc(c.name)}</span></button>`).join('')}
     </div>${g ? `<p class="small" style="margin:.4rem .2rem 0;color:var(--warn, #b4541a)">⚠️ Anyone who sees this picture can join <b>${esc(g.name)}</b> with its code. Fine for friends, think twice for a public story.</p>` : ''}` : ''}
     <button class="btn accent block" style="margin-top:.9rem" data-act="card-go" ${d.url ? '' : 'disabled'}>${phone ? '📤 Share picture' : '⬇️ Download picture'}</button>
@@ -3976,6 +4014,7 @@ document.addEventListener('change', async e => {
     try { ui.sheetData.photo = await readPhoto(t.files[0], 1100); } catch (er) { toast("Couldn't read that photo"); }
     renderSheet();
   }
+  if (t.dataset && t.dataset.memSort) { actions['mem-sort'](t.value); return; }
   if (t.dataset && t.dataset.lnBook) { lnKeep(); const b = db.books.find(x => x.id === t.value); ui.sheetData.page = b && b.pages && b.page ? b.page : ''; renderSheet(); }
 });
 
@@ -4005,12 +4044,12 @@ function meHTML() {
     <div class="section-label">Your reading</div>
     <div class="mgroup" style="margin-top:0">
       <button class="mrow" data-act="tab" data-id="share"><span class="mi">${solo ? '📓' : '✍️'}</span><span class="mt">${solo ? 'My journal' : 'My thoughts'}<small>${solo ? 'Your private notes on each book' : 'What you shared, plus private entries'}</small></span><span class="ms">${nThoughts || ''}</span><span class="mc">›</span></button>
-      ${feat('lines') ? `<button class="mrow" data-act="lines-open"><span class="mi">🔖</span><span class="mt">My lines<small>Sentences you saved</small></span><span class="ms">${nLines || ''}</span><span class="mc">›</span></button>` : ''}
-      ${feat('story') ? `<button class="mrow" data-act="story-open"><span class="mi">📈</span><span class="mt">My reading story<small>This month and this year</small></span><span class="mc">›</span></button>` : ''}
-      ${feat('stamps') ? `<button class="mrow" data-act="settings" data-id="stamps"><span class="mi">🏅</span><span class="mt">My stamps<small>Little moments you've earned</small></span><span class="ms">${nStamps} of ${STAMPS.length}</span><span class="mc">›</span></button>` : ''}
+      ${feat('lines') ? `<button class="mrow" data-act="lines-open"><span class="mi">🔖</span><span class="mt">My lines</span><span class="ms">${nLines || ''}</span><span class="mc">›</span></button>` : ''}
+      ${feat('story') ? `<button class="mrow" data-act="story-open"><span class="mi">📈</span><span class="mt">My reading story</span><span class="mc">›</span></button>` : ''}
+      ${feat('stamps') ? `<button class="mrow" data-act="settings" data-id="stamps"><span class="mi">🏅</span><span class="mt">My stamps</span><span class="ms">${nStamps} of ${STAMPS.length}</span><span class="mc">›</span></button>` : ''}
     </div>
     <div class="section-label">Settings</div>
-    <div class="me-settings">${settingsRootHTML(true)}</div>`;
+    <div class="me-settings set-cols">${settingsRootHTML(true)}</div>`;
 }
 function shareHTML() {
   draftLoad();
@@ -4043,15 +4082,16 @@ function composeFormHTML() {
       : `<div class="card empty">Pick the book this thought is about.<br><br><button class="btn accent" data-act="share-another">＋ Find a book</button></div>`}`}
     ${isLine ? '' : `<div class="section-label">2 · How was it?</div>
     <div class="reacts">${['up', 'mid', 'down'].map(k => `<button class="react ${s.reaction === k ? 'on' : ''}" aria-pressed="${s.reaction === k}" data-act="react" data-id="${k}"><b>${REACT[k].emoji}</b>${REACT[k].label}</button>`).join('')}</div>`}
-    ${(() => { const b = s.bookId && myBooks().find(x => x.id === s.bookId); return b && b.status !== 'finished' ? `<label class="mrow static" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem;cursor:pointer"><span class="mt">I finished this book<small>Leave off if you're still reading. Your thought is shared either way.</small></span><span class="switch"><input type="checkbox" id="share-finished" ${s.finished ? 'checked' : ''} data-share-fin="1"><span></span></span></label>` : ''; })()}
-    ${solo || (edit && (edit.private || isLine)) ? '' : `<button class="mrow" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem" role="switch" aria-checked="${!!s.spoiler}" data-act="share-spoil"><span class="mt">🙈 Has spoilers<small>Friends who haven't finished this book tap to read it.</small></span><span class="switch" aria-hidden="true"><input type="checkbox" tabindex="-1" ${s.spoiler ? 'checked' : ''}><span></span></span></button>`}
+    ${(() => { const b = s.bookId && myBooks().find(x => x.id === s.bookId); return b && b.status !== 'finished' ? `<label class="mrow static" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem;cursor:pointer"><span class="mt">I finished this book</span><span class="switch"><input type="checkbox" id="share-finished" ${s.finished ? 'checked' : ''} data-share-fin="1"><span></span></span></label>` : ''; })()}
+    ${edit && !solo ? `<button class="mrow" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem" role="switch" aria-checked="${!s.priv}" data-act="share-priv"><span class="mt">👥 Share with my clubs<small>${s.priv ? 'Off: only you can see this.' : 'On: shows in every club you’re in.'}</small></span><span class="switch" aria-hidden="true"><input type="checkbox" tabindex="-1" ${s.priv ? '' : 'checked'}><span class="slider"></span></span></button>` : ''}
+    ${solo || (edit && s.priv) ? '' : `<button class="mrow" style="border:1px solid var(--line);border-radius:var(--radius-md);margin-top:.6rem" role="switch" aria-checked="${!!s.spoiler}" data-act="share-spoil"><span class="mt">🙈 Has spoilers<small>Hidden until friends finish it</small></span><span class="switch" aria-hidden="true"><input type="checkbox" tabindex="-1" ${s.spoiler ? 'checked' : ''}><span></span></span></button>`}
     <div class="section-label"><label for="thought">${isLine ? 'The line' : '3 · What stayed with you?'}${isLine ? '' : ' <span style="text-transform:none;letter-spacing:0;font-weight:400">(optional)</span>'}</label></div>
     <textarea class="hb-input" id="thought" rows="4" maxlength="1000" placeholder="One line is enough">${esc(s.text)}</textarea>
     ${isLine ? '' : `<div style="margin-top:.5rem">${s.photo ? `<img class="photo" src="${esc(s.photo)}" alt="Your photo to share"><button class="btn" data-act="share-photo-remove">Remove photo</button>`
       : `<label class="drop"><input class="file" type="file" accept="image/*" data-share-photo="1"><span style="font-size:1.4rem">📷</span><span>Add a photo<small>The cover, a page you loved, your reading spot</small></span></label>`}</div>`}
 `;
   return `${formBody}
-    <p class="sub" style="text-align:center;margin-top:.8rem">${(edit ? edit.private : solo) ? '🔒 Only you can see this.' : '👥 Shows in every club you’re in.'}${edit ? '' : ' Your draft saves as you type.'}</p>
+    <p class="sub" style="text-align:center;margin-top:.8rem">${(edit ? s.priv : solo) ? '🔒 Only you can see this.' : '👥 Shows in every club you’re in.'}${edit ? '' : ' Your draft saves as you type.'}</p>
     ${edit ? `<button class="link" style="display:block;margin:.2rem auto 0;color:var(--danger,#c0392b)" data-act="delete-post" data-id="${edit.id}">🗑 Delete this ${edit && !edit.private ? (edit.kind === 'line' ? 'line' : 'thought') : 'entry'}</button>` : ''}
     ${edit || solo ? '' : termsBox('terms-post')}
     <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="post" ${canPost ? '' : 'disabled'}>${edit ? 'Save' : solo ? 'Save' : 'Share'}</button></div>`;
@@ -4085,7 +4125,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         inner = `${title('Account &amp; backup')}
           <div class="card"><div class="row"><span style="font-size:1.3rem">${syncState === 'error' ? '⚠️' : '✅'}</span><div class="grow"><div class="item-title">${syncState === 'error' ? 'Not synced yet' : 'Synced'}</div><div class="meta">${esc(email)} · you are ${esc(db.me.name)}</div></div></div></div>
           <div class="actions"><button class="btn" data-act="sync-now">🔄 Sync now</button></div>
-          <p class="sub">Sign in with the same email and password on any other phone or laptop.</p>
+          <p class="sub">Same email and password on any device.</p>
           ${backupRowsHTML()}
           <div class="mgroup">
             ${mrow('set-page', 'acc-email', '✉️', 'Change email', '')}
@@ -4094,7 +4134,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           <div class="mgroup">${mrow('set-page', 'acc-delete', '🗑️', 'Delete my account', null, 'danger')}</div>${subEnd}`;
       } else if (d.signin) {
         inner = `${title('Sign in')}
-          <p class="sub">Use the email and password you created on your other device.</p>${switchWarnHTML()}
+          ${switchWarnHTML()}
           <label class="hb-label" for="acc-email">Email</label><input class="hb-input" id="acc-email" type="email" inputmode="email" autocomplete="email">
           <label class="hb-label" for="acc-pw">Password</label><input class="hb-input" id="acc-pw" type="password" autocomplete="current-password">
           <button class="link" style="display:block;margin:.5rem 0 0;padding-left:0" data-act="set-page" data-id="acc-forgot">Forgot password?</button>
@@ -4126,7 +4166,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           <button class="btn accent block" style="margin-top:.9rem" data-act="fp-reset">Set new password</button>
           <button class="link" style="display:block;margin:.4rem auto 0" data-act="fp-send" ${wait ? 'disabled' : ''}>${wait ? `Send again in ${wait} s` : "Didn't get it? Send again"}</button>
           <button class="link" style="display:block;margin:.2rem auto 0" data-act="fp-other">Use a different email</button>`
-        : `<p class="sub" style="margin-top:0">Enter the email you signed up with. We'll send you a 6-digit code to set a new password.</p>${switchWarnHTML()}
+        : `<p class="sub" style="margin-top:0">We'll email you a 6-digit code.</p>${switchWarnHTML()}
           <label class="hb-label" for="fp-email">Email</label><input class="hb-input" id="fp-email" type="email" inputmode="email" autocomplete="email" value="${esc(d.fpTry || '')}">
           <button class="btn accent block" style="margin-top:.9rem" data-act="fp-send">Send code</button>`}
         <div class="formbtns"><button class="btn" data-act="fp-back">‹ Sign in</button><button class="btn primary" data-act="close">Done</button></div>`;
@@ -4171,7 +4211,6 @@ ${settingsRootHTML(false)}        ${close()}`;
     } else if (page === 'prefs' || page === 'privacy') {
       const row = (key, on, label, onTxt) => `<label class="mrow static"><span class="mt">${label}<small>${on ? onTxt : 'Only you'}</small></span><span class="switch"><input type="checkbox" data-pref="${key}" ${on ? 'checked' : ''}><span></span></span></label>`;
       inner = `${title('Privacy')}
-        <p class="sub" style="margin-top:0">What people in your clubs can see.</p>
         <div class="mgroup" style="margin-top:0">
           ${row('progress', db.me.showProgress !== false, 'Reading progress', 'How far you are')}
           ${row('readnow', !!db.me.showReadingNow, 'When I’m reading', '🟢 while you read')}
@@ -4199,27 +4238,26 @@ ${settingsRootHTML(false)}        ${close()}`;
           <span><b>Match my book</b><small>Changes with the genre of the book you're reading${display.mood === 'match' ? ` · now ${cur.name}` : ''}</small></span></button>` : ''}
         <div class="mgroup">
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Light or dark<small>Auto follows your phone. Sunset: dark from 7 PM to 6 AM</small></span>${chipRow('mode', [['auto', '🌗 Auto'], ['sunset', '🌇 Sunset'], ['light', '☀️ Light'], ['dark', '🌙 Dark']])}</div>
-          <label class="mrow static"><span class="mt">Background texture<small>Faint paper grain, vignette or stars behind the page</small></span><span class="switch"><input type="checkbox" data-disp="texture" ${display.texture ? 'checked' : ''}><span></span></span></label>
-          ${feat('sounds') ? `<label class="mrow static"><span class="mt">Sounds<small>A soft page-turn when you finish a book, a gentle chime when you reach your reading time or end a session</small></span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>` : ''}
+          <label class="mrow static"><span class="mt">Background texture</span><span class="switch"><input type="checkbox" data-disp="texture" ${display.texture ? 'checked' : ''}><span></span></span></label>
+          ${feat('sounds') ? `<label class="mrow static"><span class="mt">Sounds</span><span class="switch"><input type="checkbox" data-disp="sounds" ${display.sounds ? 'checked' : ''}><span></span></span></label>` : ''}
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Reading timer shows<small>When you pick a length like 30 min</small></span>${chipRow('timer', [['up', 'Time read'], ['left', 'Time left']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Text size</span>${chipRow('size', [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['xl', 'Extra large']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Density</span><div class="chips" style="margin:0"><button class="chip sm ${!display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="0">Compact</button><button class="chip sm ${display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="1">Comfortable</button></div></div>
         </div>
         <div class="actions"><button class="btn" data-act="disp-reset">Reset display</button></div>
-        <p class="sub">Auto matches your phone's light or dark setting. These apply to this device only.</p>${subEnd}`;
+        <p class="sub">Applies to this phone only.</p>${subEnd}`;
     } else if (page === 'data') {
       inner = `${title('Data &amp; backup')}
         <div class="card"><div class="row"><span style="font-size:1.2rem">${CLOUD ? '☁️' : '📱'}</span><div class="grow"><div class="item-title">${CLOUD ? (email ? 'Synced to your account' : 'Saved to the cloud') : 'Stored on this phone only'}</div>
           <div class="meta">${CLOUD ? (email ? esc(email) : 'Create an account to open it on another device') : 'Clearing browser data will erase it'}</div></div></div></div>
         <div class="mgroup">
-          <button class="mrow" data-act="export"><span class="mi">⬇️</span><span class="mt">Export backup<small>Your books, posts and reading log as a file</small></span><span class="mc">›</span></button>
+          <button class="mrow" data-act="export"><span class="mi">⬇️</span><span class="mt">Export backup</span><span class="mc">›</span></button>
           ${hiddenDemoClubs().length ? `<button class="mrow" data-act="demo-back"><span class="mi">🧪</span><span class="mt">Bring back demo ${hiddenDemoClubs().length === 1 ? 'club' : 'clubs'}<small>${hiddenDemoClubs().map(c => esc(c.data.name || '')).join(' · ')}</small></span><span class="mc">›</span></button>` : ''}
         </div>
         ${CLOUD ? '' : `<div class="mgroup"><button class="mrow danger" data-act="reset"><span class="mi">🗑️</span><span class="mt">Erase everything on this phone</span></button></div>`}
         ${subEnd}`;
     } else if (page === 'install') {
-      inner = `${title('Install as app')}<p class="sub">Opens full screen with its own icon, like any other app. No app store needed.</p>
-        ${isInstalled() ? '<div class="banner info"><span class="b-icon">✅</span><div class="sub" style="color:var(--ink)">You are already using the installed app.</div></div>'
+      inner = `${title('Install as app')}${isInstalled() ? '<div class="banner info"><span class="b-icon">✅</span><div class="sub" style="color:var(--ink)">You are already using the installed app.</div></div>'
           : CLOUD && !email && !d.skipSave && guestStuff() ? `<div class="card" style="text-align:center;padding:1rem">
               <div style="font-size:2rem">💾</div><div class="item-title" style="margin-top:.3rem">Save your shelf first</div>
               <p class="sub" style="margin:.3rem 0 .8rem;color:var(--ink)">${platform().startsWith('ios')
@@ -4230,7 +4268,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           : installStepsHTML() + installGuideImg()}${subEnd}`;
     } else if (page === 'help') {
       inner = `${title('How to use')}
-        ${isInstalled() ? '' : `<div class="mgroup"><button class="mrow" data-act="set-page" data-id="install"><span class="mi">📲</span><span class="mt">Install as app<small>Full screen, with its own icon. No app store needed.</small></span><span class="mc">›</span></button></div>`}
+        ${isInstalled() ? '' : `<div class="mgroup"><button class="mrow" data-act="set-page" data-id="install"><span class="mi">📲</span><span class="mt">Install as app<small>No app store needed</small></span><span class="mc">›</span></button></div>`}
         <div class="mgroup">
           ${[['🏠', 'Home', 'Your Today card stacks up the pages you read today. Move your bookmark to update it. Only you see it.'],
              ['⏱', 'Reading sessions', 'Tap Start reading for a calm timer. When you stop, move your bookmark in one tap. Your reading time is only for you.'],
@@ -4255,7 +4293,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
       <p class="small" style="text-align:center;margin:.3rem 0 0">Made by Corner Seat Developer · <a href="mailto:support@cornerseat.dev">support@cornerseat.dev</a></p>
       <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html" rel="noopener">Deleting your data</a></p>
-      ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, Shelfmates &amp; Me earns from qualifying purchases. It helps keep Shelfmates &amp; Me running.</p>' : ''}
+      ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, we earn from qualifying purchases.</p>' : ''}
       ${isInstalled() ? '' : '<button class="btn primary block" style="margin-top:1rem" data-act="settings" data-id="install">📲 Install as app</button>'}
       <button class="btn accent block" style="margin-top:${isInstalled() ? '1' : '.5'}rem" data-act="about-invite">💌 Invite a friend</button>
       ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
@@ -4277,8 +4315,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="acc-signin">Sign in</button></div>`;
   }
   if (ui.sheet === 'w-join') {
-    inner = `${title('Join with code')}<p class="sub">Type the club code a friend sent you.</p>
-      ${db ? nameFieldHTML() : `<label class="hb-label" for="wj-name">Your name</label><input class="hb-input" id="wj-name" maxlength="40" autocomplete="given-name">`}
+    inner = `${title('Join with code')}${db ? nameFieldHTML() : `<label class="hb-label" for="wj-name">Your name</label><input class="hb-input" id="wj-name" maxlength="40" autocomplete="given-name">`}
       <label class="hb-label" for="wj-code">Club code</label><input class="hb-input" id="wj-code" autocapitalize="off" autocomplete="off" style="letter-spacing:.2rem;text-transform:uppercase" placeholder="e.g. K7M2QA" value="${esc(d.code || '')}">
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="w-join-save">Join</button></div>`;
   }
@@ -4287,7 +4324,6 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'create') {
     inner = `${title('Start a club')}${nameFieldHTML()}
       <label class="hb-label" for="g-name">Club name</label><input class="hb-input" id="g-name" maxlength="40" placeholder="e.g. Weekend Readers" enterkeyhint="done">
-      <p class="sub">You'll get a link and a code to invite people next.</p>
       ${termsBox('terms-club')}
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="create-save">Start club</button></div>`;
   }
@@ -4322,7 +4358,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${isMe ? `<p class="sub" style="margin:.4rem 0 0">${db.me.showClubs ? '👥 Your clubs are visible to people you share a club with.' : '👥 Your other clubs are private.'}</p>`
         : d.clubs && d.clubs.length ? `<p class="sub" style="margin:.4rem 0 0">👥 Also in: ${d.clubs.map(esc).join(', ')}</p>` : ''}
       ${(() => { const ks = earnedKeys(isMe ? db.me.stamps : u.stamps); return ks.length ? `<div class="stamp-row" aria-label="Stamps">${ks.map(k => `<span title="${esc(STAMP[k][1])}" role="img" aria-label="${esc(STAMP[k][1])}">${stampSVG(k)}</span>`).join('')}</div>` : ''; })()}
-      ${!isMe && iBlocked(d.id) ? `<div class="card" style="margin-top:.8rem"><b>🚫 You blocked ${esc(u.name)}</b><p class="sub" style="margin:.3rem 0 .6rem">You don't see each other's books, thoughts, lines or messages. You're both still in the same clubs.</p><button class="btn block" data-act="unblock" data-id="${d.id}">Unblock ${esc(u.name)}</button></div>` : ''}
+      ${!isMe && iBlocked(d.id) ? `<div class="card" style="margin-top:.8rem"><b>🚫 You blocked ${esc(u.name)}</b><button class="btn block" data-act="unblock" data-id="${d.id}">Unblock ${esc(u.name)}</button></div>` : ''}
       <div class="section-label">Reading now</div>
       ${now.length ? `<div class="shelf">${now.map(tile).join('')}</div>` : '<div class="sub">Nothing on the go right now.</div>'}
       <div class="section-label">Finished</div>
@@ -4335,9 +4371,9 @@ ${settingsRootHTML(false)}        ${close()}`;
           <p class="sub" style="margin:0 0 .5rem">Owners can manage everything. Moderators can remove members and hide thoughts.</p>` : ''}
           <button class="btn danger block" data-act="club-remove" data-club="${g.id}" data-user="${d.id}">Remove from ${esc(g.name)}</button>`; })()}
       ${!isMe && !u.demo && CLOUD && !iBlocked(d.id) ? `<div class="mgroup" style="margin-top:1rem">
-        <button class="mrow danger" data-act="block-ask" data-id="${d.id}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}<small>You won't see each other's books, thoughts or messages</small></span></button>
+        <button class="mrow danger" data-act="block-ask" data-id="${d.id}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}</span></button>
         ${wasReported('u:' + d.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates & Me team has it.</small></span></div>`
-          : `<button class="mrow danger" data-act="report-user" data-id="${d.id}"><span class="mi">🚩</span><span class="mt">Report ${esc(u.name)}<small>Sends it to the Shelfmates & Me team. They aren't told who reported them.</small></span></button>`}
+          : `<button class="mrow danger" data-act="report-user" data-id="${d.id}"><span class="mi">🚩</span><span class="mt">Report ${esc(u.name)}<small>They won't know it was you</small></span></button>`}
       </div>` : ''}
       <div class="section-label">What stayed with ${isMe ? 'you' : 'them'}</div>
       ${posts.length ? posts.map(p => `<div class="card"><div class="item-title" style="font-size:.9rem">${esc(p.title)} ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.3rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`).join('') : '<div class="sub">Nothing shared yet.</div>'}
@@ -4348,7 +4384,7 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'add') {
     tall = true;
     inner = `${title(ui.addFor === 'share' ? 'Which book?' : 'Add a book')}
-      ${ui.addFor === 'share' ? '<p class="sub" style="margin-top:0">Find the book your thought is about. It goes on your shelf too.</p>' : ''}
+      ${ui.addFor === 'share' ? '' : ''}
       <form data-form="search" role="search"><label class="sr" for="q">Search by title or author</label>
         <input class="hb-input" id="q" type="search" placeholder="🔍 Title or author" value="${esc(ui.search.q)}" autocomplete="off" enterkeyhint="search"></form>
       ${realClubs().length > 1 ? `<div class="row" style="gap:.5rem;align-items:center;margin:.5rem 0 0;flex-wrap:wrap"><label class="small" for="add-vis">👁 Books you add are seen by</label>
@@ -4380,7 +4416,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       <p class="sub" style="margin-top:0">${esc(b.title)}</p>
       <div class="mgroup" role="radiogroup" aria-label="Who sees this book">${opts.map(([k, ic, l, sm]) => `<button class="mrow" role="radio" aria-checked="${sel === k}" data-act="vis-pick" data-id="${k}"><span class="mi">${ic}</span><span class="mt">${l}<small>${sm}</small></span><span class="mc" aria-hidden="true">${sel === k ? '✓' : ''}</span></button>`).join('')}</div>
       ${sel === 'some' ? `<div class="section-label">Clubs that can see it</div><div class="mgroup" style="margin-top:0">${realClubs().map(g => `<label class="mrow static" style="cursor:pointer"><span class="mt">${esc(g.name)}</span><input type="checkbox" style="width:1.3rem;height:1.3rem" data-vis-club="${g.id}" ${picked.includes(g.id) ? 'checked' : ''} aria-label="${esc(g.name)}"></label>`).join('')}</div>` : ''}
-      <p class="small">Your thoughts about this book follow the same choice. Demo clubs are only on your phone, so they always show it.</p>
+      <p class="small">Your thoughts on it follow this too.</p>
       <div class="formbtns"><button class="btn" data-act="vis-back" data-id="${b.id}">Back</button><button class="btn primary" data-act="vis-save" data-id="${b.id}">Save</button></div>`;
   }
   if (ui.sheet === 'book') {
@@ -4393,7 +4429,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         <div><span class="pill ${status[0]}">${status[1]}</span><h2 class="sheet-title" style="margin-top:.4rem">${esc(b.title)}</h2><div class="sub">${esc(b.author || '')}</div>${b.from ? `<div class="small" style="margin-top:.3rem">${esc(b.from)}</div>` : ''}</div>
       </div>
       ${b.status === 'want' ? '' : `<div class="mgroup">
-        <label class="mrow static"><span class="mt">Track my progress<small>Optional. Off means you just show as reading.</small></span><span class="switch"><input type="checkbox" data-track="${b.id}" ${tr ? 'checked' : ''}><span></span></span></label>
+        <label class="mrow static"><span class="mt">Track my progress</span><span class="switch"><input type="checkbox" data-track="${b.id}" ${tr ? 'checked' : ''}><span></span></span></label>
         ${tr ? `<div class="mrow static" style="display:block">${progControl(b, 's')}</div>
           <div class="mrow static"><label class="mt" for="p-total">Total pages<small>Match your copy, or leave blank to track in %</small></label><input class="num" id="p-total" type="number" inputmode="numeric" min="1" value="${b.pages || ''}" data-pages-for="${b.id}"></div>` : ''}
       </div>`}
@@ -4419,7 +4455,7 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'feedback') {
     const imgs = d.imgs || [], text = d.text || '';
     inner = `${title('Send feedback')}
-      <p class="sub">Something broken, confusing, or a feature you'd love? Tell us. Screenshots help a lot.</p>
+      <p class="sub">Screenshots help a lot.</p>
       <label class="hb-label" for="fb-text">Your feedback</label>
       <textarea class="hb-input" id="fb-text" rows="6" maxlength="2000" placeholder="What happened, or what would make it better?">${esc(text)}</textarea>
       <div class="fb-count" id="fb-count">${text.length} / 2000</div>
@@ -4455,14 +4491,14 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${thoughts.length ? `<div class="section-label">What stayed with them</div>${thoughts.map(p => { const u = userById(p.userId) || { name: 'Member' }; return `<div class="card"><div class="row">${avatar(u, 'sm')}<b style="font-size:.88rem">${esc(u.name)}</b> ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.4rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`; }).join('')}` : ''}
       <div class="section-label">More</div>
       <div class="mgroup" style="margin-top:0">
-        <a class="mrow" href="https://www.google.com/search?q=${q}%20book" target="_blank" rel="noopener"><span class="mi">🔎</span><span class="mt">More about this book<small>Reviews, ratings and where to buy</small></span><span class="mc">↗</span></a>
+        <a class="mrow" href="https://www.google.com/search?q=${q}%20book" target="_blank" rel="noopener"><span class="mi">🔎</span><span class="mt">More about this book</span><span class="mc">↗</span></a>
       </div>
       ${close()}`;
     tall = true;
   }
   if (ui.sheet === 'compose') {
     draftLoad();
-    inner = `${title(ui.share.editId ? (() => { const e = db.posts.find(p => p.id === ui.share.editId); return !e || e.private ? 'Edit entry' : e.kind === 'line' ? 'Edit your line' : 'Edit your thought'; })() : isSolo() ? 'New journal entry' : 'Share a thought')}${composeFormHTML()}`;
+    inner = `${title(ui.share.editId ? (() => { const e = db.posts.find(p => p.id === ui.share.editId); return !e || e.private ? 'Edit entry' : e.kind === 'line' ? 'Edit your line' : 'Edit your thought'; })() : isSolo() ? 'New journal entry' : 'Share a thought')}${ui.share.editId ? '' : shareKindHTML('thought')}${composeFormHTML()}`;
     tall = true;
   }
   if (ui.sheet === 'journal-share') {
@@ -4490,15 +4526,15 @@ ${settingsRootHTML(false)}        ${close()}`;
     if (p.userId === ME) inner = `${title('Your ' + what)}
       <div class="mgroup" style="margin-top:0">
         <button class="mrow" data-act="entry-edit" data-id="${p.id}"><span class="mi">✏️</span><span class="mt">Edit<small>${p.kind === 'line' ? 'Fix a word or a typo' : 'Change your words, reaction, photo or spoiler switch'}</small></span></button>
-        <button class="mrow danger" data-act="delete-post" data-id="${p.id}"><span class="mi">🗑️</span><span class="mt">Delete<small>Removes it everywhere. You can undo for a few seconds.</small></span></button>
+        <button class="mrow danger" data-act="delete-post" data-id="${p.id}"><span class="mi">🗑️</span><span class="mt">Delete</span></button>
       </div>
       ${close('Cancel')}`;
     else inner = `${title('Thought by ' + esc(u.name))}
       <div class="mgroup" style="margin-top:0">
-        ${g && canManage(g) ? `<button class="mrow" data-act="club-hide" data-club="${g.id}" data-id="${p.id}"><span class="mi">🙈</span><span class="mt">Hide from ${esc(g.name)}<small>It stays on ${esc(u.name)}'s profile and in other clubs. You can show it again from About.</small></span></button>` : ''}
+        ${g && canManage(g) ? `<button class="mrow" data-act="club-hide" data-club="${g.id}" data-id="${p.id}"><span class="mi">🙈</span><span class="mt">Hide from ${esc(g.name)}<small>You can show it again</small></span></button>` : ''}
         ${CLOUD ? (wasReported(p.id) ? `<div class="mrow static"><span class="mi">🚩</span><span class="mt">Reported<small>Thanks. The Shelfmates & Me team has it.</small></span></div>`
-          : `<button class="mrow danger" data-act="post-report" data-id="${p.id}"><span class="mi">🚩</span><span class="mt">Report this thought<small>Sends it to the Shelfmates & Me team. ${esc(u.name)} isn't told who reported it.</small></span></button>`) : ''}
-        ${CLOUD && !p.demo && p.userId !== ME ? `<button class="mrow danger" data-act="block-ask" data-id="${p.userId}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}<small>You won't see each other's books, thoughts or messages</small></span></button>` : ''}
+          : `<button class="mrow danger" data-act="post-report" data-id="${p.id}"><span class="mi">🚩</span><span class="mt">Report this thought<small>They won't know it was you</small></span></button>`) : ''}
+        ${CLOUD && !p.demo && p.userId !== ME ? `<button class="mrow danger" data-act="block-ask" data-id="${p.userId}"><span class="mi">🚫</span><span class="mt">Block ${esc(u.name)}</span></button>` : ''}
       </div>
       ${close('Cancel')}`;
   }
@@ -4514,7 +4550,7 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'daily') { inner = dailyHTML(d); }
   if (ui.sheet === 'nudge') {
     const [ic, h, b] = NUDGE[d.key] || NUDGE.books3;
-    inner = `<div style="text-align:center;padding:.4rem 0"><div style="font-size:2.4rem">${ic}</div><h2 class="sheet-title" style="margin:.4rem 0 .2rem">${h}</h2><p class="sub" style="margin:0">${b}</p><p class="small" style="margin:.4rem 0 0">Just an email and password. Everything you've added stays exactly as it is.</p></div>
+    inner = `<div style="text-align:center;padding:.4rem 0"><div style="font-size:2.4rem">${ic}</div><h2 class="sheet-title" style="margin:.4rem 0 .2rem">${h}</h2><p class="sub" style="margin:0">${b}</p><p class="small" style="margin:.4rem 0 0">Everything you've added stays.</p></div>
       <div class="formbtns"><button class="btn" data-act="close">${d.key && d.key.startsWith('save') ? 'Later' : 'Not now'}</button><button class="btn accent" data-act="settings" data-id="account">Create account <span style="opacity:.75;font-weight:400">(30 sec)</span></button></div>`;
   }
   if (ui.sheet === 'today') {
@@ -4596,7 +4632,7 @@ function sheetHeader(sh) {
 function backupRowsHTML() {
   const hid = hiddenDemoClubs();
   return `<div class="section-label">Backup</div><div class="mgroup" style="margin-top:0">
-    <button class="mrow" data-act="export"><span class="mi">⬇️</span><span class="mt">Download my data<small>Books, thoughts and reading log as a file</small></span><span class="mc">›</span></button>
+    <button class="mrow" data-act="export"><span class="mi">⬇️</span><span class="mt">Download my data</span><span class="mc">›</span></button>
     ${hid.length ? `<button class="mrow" data-act="demo-back"><span class="mi">🧪</span><span class="mt">Bring back demo ${hid.length === 1 ? 'club' : 'clubs'}<small>${hid.map(c => esc(c.data.name || '')).join(' · ')}</small></span><span class="mc">›</span></button>` : ''}
     ${CLOUD ? '' : `<button class="mrow danger" data-act="reset"><span class="mi">🗑️</span><span class="mt">Erase everything on this phone</span></button>`}</div>`;
 }
@@ -4606,13 +4642,13 @@ function settingsRootHTML(inPage) {
   const act = inPage ? 'settings' : 'set-page';
   const mrow = (id, mi, mt, ms, a = act) => `<button class="mrow" data-act="${a}" data-id="${id}"><span class="mi">${mi}</span><span class="mt">${mt}</span>${ms !== null ? `<span class="ms">${ms || ''}</span><span class="mc">›</span>` : ''}</button>`;
   const habit = [db.me.goal ? db.me.goal + (goalUnit() === 'min' ? ' min' : ' pages') + ' a day' : '', r.on ? timeLabel(r.time) : ''].filter(Boolean).join(' · ') || 'Set a goal';
-  const clubN = !!r.celebrate || matesOn(r) || readsOn(r);
+  const notifOn = [r.on, r.celebrate, matesOn(r), readsOn(r)].filter(Boolean).length;
   const priv = db.me.showProgress !== false ? 'Clubs see progress' : 'Progress hidden';
   const acc = CLOUD ? (email ? (syncState === 'error' ? '<span style="color:var(--danger,#c0392b)">Not synced</span>' : 'Synced') : '<span class="nb-dot"></span>Not backed up') : 'This phone only';
   return `<div class="mgroup">
       ${mrow('account', '☁️', 'Account &amp; backup' + (email ? `<small>${esc(email)}</small>` : ''), acc)}
       ${mrow('habit', '🎯', 'Reading habit', esc(habit))}
-      ${mrow('notif', '🔔', 'Club notifications', clubN ? 'On' : 'Off')}
+      ${mrow('notif', '🔔', 'Notifications', notifOn ? notifOn + ' on' : 'Off')}
       ${mrow('privacy', '🔒', 'Privacy', esc(priv))}
       ${mrow('display', '🎨', 'Look &amp; feel', esc((display.mood === 'match' ? 'Match my book' : MOODS[display.mood].name) + ' · ' + ({ dark: 'Dark', light: 'Light', auto: 'Auto', sunset: 'Sunset' }[display.mode] || 'Auto')))}
     </div>
@@ -5908,11 +5944,17 @@ const actions = {
     ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; draftSave();
     ui.addFor = 'share'; ui.search = { q: '', loading: false, results: [], error: '' }; ui.addVis = 'all'; openSheet('add');
   },
+  'share-kind'(k) {
+    if (k === 'line' && ui.sheet === 'compose') { const t = document.getElementById('thought'); if (t) ui.share.text = t.value; draftSave(); openSheet('line', { bookId: ui.share.bookId }); }
+    else if (k === 'thought' && ui.sheet === 'line') { const bid = document.getElementById('ln-book')?.value; draftLoad(); ui.share.editId = null; if (!ui.share.bookId && bid) ui.share.bookId = bid; openSheet('compose'); }
+  },
+  'club-sel'(id) { ui.clubSel = id; render(); },
+  'mem-sort'(k) { ui.memSort = k; try { localStorage.setItem('sm.memSort', k); } catch (e) {} render(); },
   'compose-open'() { draftLoad(); ui.share.editId = null; openSheet('compose'); },
   'entry-edit'(id) {
     const p = db.posts.find(x => x.id === id); if (!p) return;
     ui.shareKeep = { ...ui.share };
-    ui.share = { bookId: null, reaction: p.reaction, text: p.text || '', photo: p.photo || '', editId: id, spoiler: !!p.spoiler };
+    ui.share = { bookId: null, reaction: p.reaction, text: p.text || '', photo: p.photo || '', editId: id, spoiler: !!p.spoiler, priv: !!p.private };
     openSheet('compose');
   },
   pause(id) {
@@ -5957,6 +5999,7 @@ const actions = {
     toast(p.private ? 'Entry deleted' : p.kind === 'line' ? 'Line deleted' : 'Thought deleted', () => { db.posts.push(p); save(); render(); checkStamps(); });
   },
   unspoil(id) { (ui.unspoil = ui.unspoil || new Set()).add(id); if (ui.sheet) renderSheet(); render(); },
+  'share-priv'() { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.priv = !ui.share.priv; renderSheet(); },
   'share-spoil'() { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.spoiler = !ui.share.spoiler; draftSave(); render(); },
   'share-book'(id) { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.bookId = id; draftSave(); render(); },
   react(k) { ui.share.text = document.getElementById('thought')?.value ?? ui.share.text; ui.share.reaction = k; draftSave(); render(); },
@@ -5965,14 +6008,16 @@ const actions = {
     const s = ui.share;
     if (s.editId) {
       const p = db.posts.find(x => x.id === s.editId); if (!p || (!s.reaction && p.kind !== 'line')) return;
-      if (!p.private && !langOK(document.getElementById('thought')?.value || '')) return;
-      const before = { reaction: p.reaction, text: p.text, photo: p.photo, spoiler: p.spoiler, editedAt: p.editedAt };
+      const priv = s.priv === undefined ? !!p.private : !!s.priv;
+      if (!priv && !langOK(document.getElementById('thought')?.value || '')) return;
+      const before = { reaction: p.reaction, text: p.text, photo: p.photo, spoiler: p.spoiler, editedAt: p.editedAt, private: p.private };
       const nt = (document.getElementById('thought')?.value || '').trim();
       if (p.kind === 'line' && !nt) return toast('A line needs some words');
       const changed = nt !== (p.text || '') || (s.reaction || p.reaction) !== p.reaction || (s.photo || '') !== (p.photo || '') || !!s.spoiler !== !!p.spoiler;
-      Object.assign(p, { reaction: s.reaction || p.reaction, text: nt, photo: s.photo, spoiler: !!s.spoiler }, changed && !p.private ? { editedAt: Date.now() } : {});
+      const wasPriv = !!p.private;
+      Object.assign(p, { reaction: s.reaction || p.reaction, text: nt, photo: s.photo, spoiler: !priv && !!s.spoiler, private: priv }, changed && !priv && !wasPriv ? { editedAt: Date.now() } : {});
       save(); ui.share = ui.shareKeep || { bookId: null, reaction: null, text: '', photo: '' }; ui.shareKeep = null; ui.sheet = null; ui.sheetData = {}; render();
-      toast(p.private ? 'Entry updated' : 'Saved', () => { Object.assign(p, before); save(); render(); });
+      toast(priv && !wasPriv ? '🔒 Now only you can see this' : !priv && wasPriv ? '👥 Shared with your clubs' : priv ? 'Entry updated' : 'Saved', () => { Object.assign(p, before); save(); render(); });
       return;
     }
     const b = db.books.find(x => x.id === s.bookId);
