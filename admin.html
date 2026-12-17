@@ -2,7 +2,7 @@
 <html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <meta name="theme-color" content="#121419">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -200,6 +200,13 @@ textarea.hb-input { resize: none; line-height: 1.5; }
 .overlay.anim .sheet { animation: up .24s cubic-bezier(.2,.8,.2,1); }
 .sheet { background: var(--sheet-bg, var(--bg)); border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); border-bottom: none; box-shadow: 0 -14px 44px rgba(0,0,0,.42), inset 0 1px 0 color-mix(in srgb, #fff 9%, transparent); width: 100%; max-width: 560px; border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; padding: 1.1rem 1rem calc(1.6rem + env(safe-area-inset-bottom)); max-height: 92vh; overflow-y: auto; }
 .sheet.tall { min-height: 80vh; }
+/* keyboard open: lift the sheet above it so Cancel and Save stay in reach */
+.overlay { padding-bottom: var(--kb, 0px); }
+html.kb-open .sheet { max-height: calc(100dvh - var(--kb, 0px) - .5rem); }
+html.kb-open .sheet.tall { min-height: 0; }
+/* a close button on every sheet, pinned to the top so it stays in reach while scrolling or typing */
+.sheet-x { position: sticky; top: -.5rem; float: right; z-index: 4; width: 2.2rem; height: 2.2rem; margin: -.55rem -.45rem .2rem .5rem; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: var(--sheet-bg, var(--bg)); color: var(--ink); font-size: .95rem; line-height: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.sheet-x:hover { background: color-mix(in srgb, var(--ink) 8%, var(--sheet-bg, var(--bg))); }
 .sheet-head::before, .sheet:not(:has(> .sheet-head))::before { content: ''; position: absolute; left: 50%; top: .42rem; width: 2.6rem; height: .3rem; margin-left: -1.3rem; border-radius: 99px; background: color-mix(in srgb, var(--ink) 30%, transparent); }
 .sheet:not(:has(> .sheet-head))::before { position: sticky; display: block; top: -.7rem; margin: -.65rem auto .55rem; left: auto; }
 .sheet.dragging { transition: none !important; }
@@ -665,6 +672,7 @@ body.in-session { overflow: hidden; }
   .set-cols .mgroup > .mrow { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); }
 }
 .fcover { position: relative; }
+.rate-ask { display: block; margin: .8rem auto 0; padding: .55rem .9rem; border-radius: 999px; background: color-mix(in srgb, var(--gold, #e2ba5c) 18%, transparent); color: var(--ink); text-decoration: none; font-size: .88rem; text-align: center; width: fit-content; }
 .fmt-badge { position: absolute; right: 4px; top: 4px; z-index: 2; background: rgba(22,20,43,.82); color: #fff; border-radius: 999px; font-size: .72rem; line-height: 1; padding: .2rem .32rem; pointer-events: none; }
 .ideas-head { margin: 1.6rem 0 .2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
 .cp-head { align-items: center; gap: .6rem; margin: .5rem 0 1rem; padding-bottom: .8rem; border-bottom: 1px solid var(--line); }
@@ -1398,7 +1406,10 @@ const hiddenPerson = id => id !== ME && blockHide().has(id);
    While anything is open (a sheet, a club, a club read, the reading screen, a celebration, or a tab other than Home),
    one extra history entry is kept, so Back closes that thing instead of leaving the app. */
 let navArmed = false, navSkip = false;
-function navOpenNow() {
+let exitAt = 0;
+const exitGuard = () => isInstalled() && Date.now() - exitAt > 2500;
+function navOpenNow() { return navOpenUI() || (!PORTAL && !!db && exitGuard()); }
+function navOpenUI() {
   if (PORTAL || !db) return false;
   const cele = document.getElementById('cele-root'), sess = document.getElementById('session-root');
   return !!(ui.sheet || ui.clubPage || ui.readPage || (cele && cele.innerHTML.trim()) || (sess && sess.querySelector('.sess')) || (ui.tab && ui.tab !== 'home'));
@@ -1421,10 +1432,15 @@ function navBack() {
 }
 ['render', 'renderSheet', 'sessRender'].forEach(n => { const f = window[n]; window[n] = function () { const r = f.apply(this, arguments); setTimeout(navSync, 0); return r; }; });
 try { const mo = new MutationObserver(() => setTimeout(navSync, 0)); ['cele-root', 'session-root'].forEach(id => { const el = document.getElementById(id); if (el) mo.observe(el, { childList: true }); }); } catch (e) {}
+document.addEventListener('click', e => { const a = e.target.closest && e.target.closest('a[data-rate]'); if (!a) return; try { localStorage.setItem('sm.rated', '1'); } catch (x) {} ev('use', 'rate'); }, true);
 addEventListener('popstate', () => {
   if (PORTAL) return;
   if (navSkip) { navSkip = false; setTimeout(navSync, 0); return; }
   navArmed = false;
+  if (!navOpenUI() && isInstalled()) {   // on Home with nothing open: first back warns, a second one within 2.5 s leaves
+    exitAt = Date.now(); toast('Press back again to exit');
+    setTimeout(navSync, 2600); return;
+  }
   navBack();
   setTimeout(navSync, 0);
 });
@@ -1460,6 +1476,8 @@ async function evFlush() {
 const PLAY_PKG = 'android-app://dev.pages.shelfmatesandme.twa';
 try { if ((document.referrer || '').startsWith(PLAY_PKG)) sessionStorage.setItem('sm.play', '1'); } catch (e) {}
 const fromPlay = () => { try { return sessionStorage.getItem('sm.play') === '1'; } catch (e) { return false; } };
+const PLAY_URL = 'https://play.google.com/store/apps/details?id=dev.pages.shelfmatesandme.twa';
+const rateAskOK = () => { try { return fromPlay() && !localStorage.getItem('sm.rated') && +(localStorage.getItem('sm.rateShown') || 0) < 2; } catch (e) { return false; } };
 function evOpen() {
   if (!authUser || PORTAL) return;
   const k = 'sm.evOpen:' + authUser.id, d = dayStr();
@@ -1971,6 +1989,16 @@ function toast(msg, undo) {
 
 /* ---------- install on home screen ---------- */
 const isInstalled = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+(function kbWatch() {
+  const vv = window.visualViewport; if (!vv) return;
+  const fit = () => { const kb = Math.max(0, Math.round(innerHeight - vv.height - vv.offsetTop)); const open = kb > 80;
+    document.documentElement.style.setProperty('--kb', open ? kb + 'px' : '0px'); document.documentElement.classList.toggle('kb-open', open || (innerHeight < (window.__h0 || innerHeight) - 120)); };
+  window.__h0 = innerHeight; vv.addEventListener('resize', fit); vv.addEventListener('scroll', fit);
+  addEventListener('orientationchange', () => setTimeout(() => { window.__h0 = innerHeight; fit(); }, 400));
+  /* keep the box being typed in, and the buttons under it, in view */
+  document.addEventListener('focusin', e => { const t = e.target; if (!t.matches || !t.matches('#sheet-root input, #sheet-root textarea, #sheet-root select')) return;
+    setTimeout(() => { try { t.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (x) {} }, 320); });
+})();
 const platform = () => { const u = navigator.userAgent; if (/iPhone|iPad|iPod/.test(u)) return /CriOS|FxiOS|EdgiOS/.test(u) ? 'ios-other' : 'ios'; if (/Android/.test(u)) return 'android'; return 'desktop'; };
 /* picture guide, loaded only when this page is opened */
 function installGuideImg() {
@@ -1983,7 +2011,7 @@ function installGuideImg() {
 let installPrompt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
 window.addEventListener('appinstalled', () => { try { localStorage.setItem('sm.installHint', 'done'); } catch (er) {} installPrompt = null; if (db) render(); });
-const audioNewShow = () => { try { if (localStorage.getItem('sm.newAudio')) return false; } catch (e) { return false; } const mine = myBooks().filter(b => !b.demo); return mine.some(b => b.status === 'reading') && !mine.some(isAudio); };
+const audioNewShow = () => { try { if (localStorage.getItem('sm.newAudio')) return false; } catch (e) { return false; } const mine = myBooks().filter(b => !b.demo); return mine.length > 0 && !mine.some(isAudio); };
 const installHintDone = () => { try { return localStorage.getItem('sm.installHint') === 'done'; } catch (e) { return true; } };
 function installStepsHTML() {
   const pf = platform();
@@ -2107,7 +2135,8 @@ function celebrate(kind, b, undo) {
       <p>${body.replace('{t}', t)}</p>
       ${kind === 'finish' ? `<div class="ccover">${fcover(b)}</div>
         <div class="formbtns" style="margin-top:.9rem"><button class="btn accent" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button></div>
-        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>` : `${kind === 'start' && b.pages ? `<p class="small" style="margin-top:.7rem">📄 ${b.pages} pages in this edition. <button class="link" data-act="cele-pages" data-id="${b.id}">Yours different? Change it</button></p>` : ''}${undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : ''}`}
+        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>
+        ${rateAskOK() ? (() => { try { localStorage.setItem('sm.rateShown', String(+(localStorage.getItem('sm.rateShown') || 0) + 1)); } catch (e) {} return `<a class="rate-ask" href="${PLAY_URL}" target="_blank" rel="noopener" data-rate="1">⭐ Enjoying Shelfmates &amp; Me? <b>Rate us on Play Store</b></a>`; })() : ''}` : `${kind === 'start' && b.pages ? `<p class="small" style="margin-top:.7rem">📄 ${b.pages} pages in this edition. <button class="link" data-act="cele-pages" data-id="${b.id}">Yours different? Change it</button></p>` : ''}${undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : ''}`}
     </div></div>`;
   clearTimeout(celeTimer);
   if (kind === 'start') celeTimer = setTimeout(() => { root.innerHTML = ''; celeUndo = null; }, b.pages ? 7000 : 4500);
@@ -2440,10 +2469,10 @@ function homeHTML() {
       </span><span style="color:var(--muted);font-size:1.1rem">›</span>
     </button>`;
   }).join('');
-  const rd = audioNewShow() && myBooks().find(b => !b.demo && b.status === 'reading');
+  const rd = audioNewShow();
   return `
-    ${rd ? `<div class="banner accent"><span class="b-icon">🎧</span><div class="grow"><div class="item-title">New: audiobooks</div><div class="sub" style="color:var(--ink)">Listening instead? Mark a book as an audiobook and track it in %.</div>
-      <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="audio-new-try" data-id="${rd.id}">Show me</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="audio-new-done">✕</button></div>` : ''}
+    ${rd ? `<div class="banner accent"><span class="b-icon">🎧</span><div class="grow"><div class="item-title">New: audiobooks</div><div class="sub" style="color:var(--ink)">Listening to a book? Add it as an audiobook and track it in %.</div>
+      <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="audio-new-try">🎧 Add an audiobook</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="audio-new-done">✕</button></div>` : ''}
     ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates & Me as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="install-show">Show me</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="install-dismiss">✕</button></div>` : remindOfferHTML()}
     ${isGuest() ? `<button class="guest-chip" data-act="cele-save"><span aria-hidden="true">👤</span> Guest · <b>Save your shelf</b> <span aria-hidden="true">›</span></button>` : ''}
@@ -4397,13 +4426,15 @@ ${settingsRootHTML(false)}        ${close()}`;
     tall = true;
     inner = `${title(ui.addFor === 'share' ? 'Which book?' : 'Add a book')}
       ${ui.addFor === 'share' ? '' : ''}
+      ${ui.addFor === 'share' ? '' : `<div class="chips" role="radiogroup" aria-label="Format" style="margin:0 0 .5rem">${[['book', '📖 Book'], ['ebook', '📱 eBook'], ['audio', '🎧 Audiobook']].map(([k, l]) => `<button class="chip sm ${(ui.addFmt || 'book') === k ? 'on' : ''}" role="radio" aria-checked="${(ui.addFmt || 'book') === k}" data-act="add-fmt" data-id="${k}">${l}</button>`).join('')}</div>
+      ${ui.addFmt === 'audio' ? '<p class="small" style="margin:-.1rem 0 .5rem">🎧 Tracked in %. Already listening to a book on your shelf? Open it and tap 🎧 Audiobook.</p>' : ''}`}
       <form data-form="search" role="search"><label class="sr" for="q">Search by title or author</label>
         <input class="hb-input" id="q" type="search" placeholder="🔍 Title or author" value="${esc(ui.search.q)}" autocomplete="off" enterkeyhint="search"></form>
       ${realClubs().length > 1 ? `<div class="row" style="gap:.5rem;align-items:center;margin:.5rem 0 0;flex-wrap:wrap"><label class="small" for="add-vis">👁 Books you add are seen by</label>
         <select class="hb-input" id="add-vis" style="width:auto;min-height:2.2rem;font-size:.88rem" data-add-vis><option value="all">All my clubs</option>${realClubs().map(g => `<option value="${g.id}" ${ui.addVis === g.id ? 'selected' : ''}>Only ${esc(g.name)}</option>`).join('')}<option value="me" ${ui.addVis === 'me' ? 'selected' : ''}>Only me</option></select></div>` : ''}
       <div id="results" style="margin-top:.4rem">${resultsHTML()}</div>
       <button class="link" data-act="manual-open">Can't find it? Add it yourself</button>
-      <div class="formbtns"><button class="btn primary" data-act="close">Close</button></div>`;
+      <div class="formbtns"><button class="btn" data-act="close">Cancel</button></div>`;
   }
   if (ui.sheet === 'manual') {
     inner = `${title('Add your own')}
@@ -4413,7 +4444,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         <div><label class="hb-label" style="margin-top:0" for="m-title">Title</label><input class="hb-input" id="m-title" maxlength="120" value="${esc(d.title || '')}">
           <label class="hb-label" for="m-author">Author <span class="sub">(optional)</span></label><input class="hb-input" id="m-author" maxlength="80" value="${esc(d.author || '')}"></div>
       </div>
-      <label class="hb-label" for="m-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="m-pages" type="number" inputmode="numeric" min="1" value="${esc(d.pages || '')}">
+      ${ui.addFmt === 'audio' && ui.addFor !== 'share' ? '<p class="small" style="margin:.6rem 0 0">🎧 Adding as an audiobook, tracked in %.</p>' : `<label class="hb-label" for="m-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="m-pages" type="number" inputmode="numeric" min="1" value="${esc(d.pages || '')}">`}
       <label class="hb-label" for="m-genre">Genre <span class="sub">(optional)</span></label><select class="hb-input" id="m-genre"><option value="">Choose…</option>${GENRES.map(([v, l]) => `<option value="${v}" ${d.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
       <div class="formbtns">${ui.addFor === 'share' ? '<button class="btn" data-act="manual-save" data-status="reading">Reading</button><button class="btn primary" data-act="manual-save" data-status="finished">Finished</button>' : '<button class="btn" data-act="manual-save" data-status="want">Want to read</button><button class="btn primary" data-act="manual-save" data-status="reading">Start reading</button>'}</div>
       <button class="link" style="display:block;margin:.3rem auto 0" data-act="close">Cancel</button>`;
@@ -4614,8 +4645,10 @@ ${settingsRootHTML(false)}        ${close()}`;
   if (ui.sheet === 'adm-demo') { tall = true; inner = adminDemoEditHTML(d); }
 /*}ADMIN*/
   const prevScroll = animate ? 0 : (root.querySelector('.sheet')?.scrollTop || 0);
-  root.innerHTML = `<div class="overlay ${animate ? 'anim' : ''}" data-act="overlay"><div class="sheet ${tall ? 'tall' : ''}" role="dialog" aria-modal="true">${inner}</div></div>`;
+  const x = /aria-label="Close"/.test(inner) ? '' : '<button class="sheet-x" aria-label="Close" data-act="close">✕</button>';
+  root.innerHTML = `<div class="overlay ${animate ? 'anim' : ''}" data-act="overlay"><div class="sheet ${tall ? 'tall' : ''}" role="dialog" aria-modal="true">${x}${inner}</div></div>`;
   sheetHeader(root.querySelector('.sheet')); addEyes(root);
+  { const sx = root.querySelector('.sheet-x'); if (sx && root.querySelector('.sheet-head')) sx.remove(); }
   if (prevScroll) root.querySelector('.sheet').scrollTop = prevScroll;
   if (animate) { const f = root.querySelector('#g-name, #q, #m-title, #wc-name, #wj-code'); const sh = root.querySelector('.sheet'); sh.setAttribute('tabindex', '-1'); setTimeout(() => (f || sh).focus({ preventScroll: true }), 250); }
 }
@@ -4668,6 +4701,7 @@ function settingsRootHTML(inPage) {
     </div>
     <div class="mgroup">
       ${mrow('', '💬', 'Send feedback', '', 'feedback')}
+      ${fromPlay() ? `<a class="mrow" href="${PLAY_URL}" target="_blank" rel="noopener" data-rate="1"><span class="mi">⭐</span><span class="mt">Rate us on Play Store<small>A quick rating helps other readers find us</small></span><span class="mc">↗</span></a>` : ''}
       ${waLink() ? `<a class="mrow" href="${esc(waLink())}" target="_blank" rel="noopener"><span class="mi">📣</span><span class="mt">Join our channel for app updates</span><span class="mc">↗</span></a>` : ''}
       ${mrow('', 'ℹ️', 'About &amp; install', isInstalled() ? '' : 'Get the app', 'about')}
     </div>
@@ -5354,6 +5388,9 @@ async function searchBooks(q) {
 function addBook({ title, author = '', pages = 0, coverUrl = '', photo = '', status = 'want', from = '', genre = '' }) {
   if (onMyShelf(title)) { toast('Already on your shelf'); return null; }
   const b = { id: uid(), userId: ME, title: title.trim(), author, pages: +pages || 0, page: 0, percent: 0, track: !!(+pages), status, coverUrl, photo, from, genre, updatedAt: Date.now() };
+  const fmt = (ui.sheet === 'add' || ui.sheet === 'manual') && ui.addFor !== 'share' ? ui.addFmt : '';
+  if (fmt === 'ebook') b.format = 'ebook';
+  if (fmt === 'audio') { b.format = 'audio'; if (b.pages) b.pagesWas = b.pages; b.pages = 0; b.track = true; }
   if ((ui.sheet === 'add' || ui.sheet === 'manual') && ui.addVis && ui.addVis !== 'all') b.visibleTo = ui.addVis === 'me' ? [] : [ui.addVis];
   if (OFFLINE) b.pendingNew = true;
   db.books.push(b); save();
@@ -5903,7 +5940,8 @@ const actions = {
   },
 
   /* books */
-  'add-open'() { ui.search = { q: '', loading: false, results: [], error: '' }; ui.addVis = 'all'; openSheet('add'); },
+  'add-open'(id) { ui.search = { q: '', loading: false, results: [], error: '' }; ui.addVis = 'all'; ui.addFmt = id === 'audio' ? 'audio' : 'book'; openSheet('add'); },
+  'add-fmt'(k) { ui.addFmt = k; const q = document.getElementById('q'); const v = q ? q.value : ''; renderSheet(); const q2 = document.getElementById('q'); if (q2) q2.value = v; },
   'book-vis'(id) { openSheet('book-vis', { id }); },
   'vis-pick'(k) { ui.sheetData.sel = k; renderSheet(); },
   'vis-back'(id) { openSheet('book', { id }); },
@@ -5933,7 +5971,7 @@ const actions = {
   },
   'shelf-fmt'(k) { ui.shelfFmt = k; render(); },
   'audio-new-done'() { try { localStorage.setItem('sm.newAudio', '1'); } catch (e) {} render(); },
-  'audio-new-try'(id) { try { localStorage.setItem('sm.newAudio', '1'); } catch (e) {} render(); openSheet('book', { id }); },
+  'audio-new-try'() { try { localStorage.setItem('sm.newAudio', '1'); } catch (e) {} render(); actions['add-open']('audio'); },
   'cele-pages'(id) {   // the started-a-book note: open the book with its page count ready to change
     clearTimeout(celeTimer); document.getElementById('cele-root').innerHTML = ''; celeUndo = null;
     openSheet('book', { id }); setTimeout(() => { const el = document.getElementById('p-total'); if (el) { el.focus(); el.select && el.select(); } }, 250);
@@ -5942,7 +5980,7 @@ const actions = {
   'manual-save'(_, el) {
     const title = document.getElementById('m-title').value.trim();
     if (!title) { toast('Add a title'); return; }
-    const b = addBook({ title, author: document.getElementById('m-author').value.trim(), pages: +document.getElementById('m-pages').value || 0, genre: document.getElementById('m-genre').value, photo: ui.sheetData.photo || '', status: el.dataset.status });
+    const b = addBook({ title, author: document.getElementById('m-author').value.trim(), pages: +(document.getElementById('m-pages') || {}).value || 0, genre: document.getElementById('m-genre').value, photo: ui.sheetData.photo || '', status: el.dataset.status });
     if (!b) return;
     if (ui.addFor === 'share') { if (b.status === 'finished') updBook(b.id, { page: b.pages || 0, percent: 100 }); backToShare(b); return; }
     if (b.status === 'want') ui.shelfTab = 'want';
