@@ -672,6 +672,11 @@ body.in-session { overflow: hidden; }
   .set-cols .mgroup > .mrow { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); }
 }
 .fcover { position: relative; }
+#tour-root { position: fixed; inset: 0; z-index: 90; }
+.tour-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(22, 20, 43, .58); outline: 2px solid var(--gold, #e2ba5c); outline-offset: 2px; pointer-events: none; transition: all .25s ease; }
+.tour-tip { position: fixed; left: 50%; transform: translateX(-50%); width: min(22rem, calc(100vw - 2rem)); background: var(--sheet-bg, var(--bg)); color: var(--ink); border-radius: 16px; padding: .9rem 1rem; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+.tour-dots i { display: inline-block; width: 7px; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 20%, transparent); margin-right: 4px; }
+.tour-dots i.on { width: 16px; background: var(--accent, #33437d); }
 .rate-ask { display: block; margin: .8rem auto 0; padding: .55rem .9rem; border-radius: 999px; background: color-mix(in srgb, var(--gold, #e2ba5c) 18%, transparent); color: var(--ink); text-decoration: none; font-size: .88rem; text-align: center; width: fit-content; }
 .fmt-badge { position: absolute; right: 4px; top: 4px; z-index: 2; background: rgba(22,20,43,.82); color: #fff; border-radius: 999px; font-size: .72rem; line-height: 1; padding: .2rem .32rem; pointer-events: none; }
 .ideas-head { margin: 1.6rem 0 .2rem; padding-top: 1rem; border-top: 1px solid var(--line); }
@@ -835,6 +840,14 @@ function amazonUrl(title, author, isbn) {
   return `https://www.amazon.${AMZ[readerCountry()] || 'com'}/s?k=${q}&i=stripbooks`;
 }
 const STORE_KEY = 'bookclub.v1';
+/* the old address: browser visitors move to cornerseat.dev. Never inside the Play app or a home-screen app (their address stays). */
+const OLD_HOST = 'shelfmatesandme.pages.dev', NEW_ORIGIN = 'https://shelfmatesandme.cornerseat.dev';
+const onOldHost = () => !PORTAL && location.hostname === OLD_HOST && !(matchMedia('(display-mode: standalone)').matches || navigator.standalone === true) && !/^android-app:/.test(document.referrer);
+(function moveIfNew() {   // nothing saved here yet: go straight to the new address (keeps ?join= links working)
+  try { if (!onOldHost()) return; const ks = Object.keys(localStorage);
+    if (!ks.some(k => k.startsWith(STORE_KEY) || /^sb-.*-auth-token$/.test(k))) location.replace(NEW_ORIGIN + '/' + location.search + location.hash);
+  } catch (e) {}
+})();
 let ME = 'me';
 let sb = null, authUser = null, isAdmin = false;
 const cleanCode = c => String(c || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
@@ -1331,12 +1344,14 @@ function openFromLink(params) {
   if (what === 'today' && myBooks().some(b => b.status === 'reading')) openSheet('today');
   else if (what === 'book' && db.books.some(b => b.id === params.get('id'))) openSheet('book', { id: params.get('id') });
   else if (what === 'club') { const g = db.groups.find(x => x.id === params.get('id')); if (g) { ui.clubPage = g.id; ui.clubTab = 'books'; render(); scrollTo(0, 0); } }
+  else if (what === 'clubs') { ui.tab = 'clubs'; render(); }
   else if (what === 'read') { if (readById(params.get('id'))) crOpen(params.get('id')); else crRefresh().then(() => { if (readById(params.get('id'))) crOpen(params.get('id')); }); }
   else actions['add-open']();
   return true;
 }
 if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => {
   if (e.data && e.data.type === 'open') { try { openFromLink(new URL(e.data.url).searchParams); } catch (er) {} }
+  if (e.data && e.data.type === 'sess') sessFromNote(e.data.act);
 });
 
 /* ---------- language check on shared thoughts ----------
@@ -2456,7 +2471,7 @@ function homeHTML() {
   const wk = vals.reduce((a, b) => a + b, 0);
   const daysRead = new Set((db.log || []).filter(l => l.day.startsWith(today.slice(0, 7)) && l.pages > 0).map(l => l.day)).size;
   const onTheGo = myBooks().filter(b => b.status === 'reading').length;
-  const clubs = myClubs();
+  const clubs = clubsSorted(myClubs());
   const clubCards = clubs.map(g => {
     const nowB = db.books.filter(b => b.status === 'reading' && g.members.includes(b.userId));
     return `<button class="card row" style="width:100%;text-align:left;cursor:pointer;color:var(--ink)" data-act="club" data-id="${g.id}">
@@ -2469,8 +2484,10 @@ function homeHTML() {
       </span><span style="color:var(--muted);font-size:1.1rem">›</span>
     </button>`;
   }).join('');
-  const rd = audioNewShow();
+  const rd = audioNewShow(), moving = onOldHost() && !ui.moveHide;
   return `
+    ${moving ? `<div class="banner accent"><span class="b-icon">📍</span><div class="grow"><div class="item-title">We've moved</div><div class="sub" style="color:var(--ink)">Shelfmates &amp; Me now lives at <b>shelfmatesandme.cornerseat.dev</b>. ${signedInEmail() ? 'Sign in there with the same email and your shelf comes with you.' : 'Back up first (create an account), then sign in at the new address so your shelf comes with you.'}</div>
+      <div class="actions" style="margin-top:.4rem">${signedInEmail() ? '' : '<button class="btn primary" data-act="move-backup">☁️ Back up first</button>'}<button class="btn ${signedInEmail() ? 'primary' : ''}" data-act="move-go">Go to new address ›</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="move-hide">✕</button></div>` : ''}
     ${rd ? `<div class="banner accent"><span class="b-icon">🎧</span><div class="grow"><div class="item-title">New: audiobooks</div><div class="sub" style="color:var(--ink)">Listening to a book? Add it as an audiobook and track it in %.</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="audio-new-try">🎧 Add an audiobook</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="audio-new-done">✕</button></div>` : ''}
     ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates & Me as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
@@ -2542,7 +2559,7 @@ const clubNewCount = g => { const n = clubNews(g, clubSince(g)); return n.posts.
 const clubsNew = () => { if (!db) return false; const sn = seenGet(), t = sn.tab || sn.first; return realClubs2().some(g => { const n = clubNews(g, t); return n.posts.length || n.fins.length; }); };
 function markClubsSeen(gid) { const sn = seenGet(); if (gid) (sn.g = sn.g || {})[gid] = Date.now(); else sn.tab = Date.now(); seenSet(sn); }
 function fromClubsHTML() {
-  const clubs = realClubs2();
+  const clubs = clubsSorted(realClubs2());
   if (!clubs.length) return `<div class="section-label">Your clubs</div>
     <div class="card"><div class="item-title">📚 Read with friends</div>
       <p class="sub" style="margin:.3rem 0 .7rem">Optional. Read your own books, alongside friends.</p>
@@ -2690,7 +2707,7 @@ function popularRowHTML() {
     <div class="pick-strip">${staff.map((x, i) => pickTile(x, off + i, false)).join('')}</div>`;
 }
 function discoverHTML() {
-  const clubs = myClubs();
+  const clubs = clubsSorted(myClubs());
   if (!clubs.length) {
     const { popL, staff, off } = discoverPicks();
     return `<div class="card" style="margin-top:.2rem"><div class="item-title">👥 Your clubs will live here</div>
@@ -2700,7 +2717,7 @@ function discoverHTML() {
       <p class="small" style="text-align:center;margin:1.4rem 0 .2rem">Want friends' reading here too? <button class="link" style="padding:0 .2rem;min-height:0" data-act="create-open">Start a club</button>${CLOUD ? ` · <button class="link" style="padding:0 .2rem;min-height:0" data-act="w-join">Join with code</button>` : ''}</p>`;
   }
   // one club at a time: the one you picked, otherwise the most recently active
-  const sel = clubs.find(g => g.id === ui.clubSel) || [...clubs].sort((a, b) => clubActivity(b) - clubActivity(a))[0];
+  const sel = clubs.find(g => g.id === ui.clubSel) || clubs[0];
   const strip = `<div class="club-strip pills" role="tablist" aria-label="Your clubs">${clubs.map(g => { const n = g.demo ? 0 : clubNewCount(g), on = g.id === sel.id; return `<button class="club-pill ${on ? 'on' : ''}" role="tab" aria-selected="${on}" data-act="club-sel" data-id="${g.id}">
       ${clubBadge(g)}<span class="cp-name">${esc(g.name)}</span>${n ? `<span class="cp-new" aria-label="${n} new">${n}</span>` : ''}</button>`; }).join('')}
     <button class="club-pill cp-add" data-act="create-open" aria-label="Start a new club"><span aria-hidden="true">＋</span> New</button>
@@ -2710,6 +2727,15 @@ function discoverHTML() {
   return strip + head + feedHTML(new Set(sel.members), "It's just you so far. Open your club and tap Invite.", [sel]);
 }
 
+/* clubs in order of life: most recently active first, demo clubs last. The order is fixed while you're on the page
+   (reset when you switch tabs or reopen the app), so nothing jumps under your finger after you post. */
+let clubOrder = null;
+function clubsSorted(list) {
+  const real = list.filter(g => !g.demo), demo = list.filter(g => g.demo);
+  if (!clubOrder) clubOrder = [...real].sort((a, b) => clubActivity(b) - clubActivity(a)).map(g => g.id);
+  const pos = id => clubOrder.indexOf(id);   // a club joined since then (-1) goes first
+  return [...real.sort((a, b) => pos(a.id) - pos(b.id)), ...demo];
+}
 /* when a club last had life in it: a member's book moving, or a thought or line shared there */
 function clubActivity(g) {
   const ms = new Set(g.members); let t = g.createdAt || 0;
@@ -3429,9 +3455,48 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
+const BUILD = 47;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
-const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} };
+const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
+/* the session on the lock screen: a quiet notification with Pause and Done (sw.js handles the buttons),
+   plus a small note the service worker reads, so club news waits until you finish */
+let sessNoteSig = null;
+async function sessNotify(s) {
+  try {
+    if (PORTAL || !db || !('serviceWorker' in navigator) || !('caches' in window)) return;
+    const b = s && s.step === 'run' && db.books.find(x => x.id === s.bookId);
+    const st = b ? { active: true, at: s.startedAt, title: (isAudio(b) ? '🎧 Listening to ' : '📖 Reading ') + b.title, audio: isAudio(b),
+      since: new Date(s.startedAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }), paused: !!s.pausedAt,
+      extra: !isAudio(b) && b.pages && b.page ? 'page ' + b.page : '' } : null;
+    const sig = st ? st.title + '|' + st.paused + '|' + st.at : '';
+    if (sig === sessNoteSig) return; sessNoteSig = sig;
+    const c = await caches.open('sm-state'), reg = await navigator.serviceWorker.ready;
+    const put = (k, v) => c.put(k, new Response(JSON.stringify(v), { headers: { 'content-type': 'application/json' } }));
+    const get = (k, d) => c.match(k).then(r => r ? r.json() : d).catch(() => d);
+    const can = 'Notification' in window && Notification.permission === 'granted';
+    if (st) {
+      const old = await get('/state', null); st.waiting = old && old.active && old.at === st.at ? old.waiting || 0 : 0;
+      await put('/state', st);
+      if (can) await reg.showNotification(st.title, { body: (st.paused ? 'Paused' : 'Timer running since ' + st.since) + (st.extra ? ' · ' + st.extra : '') + (st.waiting ? ` · ${st.waiting} club ${st.waiting === 1 ? 'update' : 'updates'} waiting` : ''),
+        tag: 'sm-session', renotify: false, silent: true, requireInteraction: true, icon: './icon-192.png', badge: './icon-192.png',
+        actions: [{ action: st.paused ? 'resume' : 'pause', title: st.paused ? 'Resume' : 'Pause' }, { action: 'done', title: st.audio ? 'Done listening' : 'Done reading' }], data: { url: './?sess=open' } });
+    } else {
+      await put('/state', { active: false });
+      if (reg.getNotifications) (await reg.getNotifications({ tag: 'sm-session' })).forEach(n => n.close());
+      const held = await get('/held', []);   // what came in while you read
+      if (held.length) { await c.delete('/held');
+        if (can) { if (held.length === 1) await reg.showNotification(held[0].title || 'Shelfmates & Me', { body: held[0].body || '', tag: held[0].tag, icon: './icon-192.png', badge: './icon-192.png', data: { url: held[0].url || './' } });
+          else await reg.showNotification('While you were reading', { body: `${held.length} club updates: ` + held.slice(-3).map(h => h.title).filter(Boolean).join(' · '), tag: 'held', icon: './icon-192.png', badge: './icon-192.png', data: { url: './?open=clubs' } }); } }
+    }
+  } catch (e) {}
+}
+function sessFromNote(act) {   // a tap on Pause / Resume / Done in the notification
+  const s = sessGet(); if (!s || !db) return;
+  if (act === 'pause' && !s.pausedAt) actions['sess-pause']();
+  else if (act === 'resume' && s.pausedAt && s.step === 'run') actions['sess-pause']();
+  else if (act === 'done' || act === 'open') { s.min = false; localStorage.setItem(sessKey(), JSON.stringify(s)); if (act === 'done' && s.step === 'run') actions['sess-done'](); else sessRender(); }
+}
 const sessMs = s => Math.max(0, (s.pausedAt || Date.now()) - s.startedAt - (s.pausedMs || 0));
 /* session length: Open (0) or a target in minutes; the clock always keeps running */
 const SESS_LENS = [0, 15, 30, 45, 60];
@@ -3462,6 +3527,7 @@ const clock = ms => { const t = Math.floor(ms / 1000), h = Math.floor(t / 3600),
 let sessTick = null, wakeLock = null, rnLastPush = 0;
 async function keepAwake(on) {
   try {
+    if (on) { const s = sessGet(), b = s && db && db.books.find(x => x.id === s.bookId); if (isAudio(b)) return; }   // listeners lock their phones: let the screen sleep
     if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); }
     if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; }
   } catch (e) { wakeLock = null; }
@@ -3535,6 +3601,7 @@ function sessHTML(s) {
       ${s.hidden ? '' : sessGoalHTML(s)}
       <div class="small" style="text-align:center">${paused ? '⏸ Paused' : isAudio(b) ? '🎧 Listening' : '📖 Reading'} · started ${esc(started)}</div>
       <div class="small sess-count" id="sess-count" style="text-align:center;margin-top:.4rem">${paused ? '' : sessCountText()}</div>
+      ${isAudio(b) && !paused ? '<div class="small sess-tip" style="text-align:center;margin:.6rem auto 0;max-width:20rem;opacity:.85">Start your audiobook app now. We’ll keep counting in the background, even with the screen locked.</div>' : ''}
       <div class="sess-fade sess-lens" role="group" aria-label="How long do you want to read?">${[...SESS_LENS, ...(s.target && !SESS_LENS.includes(s.target) ? [s.target] : [])].sort((a, b) => a - b).map(n => `<button class="chip sm ${(s.target || 0) === n ? 'on' : ''}" aria-pressed="${(s.target || 0) === n}" data-act="sess-len" data-id="${n}">${n && !SESS_LENS.includes(n) ? '🎯 ' : ''}${n ? n + ' min' : 'Open'}</button>`).join('')}</div>
       ${false ? `<div class="banner accent" style="margin-top:1rem"><span class="b-icon">🟢</span><div class="grow"><div class="item-title">Let your clubs see when you're reading?</div>
           <div class="sub" style="color:var(--ink)">They'd see "reading right now" while a session is on. Never your time or pages.</div>
@@ -4188,7 +4255,8 @@ ${settingsRootHTML(false)}        ${close()}`;
           <label class="hb-label" for="acc-pw">Password <span class="sub">(at least 6 characters)</span></label><input class="hb-input" id="acc-pw" type="password" autocomplete="new-password">
           <button class="btn accent block" style="margin-top:.9rem" data-act="acc-create">Create account</button>
           <button class="link" style="display:block;margin:.3rem auto 0" data-act="acc-mode">Already have an account? Sign in</button>
-          ${backupRowsHTML()}${subEnd}`;
+          ${backupRowsHTML()}
+          ${CLOUD ? `<div class="mgroup"><button class="mrow danger" data-act="guest-erase"><span class="mi">🗑️</span><span class="mt">Erase my guest data<small>Your books, notes and thoughts, here and on our server</small></span></button></div>` : ''}${subEnd}`;
       }
     } else if (page === 'data') {
       ui.sheetData.page = 'account'; return renderSheet();
@@ -4331,13 +4399,14 @@ ${settingsRootHTML(false)}        ${close()}`;
       <div class="wcovers">${welcomeBooks().map(fcover).join('')}</div>
       ${PILLARS}
       <div class="banner accent"><span class="b-icon">🌱</span><div class="sub" style="color:var(--ink)">This isn't about how much anyone reads. It's a calm place to read more, find good books through people you know, and enjoy it together. Your reading time is only for you.</div></div>
-      <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+      <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta · build ${BUILD}</p>
       <p class="small" style="text-align:center;margin:.3rem 0 0">Made by Corner Seat Developer · <a href="mailto:support@cornerseat.dev">support@cornerseat.dev</a></p>
       <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html" rel="noopener">Deleting your data</a></p>
       ${amzTag() ? '<p class="small" style="text-align:center;margin:.9rem 0 0">🛒 As an Amazon Associate, we earn from qualifying purchases.</p>' : ''}
       ${isInstalled() ? '' : '<button class="btn primary block" style="margin-top:1rem" data-act="settings" data-id="install">📲 Install as app</button>'}
       <button class="btn accent block" style="margin-top:${isInstalled() ? '1' : '.5'}rem" data-act="about-invite">💌 Invite a friend</button>
-      ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Follow what's new on WhatsApp</a>` : ''}
+      ${waLink() ? `<a class="btn block" style="margin-top:.5rem;text-decoration:none" href="${esc(waLink())}" target="_blank" rel="noopener">📣 Join our channel for app updates</a>` : ''}
+      <button class="link" style="display:block;margin:.7rem auto 0" data-act="tour-again">💡 Show tips again</button>
       <div class="formbtns"><button class="btn" data-act="close">‹ Back</button><button class="btn primary" data-act="close">Done</button></div>`;
   }
 
@@ -4707,7 +4776,7 @@ function settingsRootHTML(inPage) {
     </div>
     ${isAdmin ? `<div class="mgroup"><button class="mrow" data-act="open-admin"><span class="mi">🛡️</span><span class="mt">Admin portal<small>Opens in a new tab</small></span><span class="mc">↗</span></button></div>` : ''}
     ${email ? `<div class="mgroup"><button class="mrow danger" data-act="sign-out" data-id=""><span class="mi">🚪</span><span class="mt">Log out</span></button></div>` : ''}
-    <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta</p>
+    <p class="sub" style="text-align:center;margin:1rem 0 0">${APP.first} ${esc(APP.second)} · beta · build ${BUILD}</p>
     <p class="small" style="text-align:center;margin:.4rem 0 0"><a href="terms.html">Club rules</a> · <a href="privacy.html">Privacy policy</a> · <a href="delete-account.html">Deleting your data</a></p>`;
 }
 /* swipe a sheet down by its top bar to close it (phones) */
@@ -5439,7 +5508,42 @@ function startApp(name) {
 }
 async function finishOnboard() {
   if (CLOUD) { clearTimeout(syncTimer); await sync(); if (pendingJoin) await joinByCode(pendingJoin); }
+  setTimeout(() => tourStart(false), 1100);
 }
+/* ---------- first-time tour: three tips, each pointing at the real button ----------
+   New readers only (started from the welcome screen), once per phone. Replay from About. */
+let tour = null;
+const tourDone = () => { try { return !!localStorage.getItem('sm.tour'); } catch (e) { return true; } };
+function tourSteps() {
+  const mine = myBooks().filter(b => !b.demo);
+  return [
+    { sel: '.fab', title: mine.length ? 'Your book is on Home' : 'Add the book you’re reading', text: mine.length ? 'Add more any time with +. Paper, eBook or audiobook.' : 'Tap + and search by title. Paper, eBook or audiobook.' },
+    document.getElementById('today-go') ? { sel: '#today-go', title: 'Read with a calm timer', text: 'Tap Start reading. Your time and pages are only for you. No streaks, no pressure.' }
+      : { sel: '.today-card', title: 'Read with a calm timer', text: 'Once your book is here, tap Start reading. Your time and pages are only for you. No streaks, no pressure.' },
+    { sel: '.hb-nav [data-act=tab][data-id=discover]', title: 'Read with friends', text: 'Start a club or join one with a code. See what friends are reading and share what stayed with you.' }
+  ].filter(st => document.querySelector(st.sel));
+}
+function tourStart(again, tries = 0) {
+  if (!db || PORTAL || (!again && tourDone())) return;
+  if (ui.sheet || ui.clubPage || ui.tab !== 'home' || sessGet() || document.querySelector('#cele-root .cele')) {   // wait for the welcome bits to close
+    if (tries < 20) setTimeout(() => tourStart(again, tries + 1), 1500); return; }
+  scrollTo(0, 0); tour = { i: 0, steps: tourSteps() }; if (!tour.steps.length) { tour = null; return; }
+  tourDraw(); addEventListener('resize', tourDraw);
+}
+function tourDraw() {
+  let root = document.getElementById('tour-root');
+  if (!tour) { if (root) root.remove(); removeEventListener('resize', tourDraw); return; }
+  const st = tour.steps[tour.i], el = document.querySelector(st.sel); if (!el) { tourEnd(); return; }
+  if (!root) { root = document.createElement('div'); root.id = 'tour-root'; root.setAttribute('role', 'dialog'); root.setAttribute('aria-modal', 'true'); document.body.appendChild(root); }
+  const r = el.getBoundingClientRect(), pad = 6, last = tour.i === tour.steps.length - 1, below = r.top < innerHeight / 2;
+  root.innerHTML = `<div class="tour-hole" style="left:${r.left - pad}px;top:${r.top - pad}px;width:${r.width + pad * 2}px;height:${r.height + pad * 2}px"></div>
+    <div class="tour-tip" style="${below ? `top:${Math.min(innerHeight - 190, r.bottom + 14)}px` : `bottom:${Math.max(12, innerHeight - r.top + 14)}px`}" aria-live="polite">
+      <div class="item-title">${tour.i + 1}. ${esc(st.title)}</div><p class="sub" style="margin:.25rem 0 .7rem;color:var(--ink)">${esc(st.text)}</p>
+      <div class="row" style="align-items:center"><span class="tour-dots grow">${tour.steps.map((_, i) => `<i class="${i === tour.i ? 'on' : ''}"></i>`).join('')}</span>
+        ${last ? '' : '<button class="link" data-act="tour-skip">Skip</button>'}<button class="btn primary sm" data-act="tour-next">${last ? 'Let’s read' : 'Next'}</button></div></div>`;
+  root.querySelector('.tour-tip .btn').focus({ preventScroll: true });
+}
+function tourEnd() { try { localStorage.setItem('sm.tour', '1'); } catch (e) {} tour = null; tourDraw(); }
 function backToMenu() { ui.sheetData = { page: '' }; renderSheet(); }
 
 const actions = {
@@ -5506,7 +5610,7 @@ const actions = {
       pendingJoin = code; ui.sheet = null; startApp(name); await finishOnboard();
     } else { if (!takeName()) return; ui.sheet = null; render(); await joinByCode(code); }
   },
-  tab(id) { ui.tab = id; ui.clubPage = null; render(); scrollTo(0, 0); },
+  tab(id) { if (id !== ui.tab) clubOrder = null; ui.tab = id; ui.clubPage = null; render(); scrollTo(0, 0); },
   shelf(id) { ui.shelfTab = id; render(); },
   'club-filter'(id) { ui.club = id; render(); },
   settings(id) { if (id === 'stamps') use('stamps'); openSheet('settings', { page: id || '' }); },
@@ -5605,6 +5709,15 @@ const actions = {
     if (error) { toast(error.message); return; }
     try { localStorage.removeItem(cacheKey()); sessionStorage.setItem('sm.flash', 'Your account was deleted. Thanks for reading with us 💛'); } catch (e) {}
     await sb.auth.signOut(); location.reload();
+  },
+  async 'guest-erase'() {   // a guest can wipe everything without emailing us
+    if (signedInEmail()) return;
+    if (!confirm('Erase your guest data for good? Your books, notes and thoughts will be deleted from this phone and from our server, and you will leave your clubs. This cannot be undone.')) return;
+    try { await sb.auth.refreshSession(); } catch (e) {}   // the server wants a fresh sign-in token for deletes
+    try { const { error } = await sb.rpc('delete_me'); if (error) { toast(error.message); return; } } catch (e) { toast("Couldn't reach the server. Try again when you're online."); return; }
+    try { localStorage.removeItem(cacheKey()); localStorage.removeItem(sessKey()); sessionStorage.setItem('sm.flash', 'Your guest data was erased. Thanks for reading with us 💛'); } catch (e) {}
+    try { await sb.auth.signOut(); } catch (e) {}
+    location.reload();
   },
   async 'sign-out'() {
     if (!confirm('Log out on this device?')) return;
@@ -5970,6 +6083,12 @@ const actions = {
     save(); renderSheet(); render(); toast(f === 'audio' ? '🎧 Audiobook. Progress in %' : f === 'ebook' ? '📱 eBook' : '📖 Book');
   },
   'shelf-fmt'(k) { ui.shelfFmt = k; render(); },
+  'move-backup'() { openSheet('settings', { page: 'account' }); },
+  'move-go'() { location.href = NEW_ORIGIN + '/'; },
+  'move-hide'() { ui.moveHide = true; render(); },
+  'tour-next'() { if (!tour) return; if (tour.i >= tour.steps.length - 1) { tourEnd(); return; } tour.i++; tourDraw(); },
+  'tour-skip'() { tourEnd(); },
+  'tour-again'() { closeSheet(); ui.tab = 'home'; ui.clubPage = null; render(); setTimeout(() => tourStart(true), 400); },
   'audio-new-done'() { try { localStorage.setItem('sm.newAudio', '1'); } catch (e) {} render(); },
   'audio-new-try'() { try { localStorage.setItem('sm.newAudio', '1'); } catch (e) {} render(); actions['add-open']('audio'); },
   'cele-pages'(id) {   // the started-a-book note: open the book with its page count ready to change
@@ -6613,7 +6732,7 @@ document.addEventListener('change', e => { const t = e.target; if (PORTAL && adm
     db = load(); applyDemos();
     ui.loading = !db; render();
     loadDemoCfg(); loadAppCfg(); if (!PORTAL) demoLikeTick();
-    await pull();
+    await pull(); clubOrder = null;
     if (PORTAL && authUser) { const { data: a } = await sb.rpc('am_i_admin'); isAdmin = !!a; }   // admin accounts may have no reading profile
     window.__pulled = true;
     ui.loading = false;
@@ -6622,6 +6741,7 @@ document.addEventListener('change', e => { const t = e.target; if (PORTAL && adm
     else render();
     const qs = new URLSearchParams(location.search), pvKind = qs.get('preview');
     const fromLink = !PORTAL && openFromLink(qs);
+    if (!PORTAL && db) { const sa = qs.get('sess'); if (sa) { try { history.replaceState(null, '', location.pathname); } catch (e) {} sessFromNote(sa); } sessNoteSig = null; sessNotify(sessGet()); }
     if (!PORTAL) { countOpen(); evOpen(); setTimeout(evFlush, 1500); if (fromLink || pvKind) dailyPending = false; else setTimeout(dailyAsk, 900); }
     if (pvKind && isAdmin && PREVIEWS[pvKind]) { window.__pvFromAdmin = true; try { history.replaceState(null, '', location.pathname); } catch (e) {} startPreview(pvKind); }
     if (!db && pendingJoin) {
