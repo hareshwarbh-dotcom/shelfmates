@@ -852,18 +852,18 @@ let ME = 'me';
 let sb = null, authUser = null, isAdmin = false;
 const cleanCode = c => String(c || '').replace(/[^a-z0-9]/gi, '').toLowerCase();
 let pendingJoin = cleanCode(new URLSearchParams(location.search).get('join')) || null;
-try { if (new URLSearchParams(location.search).get('from') === 'card') localStorage.setItem('sm.from', 'card'); } catch (e) {}
+try { const f = new URLSearchParams(location.search).get('from'); if (f === 'card' || f === 'qr') localStorage.setItem('sm.from', f); } catch (e) {}
 const cameFrom = () => { try { return localStorage.getItem('sm.from') || ''; } catch (e) { return ''; } };
 let syncState = 'ok';   // ok | pending | error
 
 /* ---------- display settings (per device) ---------- */
 /* reading moods: each sets the whole look, with a light and a dark version */
 const MOODS = {
-  paper:     { name: 'Paper & Ink', for: 'Fiction, literary', l: ['#f7f1e5', '#fffaf0', '#efe6d4', '#e3d8c3', '#2b2620', '#7a6f60', '#2f4a8a'], d: ['#1a1712', '#24201a', '#302a22', '#3a332a', '#efe6d6', '#a89c88', '#8fa8e0'] },
-  classic:   { name: 'Classic', for: 'The original Shelfmates & Me look', whiteText: true, l: ['#faf7f2', '#ffffff', '#f1eee8', '#e8e2d7', '#1c1f2a', '#6b6f7a', '#2f6fdb'], d: ['#121419', '#1c1f27', '#262a34', '#2c303b', '#ecedf0', '#9a9ea9', '#2f6fdb'] },
-  sepia:     { name: 'Sepia', for: 'Classics, poetry, long evenings', l: ['#f1e7d3', '#f8efdc', '#e8dcc3', '#dccfb3', '#3b2f20', '#7d6a4f', '#8a5a2b'], d: ['#1e1810', '#2a2216', '#352b1d', '#3f3423', '#f0e3cc', '#b09a78', '#d9a066'] },
-  noir:      { name: 'Noir', for: 'Thriller, mystery, crime', l: ['#f2efee', '#ffffff', '#ebe5e3', '#ddd5d2', '#1b1718', '#6e6466', '#b3202a'], d: ['#0d0d0f', '#17171a', '#232327', '#2a2a2f', '#eeeaea', '#9a9396', '#e04a52'] },
-  enchanted: { name: 'Enchanted', for: 'Fantasy', l: ['#f3f0fa', '#ffffff', '#e9e4f5', '#ddd6ee', '#1f1a33', '#6c6585', '#6a4bc4'], d: ['#14112a', '#1e1a3a', '#2a2550', '#332d5c', '#ece8fb', '#a49fc4', '#e3b85a'] }
+  paper:     { name: 'Paper & Ink', for: 'Fiction, literary', l: ['#efe6d3', '#fffcf6', '#f4ecdd', '#dccdb3', '#2b2620', '#7a6f60', '#2f4a8a'], d: ['#141110', '#2f2a22', '#40382e', '#5a4f41', '#efe6d6', '#a89c88', '#8fa8e0'] },
+  classic:   { name: 'Classic', for: 'The original Shelfmates & Me look', whiteText: true, l: ['#f1ede5', '#ffffff', '#f6f3ee', '#ddd6c9', '#1c1f2a', '#6b6f7a', '#2f6fdb'], d: ['#0f1115', '#22262f', '#30343f', '#40454f', '#ecedf0', '#9a9ea9', '#2f6fdb'] },
+  sepia:     { name: 'Sepia', for: 'Classics, poetry, long evenings', l: ['#eadfc8', '#fcf5e6', '#f1e7d3', '#d6c6a6', '#3b2f20', '#7d6a4f', '#8a5a2b'], d: ['#18130c', '#30271a', '#3f3424', '#544632', '#f0e3cc', '#b09a78', '#d9a066'] },
+  noir:      { name: 'Noir', for: 'Thriller, mystery, crime', l: ['#ebe7e6', '#ffffff', '#f3f0ef', '#d5ccc9', '#1b1718', '#6e6466', '#b3202a'], d: ['#0a0a0c', '#1d1d21', '#2a2a2f', '#3b3b42', '#eeeaea', '#9a9396', '#e04a52'] },
+  enchanted: { name: 'Enchanted', for: 'Fantasy', l: ['#ebe7f6', '#ffffff', '#f2eff9', '#d5cdea', '#1f1a33', '#6c6585', '#6a4bc4'], d: ['#100d24', '#241f44', '#312b58', '#433b6e', '#ece8fb', '#a49fc4', '#e3b85a'] }
 };
 const GENRE_MOOD = { thriller: 'noir', fantasy: 'enchanted', classic: 'sepia', fiction: 'paper', nonfiction: 'paper' };
 const GENRES = [['fiction', 'Fiction'], ['thriller', 'Thriller / mystery'], ['fantasy', 'Fantasy'], ['nonfiction', 'Non-fiction'], ['classic', 'Classics / poetry']];
@@ -1192,7 +1192,7 @@ function dailyHTML(d) {
   const body = stuck
     ? `<div class="banner info"><span class="b-icon">🧭</span><div class="sub" style="color:var(--ink)">This browser can't install apps. Copy the link and open it in <b>${pf.startsWith('ios') ? 'Safari' : 'Chrome'}</b>, then install from there.</div></div>
        <button class="btn accent block" data-act="daily-copy">📋 Copy link</button>`
-    : pf === 'android' && installPrompt ? `<button class="btn accent block" data-act="daily-install">📲 Install app</button>`
+    : pf === 'android' ? `<a class="btn accent block" href="${PLAY_URL}" target="_blank" rel="noopener">▶ Get it on Google Play</a>`
     : installStepsHTML() + installGuideImg();
   return `<div style="position:relative">${x}<div style="text-align:center;padding:.6rem .4rem .4rem">
       <div style="font-size:2.4rem" aria-hidden="true">📲</div><h2 class="sheet-title" style="margin:.3rem 0 .4rem">Install Shelfmates &amp; Me</h2>
@@ -1345,6 +1345,7 @@ function openFromLink(params) {
   else if (what === 'book' && db.books.some(b => b.id === params.get('id'))) openSheet('book', { id: params.get('id') });
   else if (what === 'club') { const g = db.groups.find(x => x.id === params.get('id')); if (g) { ui.clubPage = g.id; ui.clubTab = 'books'; render(); scrollTo(0, 0); } }
   else if (what === 'clubs') { ui.tab = 'clubs'; render(); }
+  else if (what === 'install') { if (!isInstalled()) openSheet('settings', { page: 'install' }); }
   else if (what === 'read') { if (readById(params.get('id'))) crOpen(params.get('id')); else crRefresh().then(() => { if (readById(params.get('id'))) crOpen(params.get('id')); }); }
   else actions['add-open']();
   return true;
@@ -2017,7 +2018,7 @@ const isInstalled = () => matchMedia('(display-mode: standalone)').matches || na
 const platform = () => { const u = navigator.userAgent; if (/iPhone|iPad|iPod/.test(u)) return /CriOS|FxiOS|EdgiOS/.test(u) ? 'ios-other' : 'ios'; if (/Android/.test(u)) return 'android'; return 'desktop'; };
 /* picture guide, loaded only when this page is opened */
 function installGuideImg() {
-  const pf = platform(), f = pf === 'android' ? 'install-android.jpg' : pf.startsWith('ios') ? 'install-iphone.jpg' : '';
+  const pf = platform(), f = pf.startsWith('ios') ? 'install-iphone.jpg' : '';   // Android installs from the Play Store
   if (!f || isInstalled()) return '';
   return `<div id="guide-pic"><div class="section-label">Step by step, with pictures</div>
     <a href="${f}" target="_blank" rel="noopener" aria-label="Open the picture guide full size"><img src="${f}" loading="lazy" alt="${pf === 'android' ? 'Android: tap the menu, tap Install app, tap Install, then open Shelfmates & Me from your Home Screen' : 'iPhone: tap Share in Safari, tap Add to Home Screen, tap Add, then open Shelfmates & Me from your Home Screen'}" style="width:100%;border-radius:var(--radius-lg);border:1px solid var(--line);display:block" onerror="this.closest('#guide-pic').remove()"></a>
@@ -2031,12 +2032,12 @@ const installHintDone = () => { try { return localStorage.getItem('sm.installHin
 function installStepsHTML() {
   const pf = platform();
   const ios = `<div class="card"><div class="item-title">📱 iPhone</div><div class="meta" style="display:block;line-height:1.7">1. Open this page in <b>Safari</b><br>2. Tap the <b>Share</b> button ⬆️ at the bottom<br>3. Scroll down, tap <b>Add to Home Screen</b> → <b>Add</b></div></div>`;
-  const android = `<div class="card"><div class="item-title">🤖 Android</div><div class="meta" style="display:block;line-height:1.7">1. Open this page in <b>Chrome</b><br>2. Tap <b>⋮</b> at the top right<br>3. Tap <b>Install app</b> (or <b>Add to Home screen</b>) → <b>Install</b></div></div>`;
+  const android = `<div class="card"><div class="item-title">🤖 Android</div><a class="btn primary block" style="margin:.5rem 0 .4rem" href="${PLAY_URL}" target="_blank" rel="noopener">▶ Get it on Google Play</a><div class="meta" style="display:block;line-height:1.6">Or from Chrome: tap <b>⋮</b> → <b>Install app</b></div></div>`;
   const desktop = `<div class="card"><div class="item-title">💻 Laptop (Chrome or Edge)</div><div class="meta" style="display:block;line-height:1.7">Click the install icon ⊕ at the right end of the address bar → <b>Install</b></div></div>`;
   const now = installPrompt ? `<button class="btn accent block" style="margin:.4rem 0 .6rem" data-act="install-now">📲 Install now</button>` : '';
   if (pf === 'ios') return now + ios;
   if (pf === 'ios-other') return `<div class="banner info"><span class="b-icon">🧭</span><div class="sub" style="color:var(--ink)">On iPhone, only Safari can install it as an app. Copy the link, open it in Safari, then:</div></div>` + ios;
-  if (pf === 'android') return now + android;
+  if (pf === 'android') return android;   // the Play Store is the main way now
   return now + desktop + `<p class="sub">On a phone? Open ${esc(location.host)} there and follow the steps for iPhone or Android.</p>` + ios + android;
 }
 
@@ -2490,7 +2491,7 @@ function homeHTML() {
       <div class="actions" style="margin-top:.4rem">${signedInEmail() ? '' : '<button class="btn primary" data-act="move-backup">☁️ Back up first</button>'}<button class="btn ${signedInEmail() ? 'primary' : ''}" data-act="move-go">Go to new address ›</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="move-hide">✕</button></div>` : ''}
     ${rd ? `<div class="banner accent"><span class="b-icon">🎧</span><div class="grow"><div class="item-title">New: audiobooks</div><div class="sub" style="color:var(--ink)">Listening to a book? Add it as an audiobook and track it in %.</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="audio-new-try">🎧 Add an audiobook</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="audio-new-done">✕</button></div>` : ''}
-    ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">Install Shelfmates & Me as an app</div><div class="sub" style="color:var(--ink)">Opens like an app, one tap away.</div>
+    ${!isInstalled() && !installHintDone() && myBooks().some(b => !b.demo) && platform() !== 'desktop' ? `<div class="banner accent"><span class="b-icon">📱</span><div class="grow"><div class="item-title">${platform() === 'android' ? 'Shelfmates &amp; Me is on Google Play' : 'Install Shelfmates & Me as an app'}</div><div class="sub" style="color:var(--ink)">${platform() === 'android' ? 'Get the app: same shelf, one tap away.' : 'Opens like an app, one tap away.'}</div>
       <div class="actions" style="margin-top:.4rem"><button class="btn primary" data-act="install-show">Show me</button></div></div><button class="iconbtn" style="border:none" aria-label="Dismiss" data-act="install-dismiss">✕</button></div>` : remindOfferHTML()}
     ${isGuest() ? `<button class="guest-chip" data-act="cele-save"><span aria-hidden="true">👤</span> Guest · <b>Save your shelf</b> <span aria-hidden="true">›</span></button>` : ''}
     <div class="home-grid"><div class="home-left">${readingNowHTML()}${todayCardHTML()}</div><div class="home-right">
@@ -3455,7 +3456,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 47;   // shown on About; bump with every build
+const BUILD = 48;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -5029,15 +5030,24 @@ function adminListHTML(kind, list) {
     const acc = list.filter(r => r.email), gst = list.filter(r => !r.email);
     return `${acc.length ? `<div class="section-label">☁️ Signed in · ${acc.length}</div>${grp(acc)}` : ''}${gst.length ? `<div class="section-label">👤 Guests · ${gst.length}</div>${grp(gst)}` : ''}`;
   }
-  if (kind === 'books') {
+  const bookGroups = (list, kind) => {
     const by = new Map();
-    list.forEach(r => { const k = norm(r.title) + '|' + norm(r.author || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
+    list.forEach(r => { const k = kind + ':' + norm(r.title) + '|' + norm(r.author || ''); if (!by.has(k)) by.set(k, []); by.get(k).push(r); });
     const groups = [...by.entries()].sort((x, y) => y[1].length - x[1].length || x[1][0].title.localeCompare(y[1][0].title));
-    return `<p class="small" style="margin:.1rem 0 .4rem">${groups.length} ${groups.length === 1 ? 'book' : 'books'} · ${list.length} on people's shelves. Tap a book to see who has it.</p>
-      <div class="mgroup" style="margin-top:0">${groups.map(([k, rows]) => { const r = rows[0], open = adm.bookOpen === k;
+    return `<div class="mgroup" style="margin-top:0">${groups.map(([k, rows]) => { const r = rows[0], open = adm.bookOpen === k;
         const st = ['reading', 'want', 'finished', 'paused', 'aside'].map(x => [x, rows.filter(y => y.status === x).length]).filter(x => x[1]).map(([x, n]) => `${n} ${{ reading: 'reading', want: 'want to read', finished: 'finished', paused: 'paused', aside: 'set aside' }[x]}`).join(' · ');
         return `<button class="mrow" data-act="adm-bookgrp" data-id="${esc(k)}" aria-expanded="${open}"><span class="mi">📚</span><span class="mt">${esc(r.title)}<small>${esc(r.author || 'Unknown author')} · ${rows.length} ${rows.length === 1 ? 'reader' : 'readers'} · ${st}</small></span><span class="mc">${open ? '▾' : '›'}</span></button>
           ${open ? `<div class="bookgrp-open">${rows.map(x => adminRow('books', x)).join('')}</div>` : ''}`; }).join('')}</div>`;
+  };
+  if (kind === 'books') {   // three sections by how each reader marked it: paper, eBook, audiobook
+    const FMT = [['book', '📖 Books'], ['ebook', '📱 eBooks'], ['audio', '🎧 Audiobooks']];
+    const fmtOf = r => r.format === 'audio' || r.format === 'ebook' ? r.format : 'book';
+    const titles = new Set(list.map(r => norm(r.title) + '|' + norm(r.author || ''))).size;
+    const cnt = Object.fromEntries(FMT.map(([f]) => [f, list.filter(r => fmtOf(r) === f).length]));
+    return `<p class="small" style="margin:.1rem 0 .4rem">${titles} ${titles === 1 ? 'book' : 'books'} · ${list.length} on people's shelves (${cnt.book} paper, ${cnt.ebook} eBook, ${cnt.audio} audio). Tap a book to see who has it.</p>`
+      + FMT.map(([f, label]) => { const rows = list.filter(r => fmtOf(r) === f); if (!rows.length) return '';
+          const n = new Set(rows.map(r => norm(r.title) + '|' + norm(r.author || ''))).size;
+          return `<div class="section-label">${label} · ${n} ${n === 1 ? 'title' : 'titles'}</div>${bookGroups(rows, f)}`; }).join('');
   }
   return grp(list);
 }

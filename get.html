@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Shelfmates &amp; Me</title><meta name="robots" content="noindex"><link rel="icon" href="icon-192.png">
+<script>
+/* one link (and QR code) for everyone: Android goes to Google Play, iPhone and laptops to the web app */
+(function () {
+  var u = navigator.userAgent,
+      PLAY = 'https://play.google.com/store/apps/details?id=dev.pages.shelfmatesandme.twa&referrer=utm_source%3Dqr',
+      WEB = 'https://shelfmatesandme.cornerseat.dev/';
+  var ios = /iPhone|iPad|iPod/i.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1);
+  location.replace(/Android/i.test(u) ? PLAY : ios ? WEB + '?from=qr&open=install' : WEB + '?from=qr');
+})();
+</script>
+</head>
+<body style="margin:0;font-family:system-ui,sans-serif;background:#f7f1e5;color:#2b2620;text-align:center;padding:3rem 1.2rem">
+  <img src="icon-192.png" alt="" width="72" height="72" style="border-radius:18px">
+  <h1 style="font-family:Georgia,serif;margin:.6rem 0 .3rem">Shelfmates &amp; Me</h1>
+  <p style="color:#7a6f60;margin:0 0 1.4rem">Taking you there…</p>
+  <p><a style="color:#2f4a8a" href="https://play.google.com/store/apps/details?id=dev.pages.shelfmatesandme.twa">Android: get it on Google Play</a></p>
+  <p><a style="color:#2f4a8a" href="https://shelfmatesandme.cornerseat.dev/">iPhone or laptop: open the app</a></p>
+</body></html>
