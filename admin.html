@@ -672,6 +672,14 @@ body.in-session { overflow: hidden; }
   .set-cols .mgroup > .mrow { border: 1px solid var(--line); border-radius: var(--radius-md); background: var(--card); }
 }
 .fcover { position: relative; }
+/* handwritten notes: only in warm moments (welcome, empty states, after a session) */
+@font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('caveat-600.woff2') format('woff2'); }
+.hand { font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; font-weight: 600; color: var(--accent); font-size: 1.45rem; line-height: 1.1; display: inline-block; transform: rotate(-2deg); }
+.ital { font-style: italic; font-weight: 500; color: var(--accent); }
+/* the gold ribbon as the progress bookmark on the book you're reading */
+.ribbon-bar { position: relative; height: 10px; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 2px; overflow: visible; }
+.ribbon-bar > div { position: relative; height: 100%; min-width: 14px; background: linear-gradient(#e8c770, #d9ab45); border-radius: 2px 0 0 2px; box-shadow: 0 1px 2px rgba(120, 80, 20, .25); }
+.ribbon-bar > div::after { content: ''; position: absolute; right: -9px; top: 0; width: 10px; height: 100%; background: inherit; clip-path: polygon(0 0, 100% 0, 45% 50%, 100% 100%, 0 100%); }
 #tour-root { position: fixed; inset: 0; z-index: 90; }
 .tour-hole { position: fixed; border-radius: 16px; box-shadow: 0 0 0 9999px rgba(22, 20, 43, .58); outline: 2px solid var(--gold, #e2ba5c); outline-offset: 2px; pointer-events: none; transition: all .25s ease; }
 .tour-tip { position: fixed; left: 50%; transform: translateX(-50%); width: min(22rem, calc(100vw - 2rem)); background: var(--sheet-bg, var(--bg)); color: var(--ink); border-radius: 16px; padding: .9rem 1rem; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
@@ -859,11 +867,11 @@ let syncState = 'ok';   // ok | pending | error
 /* ---------- display settings (per device) ---------- */
 /* reading moods: each sets the whole look, with a light and a dark version */
 const MOODS = {
-  paper:     { name: 'Paper & Ink', for: 'Fiction, literary', l: ['#efe6d3', '#fffcf6', '#f4ecdd', '#dccdb3', '#2b2620', '#7a6f60', '#2f4a8a'], d: ['#141110', '#2f2a22', '#40382e', '#5a4f41', '#efe6d6', '#a89c88', '#8fa8e0'] },
+  paper:     { name: 'Paper & Ink', for: 'Warm and bookish · default', l: ['#efe6d3', '#fffcf6', '#f4ecdd', '#dccdb3', '#2b2620', '#7a6f60', '#2f4a8a'], d: ['#141110', '#2f2a22', '#40382e', '#5a4f41', '#efe6d6', '#a89c88', '#8fa8e0'] },
   classic:   { name: 'Classic', for: 'The original Shelfmates & Me look', whiteText: true, l: ['#f1ede5', '#ffffff', '#f6f3ee', '#ddd6c9', '#1c1f2a', '#6b6f7a', '#2f6fdb'], d: ['#0f1115', '#22262f', '#30343f', '#40454f', '#ecedf0', '#9a9ea9', '#2f6fdb'] },
   sepia:     { name: 'Sepia', for: 'Classics, poetry, long evenings', l: ['#eadfc8', '#fcf5e6', '#f1e7d3', '#d6c6a6', '#3b2f20', '#7d6a4f', '#8a5a2b'], d: ['#18130c', '#30271a', '#3f3424', '#544632', '#f0e3cc', '#b09a78', '#d9a066'] },
   noir:      { name: 'Noir', for: 'Thriller, mystery, crime', l: ['#ebe7e6', '#ffffff', '#f3f0ef', '#d5ccc9', '#1b1718', '#6e6466', '#b3202a'], d: ['#0a0a0c', '#1d1d21', '#2a2a2f', '#3b3b42', '#eeeaea', '#9a9396', '#e04a52'] },
-  enchanted: { name: 'Enchanted', for: 'Fantasy', l: ['#ebe7f6', '#ffffff', '#f2eff9', '#d5cdea', '#1f1a33', '#6c6585', '#6a4bc4'], d: ['#100d24', '#241f44', '#312b58', '#433b6e', '#ece8fb', '#a49fc4', '#e3b85a'] }
+  enchanted: { name: 'Enchanted', for: 'Soft lavender, dreamy', l: ['#ebe7f6', '#ffffff', '#f2eff9', '#d5cdea', '#1f1a33', '#6c6585', '#6a4bc4'], d: ['#100d24', '#241f44', '#312b58', '#433b6e', '#ece8fb', '#a49fc4', '#e3b85a'] }
 };
 const GENRE_MOOD = { thriller: 'noir', fantasy: 'enchanted', classic: 'sepia', fiction: 'paper', nonfiction: 'paper' };
 const GENRES = [['fiction', 'Fiction'], ['thriller', 'Thriller / mystery'], ['fantasy', 'Fantasy'], ['nonfiction', 'Non-fiction'], ['classic', 'Classics / poetry']];
@@ -892,9 +900,13 @@ function use(k) {
   try { const m = JSON.parse(localStorage.getItem('sm.use') || '{}'), d = dayStr(); if (m[k] === d) return; m[k] = d; localStorage.setItem('sm.use', JSON.stringify(m)); } catch (e) {}
   ev('use', k);
 }
+/* looks offered right now. The others (Classic, Sepia, Noir) are kept in MOODS and come back by adding them here;
+   anyone who had picked one sees Paper & Ink meanwhile, and their choice is kept for when it returns. */
+const LOOKS_ON = ['paper', 'enchanted'];
 function activeMood() {
   if (!feat('moods')) return 'paper';
-  if (display.mood !== 'match') return MOODS[display.mood] ? display.mood : 'paper';
+  if (display.mood === 'match') return 'paper';   // "Match my book" is paused while only two looks are on
+  return MOODS[display.mood] && LOOKS_ON.includes(display.mood) ? display.mood : 'paper';
   const b = (typeof db !== 'undefined' && db) ? db.books.filter(x => x.userId === ME && x.status === 'reading').sort((a, c) => c.updatedAt - a.updatedAt)[0] : null;
   return (b && GENRE_MOOD[b.genre]) || 'paper';
 }
@@ -2402,6 +2414,7 @@ function welcomeHTML() {
   return `<div class="welcome">
     <h1 class="hb-logo">${APP.first} <span>${esc(APP.second)}</span></h1>
     <p class="tag">Your books, your pace, shared with friends.</p>
+    <p style="margin:-.2rem 0 .8rem"><span class="hand">a calm place to read together ♡</span></p>
     ${pendingJoin ? `<div class="banner accent"><span class="b-icon" id="invite-pic">💌</span><div><div class="item-title" id="invite-title">You've been invited to a club</div><div class="sub">Add your name to join. No sign-up needed.</div></div></div>` : `<div class="wcovers">${welcomeBooks().map(fcover).join('')}</div>`}
     <div class="mgroup">
       <div class="mrow static"><span class="mi">📖</span><span class="mt">Read<small>your books, your pace</small></span></div>
@@ -2428,6 +2441,7 @@ function todayCardHTML() {
   const reading = myBooks().filter(b => b.status === 'reading').sort((a, b) => b.updatedAt - a.updatedAt);
   if (!reading.length) return myBooks().some(b => !b.demo) ? '' : `<div class="card" style="text-align:center;padding:1.3rem 1rem"><div style="font-size:2rem">📖</div>
     <div class="item-title" style="font-size:1.05rem;margin:.3rem 0 .2rem">What are you reading right now?</div>
+    <p style="margin:.1rem 0 .7rem"><span class="hand">your shelf is waiting…</span></p>
     <button class="btn accent" data-act="add-open">＋ Add the book you're reading</button></div>`;
   const today = dayStr(), n = pagesOn(today), goal = db.me.goal || 0;
   const days = Array.from({ length: 7 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 6 + i); return d; });
@@ -2441,7 +2455,7 @@ function todayCardHTML() {
         <div class="small">${isAudio(b) ? '🎧 Listening now' : 'Reading now'}</div>
         <div class="item-title clamp2" style="font-size:1.05rem">${esc(b.title)}</div>
         ${tracked(b) ? `<div class="meta">${b.pages ? `Page ${b.page} of ${b.pages}` : `${isAudio(b) ? '🎧 ' : ''}${pct(b)}% ${pctWord(b)}`}</div>
-          <div class="bar" style="margin-top:.5rem"><div style="width:${pct(b)}%"></div></div>
+          <div class="ribbon-bar" style="margin-top:.55rem;margin-right:10px" role="progressbar" aria-valuenow="${pct(b)}" aria-valuemin="0" aria-valuemax="100" aria-label="${pct(b)}% through"><div style="width:${pct(b)}%"></div></div>
           <span class="pill ${bt ? 'soon' : 'later'}" style="display:inline-block;margin-top:.55rem">${bt ? `+${bt} pages today` : 'Not opened yet today'}</span>`
         : `<div class="meta">${esc(b.author || '')}</div><button class="link" style="padding-left:0" data-act="track-toggle" data-id="${b.id}">＋ Track progress</button>`}
       </div>
@@ -2533,7 +2547,7 @@ function shelfHTML() {
   const fmtBar = hasAudio ? `<div class="chips" role="group" aria-label="Show" style="margin:.2rem 0 .1rem">${[['all', 'All'], ['books', '📖 Books'], ['audio', '🎧 Audiobooks']].map(([k, l]) => `<button class="chip sm ${fmt === k ? 'on' : ''}" data-act="shelf-fmt" data-id="${k}" aria-pressed="${fmt === k}">${l}</button>`).join('')}</div>` : '';
   return `${fmtBar}
     <div class="section-label" style="margin-top:.3rem">${fmt === 'audio' ? 'Listening now' : hasAudio && fmt === 'all' && reading.some(isAudio) ? 'Reading & listening now' : 'Reading now'}</div>
-    ${nowCards || `<div class="card empty">${fmt === 'audio' ? 'No audiobook on the go.<br>Open a book and set its format to 🎧 Audiobook.' : `Nothing on the go.<br>Tap <b>+</b> to add the book you're reading.`}</div>`}
+    ${nowCards || `<div class="card empty">${fmt === 'audio' ? 'No audiobook on the go.<br>Open a book and set its format to 🎧 Audiobook.' : `<span class="hand" style="margin-bottom:.4rem">your shelf is waiting…</span><br>Tap <b>+</b> to add the book you're reading.`}</div>`}
     ${any ? `<div class="section-label">On my shelf</div>
       <div class="chips">${Object.keys(labels).map(k => `<button class="chip ${ui.shelfTab === k ? 'on' : ''}" data-act="shelf" data-id="${k}">${labels[k]} · ${shelves[k].length}</button>`).join('')}</div>
       ${ui.shelfTab === 'want' && shelves.want.length && fmt === 'all' ? upNextHTML() : items ? `<div class="shelf">${items}</div>` : `<div class="empty">${hint[ui.shelfTab]}</div>`}` : ''}
@@ -2562,7 +2576,7 @@ function markClubsSeen(gid) { const sn = seenGet(); if (gid) (sn.g = sn.g || {})
 function fromClubsHTML() {
   const clubs = clubsSorted(realClubs2());
   if (!clubs.length) return `<div class="section-label">Your clubs</div>
-    <div class="card"><div class="item-title">📚 Read with friends</div>
+    <div class="card"><div class="item-title">📚 Read with <span class="ital">friends</span></div>
       <p class="sub" style="margin:.3rem 0 .7rem">Optional. Read your own books, alongside friends.</p>
       <div class="actions" style="margin-top:0"><button class="btn primary" style="flex:1" data-act="create-open">＋ Start a club</button>${CLOUD ? '<button class="btn" style="flex:1" data-act="w-join">🔑 Join with code</button>' : ''}</div>
       ${myClubs().some(g => g.demo) ? '<button class="link small" style="display:block;margin:.6rem auto 0" data-act="tab" data-id="discover">Peek at the demo clubs in Clubs ›</button>' : ''}</div>`;
@@ -3456,7 +3470,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 48;   // shown on About; bump with every build
+const BUILD = 49;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -3558,6 +3572,7 @@ function sessHTML(s) {
     return `<div class="sess-body">
       <div class="sess-cover">${fcover(b)}</div>
       <h2 class="sess-h">${mins >= 1 ? `${fmtMins(mins)} of ${isAudio(b) ? 'listening' : 'reading'} 🌿` : 'A short one 🌿'}</h2>
+      ${mins >= 1 ? `<div style="text-align:center;margin:-.2rem 0 .6rem"><span class="hand">${(h => `nice ${isAudio(b) ? 'listening' : 'reading'} ${h < 12 ? 'this morning' : h < 17 ? 'this afternoon' : h < 21 ? 'this evening' : 'tonight'} ✨`)(new Date().getHours())}</span></div>` : ''}
       ${mins < 1 ? '<p class="sub" style="text-align:center;margin:.2rem 0 0">Under a minute, so not counted.</p>' : ''}
       ${tracked(b) && b.pages ? `<label class="hb-label" for="sess-pg" style="text-align:center">Which page did you reach?</label>
         <div class="sess-step"><button class="iconbtn" data-act="sess-pg" data-id="-1" aria-label="One page back">−</button>
@@ -4337,13 +4352,13 @@ ${settingsRootHTML(false)}        ${close()}`;
     } else if (page === 'display') {
       const chipRow = (key, opts) => `<div class="chips" style="margin:0">${opts.map(([v, l]) => `<button class="chip sm ${display[key] === v ? 'on' : ''}" data-act="disp" data-k="${key}" data-id="${v}">${l}</button>`).join('')}</div>`;
       const dk = document.documentElement.dataset.theme === 'dark' ? 'd' : 'l';
-      const card = (k, m) => `<button class="moodcard ${display.mood === k ? 'on' : ''}" style="background:${m[dk][1]}" aria-pressed="${display.mood === k}" data-act="disp" data-k="mood" data-id="${k}">
+      const card = (k, m) => `<button class="moodcard ${activeMood() === k ? 'on' : ''}" style="background:${m[dk][1]}" aria-pressed="${activeMood() === k}" data-act="disp" data-k="mood" data-id="${k}">
         <span class="sw2" style="background:${m[dk][0]}"><i style="background:${m[dk][6]}"></i></span><span style="min-width:0"><b style="color:${m[dk][4]}">${m.name}</b><small style="color:${m[dk][5]}">${m.for}</small></span></button>`;
       const cur = MOODS[activeMood()];
       inner = `${title('Look &amp; feel')}
         ${feat('moods') ? `<div class="section-label" style="margin-top:.2rem">Reading mood</div>
-        <div class="moodgrid">${Object.entries(MOODS).map(([k, m]) => card(k, m)).join('')}</div>` : ''}
-        ${feat('moods') ? `<button class="moodcard ${display.mood === 'match' ? 'on' : ''}" style="width:100%;margin-top:.5rem;background:var(--card)" aria-pressed="${display.mood === 'match'}" data-act="disp" data-k="mood" data-id="match">
+        <div class="moodgrid">${Object.entries(MOODS).filter(([k]) => LOOKS_ON.includes(k)).map(([k, m]) => card(k, m)).join('')}</div>` : ''}
+        ${feat('moods') && LOOKS_ON.length > 2 ? `<button class="moodcard ${display.mood === 'match' ? 'on' : ''}" style="width:100%;margin-top:.5rem;background:var(--card)" aria-pressed="${display.mood === 'match'}" data-act="disp" data-k="mood" data-id="match">
           <span class="sw2" style="display:flex;align-items:center;justify-content:center;font-size:1.2rem;background:var(--soft)">🪄</span>
           <span><b>Match my book</b><small>Changes with the genre of the book you're reading${display.mood === 'match' ? ` · now ${cur.name}` : ''}</small></span></button>` : ''}
         <div class="mgroup">
