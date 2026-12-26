@@ -442,6 +442,9 @@ a.mrow { text-decoration: none; }
 .cc-cov > .cover-btn { width: 100%; }
 .cc-plus { position: absolute; right: -.3rem; bottom: -.3rem; width: 1.85rem; height: 1.85rem; border-radius: 50%; border: 2px solid var(--bg); background: var(--accent); color: var(--on-accent, #fff); font-size: 1.1rem; font-weight: 700; line-height: 1; display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
 .cc-plus.on { background: var(--card); color: var(--ok, #2e7d4f); }
+.carousel.peek .ccard { flex-basis: 27%; max-width: 7.2rem; }
+.swipe-hint { font-family: 'Caveat', cursive; font-weight: 600; font-size: 1.05rem; color: var(--muted); text-align: right; margin: -.2rem .1rem .3rem; }
+.reading-grid .ccard { max-width: none; }
 .ccard { flex: 0 0 6.4rem; max-width: 6.4rem; min-width: 0; scroll-snap-align: start; display: flex; flex-direction: column; gap: .4rem; }
 .ccard .who { display: flex; align-items: center; gap: .35rem; font-size: .8rem; }
 .ccard .who { min-width: 0; max-width: 100%; }
@@ -641,6 +644,16 @@ body.in-session { overflow: hidden; }
 /* handwritten notes: only in warm moments (welcome, empty states, after a session) */
 @font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('caveat-600.woff2') format('woff2'); }
 .hand { font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; font-weight: 600; color: var(--accent); font-size: 1.45rem; line-height: 1.1; display: inline-block; transform: rotate(-2deg); }
+.cshelf-hero { text-align: center; padding: .9rem 1rem; }
+.cshelf-big { font-family: var(--font-display); font-weight: 700; font-size: 2.6rem; line-height: 1.05; margin-top: .1rem; }
+.cshelf-big .ital { color: #b8892e; font-weight: 600; }
+.cshelf-stats { display: flex; justify-content: space-around; gap: .5rem; margin-top: .6rem; padding-top: .55rem; border-top: 1px dashed var(--line); }
+.cshelf-stats div { display: flex; flex-direction: column; }
+.cshelf-stats b { font-family: var(--font-display); font-size: 1.15rem; }
+.cshelf-stats span { font-size: .75rem; color: var(--muted); }
+.cshelf-cov { position: relative; display: block; }
+.cshelf-cov .ribbon { position: absolute; top: -3px; right: .55rem; width: .65rem; height: 1.7rem; background: #d9ab45; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); z-index: 1; }
+.pill.gold { background: #fff4d6; border: 1px solid #d9ab45; color: #7a5a17; }
 .ital { font-style: italic; font-weight: 500; color: var(--accent); }
 /* the gold ribbon as the progress bookmark on the book you're reading */
 .ribbon-bar { position: relative; height: 10px; background: color-mix(in srgb, var(--line) 70%, transparent); border-radius: 2px; overflow: visible; }
@@ -2606,11 +2619,11 @@ function postCard(p, club) {
 }
 function feedHTML(people, emptyOthers, clubs = []) {
   const others = [...people].filter(id => id !== ME);
-  const carousel = readingCarousel(others);
+  const carousel = readingCarousel(others), nNow = (carousel.match(/class="ccard"/g) || []).length;
   const one = clubs.length === 1 ? clubs[0] : null;
   const posts = db.posts.filter(p => !p.private && people.has(p.userId) && (!clubs.length || postVisible(p, clubs))).sort((a, b) => b.createdAt - a.createdAt).map(p => postCard(p, one)).join('');
-  return `<div class="section-label" style="margin-top:.2rem">Reading right now</div>
-    ${carousel ? `<div class="carousel">${carousel}</div>` : `<div class="card empty">${others.length ? 'Nobody here is mid-book right now.' : emptyOthers}</div>`}
+  return `<div class="row" style="justify-content:space-between;align-items:center"><div class="section-label" style="margin-top:.2rem">Reading right now${nNow > 1 ? ` · ${nNow}` : ''}</div>${nNow > 3 ? `<button class="link small" data-act="reading-all" data-id="${others.join(',')}">See all ›</button>` : ''}</div>
+    ${carousel ? `<div class="carousel ${nNow > 3 ? 'peek' : ''}">${carousel}</div>${nNow > 3 ? '<div class="swipe-hint" aria-hidden="true">swipe for more →</div>' : ''}` : `<div class="card empty">${others.length ? 'Nobody here is mid-book right now.' : emptyOthers}</div>`}
     <div class="row" style="justify-content:space-between;align-items:center"><div class="section-label">What stayed with us</div>${clubs.some(g => !g.demo) ? '<button class="link small" data-act="compose-open">✍️ Share something</button>' : ''}</div>
     ${posts ? `<div class="feed">${posts}</div>` : '<div class="card empty">When someone finishes a book and shares a thought, it shows up here.</div>'}`;
 }
@@ -2744,13 +2757,60 @@ function inviteGuideHTML(g) {
     <div class="actions" style="margin-top:.7rem"><button class="btn accent" style="flex:2" data-act="whatsapp" data-id="${g.id}">Send on WhatsApp</button><button class="btn" style="flex:1" data-act="invite" data-id="${g.id}">More ways</button></div>
   </div>`;
 }
+/* ---------- 📚 club shelf: every book members finished after joining the club ---------- */
+const SHELF_MS = [5, 10, 25, 50, 100, 250, 500, 1000];
+const shelfMsHidden = (gid, n) => { try { return localStorage.getItem('sm.shelfMs:' + gid + ':' + n) === '1'; } catch (e) { return false; } };
+function clubShelf(g) {
+  const joined = g.joined || {}, by = new Map();
+  db.books.filter(b => g.members.includes(b.userId) && b.status === 'finished' && (g.demo || !b.demo) && (b.updatedAt || 0) >= (joined[b.userId] || 0))
+    .forEach(b => { const k = norm(b.title); if (!k) return; const e = by.get(k) || { key: k, books: [] }; e.books.push(b); by.set(k, e); });
+  const readKeys = new Set(crData().reads.filter(r => r.groupId === g.id).map(r => norm(r.title)));
+  const list = [...by.values()].map(e => {
+    e.books.sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+    const rep = e.books.find(b => b.coverUrl || b.photo) || e.books[0];
+    return { ...e, rep, first: e.books[0].updatedAt || 0, last: e.books[e.books.length - 1].updatedAt || 0, clubRead: readKeys.has(e.key) };
+  });
+  const firsts = list.map(e => e.first).sort((a, b) => a - b);
+  const ms = SHELF_MS.filter(n => firsts.length >= n).pop();
+  const reachedAt = ms ? firsts[ms - 1] : 0;
+  const m0 = new Date(); m0.setDate(1); m0.setHours(0, 0, 0, 0);
+  return { list, count: list.length, ms, reachedAt,
+    month: list.filter(e => e.books.some(b => (b.updatedAt || 0) >= m0.getTime())).length,
+    clubReads: list.filter(e => e.clubRead).length,
+    pages: list.reduce((t, e) => t + e.books.reduce((u, b) => u + (isAudio(b) ? 0 : (b.pages || 0)), 0), 0) };
+}
+const shelfName = id => id === ME ? 'You' : ((userById(id) || {}).name || 'Member').split(' ')[0];
+const shelfWho = e => { const ids = [...new Set(e.books.map(b => b.userId))]; const n = ids.map(shelfName); return n.slice(0, 2).join(', ') + (n.length > 2 ? ' +' + (n.length - 2) : ''); };
+/* a fresh milestone (last 7 days, not dismissed) as a banner; on Books it opens the shelf */
+function shelfMsBanner(g, sh, onBooks) {
+  if (!sh.ms || g.demo || Date.now() - sh.reachedAt > 7 * 86400000 || shelfMsHidden(g.id, sh.ms)) return '';
+  return `<div class="banner accent"><span class="b-icon">🎉</span><div class="grow"><div class="item-title">${sh.ms} books!</div><div class="sub" style="color:var(--ink)">${esc(g.name)} has finished ${sh.ms} books together.${onBooks ? ' <button class="link" style="padding:0" data-act="club-tab" data-id="shelf">See the shelf ›</button>' : ''}</div></div><button class="iconbtn" style="align-self:flex-start;flex-shrink:0;margin:-.3rem -.4rem 0 0" data-act="shelf-ms-hide" data-id="${g.id}|${sh.ms}" aria-label="Close">✕</button></div>`;
+}
+function clubShelfHTML(g) {
+  const sh = clubShelf(g);
+  if (!sh.count) return `<div class="card empty" style="text-align:center"><span class="hand" style="margin-bottom:.4rem">your shelf is waiting…</span><br>When anyone in ${esc(g.name)} finishes a book, it lands here. Book by book, you'll build a shelf together.</div>`;
+  const srt = ui.cshelfSort || 'new';
+  const list = [...sh.list].sort(srt === 'most' ? (a, b) => b.books.length - a.books.length || b.last - a.last : (a, b) => b.last - a.last);
+  const stat = (n, l) => `<div><b>${n.toLocaleString('en-IN')}</b><span>${l}</span></div>`;
+  return `${shelfMsBanner(g, sh, false)}
+    <div class="card cshelf-hero"><span class="hand">together we've read ♡</span>
+      <div class="cshelf-big">${sh.count} <span class="ital">${sh.count === 1 ? 'book' : 'books'}</span></div>
+      <div class="cshelf-stats">${stat(sh.month, 'this month')}${stat(sh.clubReads, sh.clubReads === 1 ? 'club read' : 'club reads')}${sh.pages ? stat(sh.pages, 'pages') : ''}</div></div>
+    <div class="row" style="justify-content:space-between;align-items:center;margin:.9rem 0 .5rem"><div class="item-title" style="font-family:var(--font-display);font-size:1.1rem">Our shelf</div>
+      <select class="hb-input" data-cshelf-sort="1" aria-label="Sort the shelf" style="width:auto;min-height:2.1rem;padding:.15rem .5rem;font-size:.85rem">${[['new', 'Newest'], ['most', 'Most read']].map(([k, l]) => `<option value="${k}" ${srt === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div>
+    <div class="shelf">${list.map(e => `<button class="shelf-item" data-act="cshelf-book" data-id="${g.id}" data-k="${esc(e.key)}" aria-label="${esc(e.rep.title)}, finished by ${esc(shelfWho(e))}${e.clubRead ? ', a club read' : ''}">
+      <span class="cshelf-cov">${fcover(e.rep)}${e.clubRead ? '<span class="ribbon" aria-hidden="true"></span>' : ''}</span>
+      <span class="item-title clamp2">${esc(e.rep.title)}</span><span class="meta">${esc(shelfWho(e))}</span></button>`).join('')}</div>
+    <p class="small" style="text-align:center;margin-top:.9rem">Counts books finished after joining the club.</p>`;
+}
 function clubPageHTML(g) {
   if (ui.readPage) { const r = readById(ui.readPage); if (r && r.groupId === g.id) return readPageHTML(g, r); ui.readPage = null; }
   const t = ui.clubTab || 'books';
-  const chips = `<div class="chips">${[['books', '📖 Books'], ['members', `👥 Members · ${g.members.length}`], ['about', 'ℹ️ About']].map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-act="club-tab" data-id="${k}">${l}</button>`).join('')}</div>`;
+  const chips = `<div class="chips">${[['books', '📖 Books'], ['shelf', '📚 Shelf'], ['members', `👥 Members · ${g.members.length}`], ['about', 'ℹ️ About']].map(([k, l]) => `<button class="chip ${t === k ? 'on' : ''}" data-act="club-tab" data-id="${k}">${l}</button>`).join('')}</div>`;
   let body = '';
   const ms = g.demo ? null : (db.milestones || []).filter(x => x.group_id === g.id && Date.now() - new Date(x.reached_at).getTime() < 3 * 86400000 && !msHidden(g.id, x.n)).sort((a, b) => b.n - a.n)[0];
-  if (t === 'books') body = (ms ? `<div class="banner accent"><span class="b-icon">🎉</span><div class="grow"><div class="item-title">${esc(g.name)} reached ${ms.n} members!</div><div class="sub" style="color:var(--ink)">Say hi to the newest readers and share what you're reading.</div></div><button class="iconbtn" style="align-self:flex-start;flex-shrink:0;margin:-.3rem -.4rem 0 0" aria-label="Hide" data-act="ms-hide" data-id="${g.id}|${ms.n}">✕</button></div>` : '') + (g.demo ? `<div class="banner info"><span class="b-icon">🧪</span><div class="grow"><div class="item-title">This is a demo club</div><div class="sub">These readers are pretend, to show how a club works. Your own books show up here too. Only you can see this club.</div></div></div>` : '')
+  if (t === 'shelf') body = clubShelfHTML(g);
+  if (t === 'books') body = shelfMsBanner(g, clubShelf(g), true) + (ms ? `<div class="banner accent"><span class="b-icon">🎉</span><div class="grow"><div class="item-title">${esc(g.name)} reached ${ms.n} members!</div><div class="sub" style="color:var(--ink)">Say hi to the newest readers and share what you're reading.</div></div><button class="iconbtn" style="align-self:flex-start;flex-shrink:0;margin:-.3rem -.4rem 0 0" aria-label="Hide" data-act="ms-hide" data-id="${g.id}|${ms.n}">✕</button></div>` : '') + (g.demo ? `<div class="banner info"><span class="b-icon">🧪</span><div class="grow"><div class="item-title">This is a demo club</div><div class="sub">These readers are pretend, to show how a club works. Your own books show up here too. Only you can see this club.</div></div></div>` : '')
     + inviteGuideHTML(g)
     + clubReadCardHTML(g)
     + feedHTML(new Set(g.members), g.demo ? '' : 'Your friends\' reading will show up here once they join.', [g]);
@@ -3436,7 +3496,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 49;   // shown on About; bump with every build
+const BUILD = 50;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -4105,6 +4165,7 @@ document.addEventListener('change', async e => {
     renderSheet();
   }
   if (t.dataset && t.dataset.memSort) { actions['mem-sort'](t.value); return; }
+  if (t.dataset && t.dataset.cshelfSort) { ui.cshelfSort = t.value; render(); return; }
   if (t.dataset && t.dataset.lnBook) { lnKeep(); const b = db.books.find(x => x.id === t.value); ui.sheetData.page = b && b.pages && b.page ? b.page : ''; renderSheet(); }
 });
 
@@ -4560,6 +4621,38 @@ ${settingsRootHTML(false)}        ${close()}`;
         ${imgs.length < 3 ? `<label class="fb-add"><span>📷</span>Add<input class="file" type="file" accept="image/*" data-fb-photo="1"></label>` : ''}</div>
       ${signedInEmail() ? '' : `<label class="hb-label" for="fb-email">Your email <span class="sub">(optional, only if you'd like a reply)</span></label><input class="hb-input" id="fb-email" type="email" inputmode="email" autocomplete="email" value="${esc(d.email || '')}">`}
       <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="fb-send" ${d.sending ? 'disabled' : ''}>${d.sending ? 'Sending…' : 'Send'}</button></div>`;
+  }
+  if (ui.sheet === 'reading-all') {
+    const all = readingCarousel(String(d.ids || '').split(',').filter(Boolean));
+    if (!all) { ui.sheet = null; return renderSheet(); }
+    inner = `${title('Reading right now')}<div class="shelf reading-grid">${all}</div>${close()}`;
+    tall = true;
+  }
+  if (ui.sheet === 'cshelf') {
+    const g = db.groups.find(x => x.id === d.gid), e = g && clubShelf(g).list.find(y => y.key === d.k);
+    if (!e) { ui.sheet = null; return renderSheet(); }
+    const x = e.rep, mine = myCopy(x.title), other = e.books.find(b => b.userId !== ME) || x;
+    const r = crData().reads.filter(y => y.groupId === g.id && norm(y.title) === e.key).sort((a, b) => b.startedAt - a.startedAt)[0];
+    const thoughts = db.posts.filter(p => norm(p.title) === e.key && g.members.includes(p.userId) && postVisible(p, [g]));
+    const people = [...new Map(e.books.map(b => [b.userId, b])).values()].sort((a, b) => (a.updatedAt || 0) - (b.updatedAt || 0));
+    const n = people.length;
+    inner = `<div style="display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.8rem;align-items:start">
+        <span class="cshelf-cov">${fcover(x)}${e.clubRead ? '<span class="ribbon" aria-hidden="true"></span>' : ''}</span>
+        <div>${r ? `<span class="pill gold">🎗 Club read · ${new Date(r.startedAt).toLocaleDateString('en-GB', { month: 'short', year: 'numeric' })}</span>` : ''}
+          <h2 class="sheet-title" style="margin:.3rem 0 .2rem">${esc(x.title)}</h2><div class="sub">${esc(x.author || '')}</div>
+          <div class="hand" style="margin-top:.5rem;font-size:1.3rem">${n === 1 ? (people[0].userId === ME ? 'you finished it ✨' : esc(shelfName(people[0].userId)) + ' finished it ✨') : n + ' of us finished it ✨'}</div></div>
+      </div>
+      <div class="section-label">Who read it</div>
+      <div class="mgroup" style="margin-top:0">${people.map(b => { const u = b.userId === ME ? db.me : (userById(b.userId) || { name: 'Member' });
+        const p = thoughts.filter(t => t.userId === b.userId && t.text).sort((a, c) => c.createdAt - a.createdAt)[0];
+        const when = new Date(b.updatedAt || Date.now()).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+        return `<button class="mrow" data-act="member" data-id="${b.userId}">${avatar(u)}<span class="mt">${b.userId === ME ? 'You' : esc(u.name)}<small>Finished ${when}${p ? ` · <i>“${esc(p.text.length > 50 ? p.text.slice(0, 48).replace(/\s+\S*$/, '') + '…' : p.text)}”</i>` : ''}</small></span><span class="mc">›</span></button>`; }).join('')}</div>
+      <div class="formbtns" style="margin-top:1rem">
+        <button class="btn" data-act="fbook" data-k="b" data-id="${other.id}">💬 ${thoughts.length ? `See thoughts (${thoughts.length})` : 'About the book'}</button>
+        ${mine ? `<span class="btn" style="pointer-events:none;opacity:.8">✓ ${mine.status === 'want' ? 'Saved' : 'On your shelf'}</span>` : `<button class="btn primary" data-act="cshelf-save" data-id="${other.id}">＋ Want to read</button>`}
+      </div>
+      ${close()}`;
+    tall = true;
   }
   if (ui.sheet === 'fbook') {
     const x = d.k === 'x' ? (ui.picks || [])[+d.id] : (d.k === 'p' ? db.posts : db.books).find(y => y.id === d.id);
@@ -5402,7 +5495,11 @@ const actions = {
     toast(`${g.name} deleted`, async () => { if (await clubRun(id, 'restore')) { await clubRefresh(); ui.clubPage = id; render(); } });
   },
   'club-back'() { ui.clubPage = null; render(); scrollTo(0, 0); },
-  'club-tab'(id) { ui.clubTab = id; render(); },
+  'club-tab'(id) { ui.clubTab = id; if (ui.sheet) { ui.sheet = null; renderSheet(); } render(); scrollTo(0, 0); },
+  'reading-all'(id) { openSheet('reading-all', { ids: id }); },
+  'cshelf-book'(id, el) { openSheet('cshelf', { gid: id, k: el.dataset.k }); },
+  'cshelf-save'(id) { const b = db.books.find(x => x.id === id); if (!b) return; if (b.userId === ME) return; saveFromOther(b, b.userId); renderSheet(); },
+  'shelf-ms-hide'(v) { const [gid, n] = String(v).split('|'); try { localStorage.setItem('sm.shelfMs:' + gid + ':' + n, '1'); } catch (e) {} render(); },
   invite(id) { openSheet('invite', { id }); },
   async member(id) {
     openSheet('member', { id });
