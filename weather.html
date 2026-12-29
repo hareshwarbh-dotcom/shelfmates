@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>What's your reading weather? · Shelfmates &amp; Me</title>
+<meta name="description" content="A 1-minute quiz: find the mood you want from a book, and get 3 books picked for you. Free, no sign-up.">
+<meta property="og:title" content="What's your reading weather? 🌦️">
+<meta property="og:description" content="7 quick taps. Find the mood you want from a book, plus 3 books picked for you. From Shelfmates & Me.">
+<meta property="og:image" content="https://shelfmatesandme.cornerseat.dev/icon-512.png">
+<meta name="theme-color" content="#efe6d3">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,600&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('caveat-600.woff2') format('woff2'); }
+:root { --ink: #2b2620; --muted: #7a6f60; --line: #dccdb3; --card: #fffcf6; --accent: #2f4a8a; --gold: #d9ab45; --font-display: Fraunces, Georgia, serif; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Inter, system-ui, sans-serif; color: var(--ink); background: #efe6d3 repeating-linear-gradient(0deg, rgba(47,74,138,.06) 0 1px, transparent 1px 26px); min-height: 100vh; }
+main { max-width: 30rem; margin: 0 auto; padding: 1rem 1.1rem 3rem; }
+a { color: var(--accent); }
+.top { display: flex; align-items: center; justify-content: space-between; padding: .3rem 0 1rem; }
+.logo { font: 700 1.25rem var(--font-display); color: var(--ink); text-decoration: none; }
+.logo i { color: #b8892e; font-weight: 600; }
+.hand { font: 600 1.45rem Caveat, cursive; color: var(--accent); display: inline-block; transform: rotate(-2deg); }
+h1 { font: 700 2.3rem/1.1 var(--font-display); margin: .4rem 0 .6rem; }
+.sub { color: var(--muted); font-size: .98rem; line-height: 1.5; margin: 0; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; font: 600 1rem Inter, sans-serif; border-radius: 14px; padding: .9rem 1.1rem; border: 1px solid var(--line); background: #fff; color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn.pri { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.gold { background: var(--gold); border-color: var(--gold); color: #16142b; }
+.btn.block { width: 100%; }
+.btn.sm { padding: .5rem .7rem; font-size: .88rem; border-radius: 10px; }
+.row { display: flex; gap: .6rem; }
+.row > .btn { flex: 1; }
+.wx-strip6 { font-size: 1.9rem; letter-spacing: .5rem; text-align: center; margin: 1.4rem 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; }
+.small { font-size: .8rem; color: var(--muted); }
+.wx-top { display: flex; align-items: center; gap: .7rem; }
+.x { background: none; border: none; font-size: 1.3rem; color: var(--muted); cursor: pointer; padding: .3rem; }
+.wx-prog { flex: 1; height: 8px; border-radius: 8px; background: #e2d6bf; overflow: hidden; }
+.wx-prog i { display: block; height: 100%; background: var(--gold); transition: width .25s; }
+.wx-q { font: 700 1.7rem/1.2 var(--font-display); margin: .8rem 0 1.1rem; }
+.wx-opts { display: flex; flex-direction: column; gap: .65rem; }
+.wx-opt { text-align: left; font: inherit; font-size: 1.02rem; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 1rem; cursor: pointer; }
+.wx-opt.on { border-color: var(--accent); background: #eef1fa; box-shadow: 0 0 0 3px rgba(47,74,138,.15); }
+.link { background: none; border: none; color: var(--accent); font: 600 .95rem Inter, sans-serif; cursor: pointer; padding: .4rem 0; }
+.wx-card { border-radius: 24px; padding: 1.4rem 1.1rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 14px 36px rgba(0,0,0,.18); }
+.wx-em { font-size: 3.8rem; line-height: 1.1; margin: .3rem 0 .1rem; }
+.wx-name { font: 700 2.6rem/1 var(--font-display); }
+.wx-lean { font: italic 600 1.15rem var(--font-display); margin-top: .4rem; }
+.wx-desc { font-size: .98rem; line-height: 1.5; margin: .7rem .2rem .6rem; opacity: .92; }
+.wx-foot { font-size: .72rem; letter-spacing: .04em; margin-top: .5rem; }
+.pick { display: flex; gap: .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .7rem; margin-bottom: .6rem; }
+.cov { width: 4.4rem; height: 6.5rem; flex-shrink: 0; border-radius: 3px 7px 7px 3px; color: #f6efe2; padding: .45rem; position: relative; overflow: hidden; box-shadow: inset 4px 0 0 rgba(0,0,0,.2), 0 3px 6px rgba(0,0,0,.15); font: 700 .72rem/1.15 var(--font-display); }
+.cov img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.pt { font: 700 1.05rem var(--font-display); }
+.why { font-size: .85rem; color: #4a4236; margin: .25rem 0 .5rem; }
+.tie { background: #fff4d6; border: 1.5px solid var(--gold); border-radius: 18px; padding: 1.1rem; margin-top: 1.2rem; text-align: center; }
+.tie h2 { font: 700 1.35rem var(--font-display); margin: .3rem 0 .4rem; }
+.what { margin-top: 1.6rem; }
+.what li { margin: .35rem 0; line-height: 1.45; }
+footer { text-align: center; margin-top: 2rem; }
+[hidden] { display: none !important; }
+</style></head>
+<body><main id="app"></main>
+<script>
+const APP = 'https://shelfmatesandme.cornerseat.dev/', PAGE = APP + 'weather', PLAY_URL = 'https://play.google.com/store/apps/details?id=dev.pages.shelfmatesandme.twa&referrer=utm_source%3Dweather';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const isAndroid = /android/i.test(navigator.userAgent);
+const india = (() => { try { return /Asia\/(Kolkata|Calcutta)/.test(Intl.DateTimeFormat().resolvedOptions().timeZone); } catch (e) { return true; } })();
+const amazonUrl = (t, a, fmt) => { const q = encodeURIComponent(t + ' ' + a), d = fmt === 'ebook' ? 'digital-text' : fmt === 'audio' ? 'audible' : 'stripbooks';
+  return india ? `https://www.amazon.in/s?k=${q}&i=${d}&tag=shelfmates01-21` : `https://www.amazon.com/s?k=${q}&i=${d}`; };
+const COLORS = ['#2f4a8a', '#7a3b2e', '#3b5d5f', '#8a6a2b', '#5a4a7a', '#4a3220'];
+const colorFor = t => COLORS[[...t].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
+const WX = {
+  thunder: { e: '⛈️', n: 'Thunderstorm', lean: 'with a chance of Thunderstorms', c: 1, r: 0, bg: 'linear-gradient(170deg,#3a2f5c,#17142b)', ink: '#f3f0ea', mut: '#b3acd6', acc: '#f0d48a',
+    d: 'You read for the rush. Twists, secrets and “one more chapter” at 1 a.m., and you love it when it all clicks into place.' },
+  monsoon: { e: '🌧️', n: 'Monsoon', lean: 'with passing Monsoon showers', c: 0, r: 0, bg: 'linear-gradient(170deg,#4a5a78,#26304a)', ink: '#f3f0ea', mut: '#b9c2d6', acc: '#f0d48a',
+    d: 'You read to feel everything. Characters you would cry for, families with old secrets, endings that stay with you for days.' },
+  snow: { e: '❄️', n: 'Snowfall', lean: 'with a little Snowfall', c: 0, r: 1, bg: 'linear-gradient(170deg,#4f6f99,#22324f)', ink: '#f4f8ff', mut: '#bccbe2', acc: '#f0d48a',
+    d: 'You read to escape. Kingdoms that don’t exist, magic and faraway worlds. The further from here, the better.' },
+  sunrise: { e: '🌅', n: 'Sunrise', lean: 'brightening to Sunrise', c: 1, r: 1, bg: 'linear-gradient(170deg,#d9826a,#6e3550)', ink: '#fff8ef', mut: '#f3cdbf', acc: '#ffe08a',
+    d: 'You read to grow. Real people who did hard things, and ideas that change how you start your mornings.' },
+  sun: { e: '☀️', n: 'Sunshine', lean: 'with spells of Sunshine', c: 0, r: 2, bg: 'linear-gradient(170deg,#f7dc8e,#efb768)', ink: '#3a2a12', mut: '#8a6a3a', acc: '#2f4a8a',
+    d: 'You read to feel at home. Warm, kind stories, small towns and found families. A book that feels like a hug.' },
+  breeze: { e: '🍃', n: 'Breeze', lean: 'clearing to Breeze', c: 1, r: 2, bg: 'linear-gradient(170deg,#8fc0a0,#33604f)', ink: '#f6fbf4', mut: '#d3e8d9', acc: '#ffe08a',
+    d: 'You read to learn. Big questions, how the world works, and the joy of “wait, really?”' }
+};
+const WX_ORDER = ['thunder', 'monsoon', 'snow', 'sunrise', 'sun', 'breeze'];
+const WX_NEXT = { thunder: 'breeze', monsoon: 'sun', snow: 'sun', sunrise: 'breeze', sun: 'snow', breeze: 'sunrise' };
+/* no emojis on the answers, so nobody can steer their own result */
+const WX_Q = [
+  ['It’s a free Sunday. You’d most likely…', [['Binge a crime series', 'thunder'], ['Watch a movie that makes you cry', 'monsoon'], ['Sit in a café with a window seat', 'sun'], ['Fall into a documentary rabbit hole', 'breeze']]],
+  ['You close a great book. You feel…', [['“My heart is still racing”', 'thunder'], ['“I need a minute… that broke me”', 'monsoon'], ['“I want to change something in my life”', 'sunrise'], ['Warm and at peace', 'sun']]],
+  ['Pick a place to get lost in', [['A kingdom that doesn’t exist', 'snow'], ['A city at night, full of secrets', 'thunder'], ['A small hill town with one bookshop', 'sun'], ['A big family with old secrets', 'monsoon']]],
+  ['What pulls you into a book?', [['A world I’ve never seen', 'snow'], ['An idea I’ve never thought about', 'breeze'], ['A real person who did something hard', 'sunrise'], ['Characters I’d cry for', 'monsoon']]],
+  ['Pick a line you’d underline', [['“Small steps change everything.”', 'sunrise'], ['“There’s a world beyond this one.”', 'snow'], ['“Every question leads to a better one.”', 'breeze'], ['“Nothing is what it seems.”', 'thunder']]],
+  ['How much do you read right now?', [['Haven’t read in years', 'new'], ['A few books a year', 'few'], ['About a book a month', 'month'], ['I’m always reading', 'always']]],
+  ['How do you like your stories?', [['Paper book', 'book'], ['On my phone (ebook)', 'ebook'], ['Listening (audiobook)', 'audio'], ['Any way works', 'any']]]
+];
+/* about 8 books per weather: [title, author, pages, why]. Short ones go first for people who haven't read in a while */
+const WX_PICKS = {
+  thunder: [['A Study in Scarlet', 'Arthur Conan Doyle', 188, 'Where Sherlock begins. Short and sharp'], ['And Then There Were None', 'Agatha Christie', 272, 'Ten strangers, one island, no way out'], ['Murder on the Orient Express', 'Agatha Christie', 256, 'A classic whodunit on a snowbound train'], ['The Devotion of Suspect X', 'Keigo Higashino', 298, 'A quiet genius and the perfect alibi'], ['The Silent Patient', 'Alex Michaelides', 336, 'Twisty and fast'], ['The Girl on the Train', 'Paula Hawkins', 320, 'Gripping, easy to start'], ['Gone Girl', 'Gillian Flynn', 432, 'You won’t trust anyone'], ['The Snowman', 'Jo Nesbø', 400, 'Dark, cold and unputdownable']],
+  monsoon: [['Ghachar Ghochar', 'Vivek Shanbhag', 128, 'A small book about a family and its secrets'], ['Kim Jiyoung, Born 1982', 'Cho Nam-joo', 176, 'Short, quiet and powerful'], ['Train to Pakistan', 'Khushwant Singh', 192, 'One village in 1947. Unforgettable'], ['Norwegian Wood', 'Haruki Murakami', 296, 'Love, loss and growing up'], ['The Fault in Our Stars', 'John Green', 313, 'You will laugh, then cry'], ['The God of Small Things', 'Arundhati Roy', 340, 'Twins, a family and one terrible summer'], ['The Kite Runner', 'Khaled Hosseini', 371, 'Friendship, guilt and going back'], ['The Seven Husbands of Evelyn Hugo', 'Taylor Jenkins Reid', 400, 'A glamorous life and a big secret']],
+  snow: [['The Little Prince', 'Antoine de Saint-Exupéry', 96, 'A tiny book you can finish tonight'], ['The Alchemist', 'Paulo Coelho', 208, 'A short journey with a big heart'], ['Harry Potter and the Philosopher’s Stone', 'J.K. Rowling', 223, 'The easiest way into magic'], ['Before the Coffee Gets Cold', 'Toshikazu Kawaguchi', 272, 'A café where you can travel in time'], ['The Hobbit', 'J.R.R. Tolkien', 310, 'The adventure that started it all'], ['The Palace of Illusions', 'Chitra Banerjee Divakaruni', 360, 'The Mahabharata through Draupadi’s eyes'], ['The Immortals of Meluha', 'Amish Tripathi', 390, 'Shiva, reimagined as a hero'], ['Project Hail Mary', 'Andy Weir', 476, 'Alone in space, and very funny']],
+  sunrise: [['Man’s Search for Meaning', 'Viktor E. Frankl', 165, 'Short, and it stays with you for life'], ['Wings of Fire', 'A.P.J. Abdul Kalam', 196, 'From Rameswaram to rockets'], ['The Monk Who Sold His Ferrari', 'Robin Sharma', 198, 'A simple story about a better life'], ['Ikigai', 'Héctor García & Francesc Miralles', 208, 'Finding your reason to get up'], ['Born a Crime', 'Trevor Noah', 304, 'Funny and moving, a real childhood'], ['Atomic Habits', 'James Clear', 320, 'Small habits, big change'], ['I Am Malala', 'Malala Yousafzai', 327, 'One girl who stood up'], ['Educated', 'Tara Westover', 352, 'From no school to Cambridge']],
+  sun: [['Days at the Morisaki Bookshop', 'Satoshi Yagisawa', 160, 'A cosy little Tokyo bookshop'], ['Swami and Friends', 'R.K. Narayan', 192, 'Childhood in Malgudi. Pure comfort'], ['Malgudi Days', 'R.K. Narayan', 256, 'Small-town stories to dip into'], ['The Guernsey Literary and Potato Peel Pie Society', 'Mary Ann Shaffer', 277, 'Letters, friendship and an island'], ['What You Are Looking For Is in the Library', 'Michiko Aoyama', 304, 'A librarian who knows what you need'], ['A Man Called Ove', 'Fredrik Backman', 337, 'A grumpy neighbour you will love'], ['Anxious People', 'Fredrik Backman', 352, 'Funny, kind and surprising'], ['The House in the Cerulean Sea', 'TJ Klune', 394, 'A warm hug of a book']],
+  breeze: [['Wise and Otherwise', 'Sudha Murty', 224, 'Short true stories from across India'], ['The Psychology of Money', 'Morgan Housel', 256, 'Short chapters, big ideas'], ['Freakonomics', 'Steven D. Levitt & Stephen J. Dubner', 320, 'The hidden side of everything'], ['Factfulness', 'Hans Rosling', 352, 'The world is better than you think'], ['Sapiens', 'Yuval Noah Harari', 443, 'All of us, in one book'], ['Thinking, Fast and Slow', 'Daniel Kahneman', 499, 'How your mind really decides'], ['A Short History of Nearly Everything', 'Bill Bryson', 544, 'Science, told like a story']]
+};
+function wxScore(ans) {
+  const n = {}; ans.slice(0, 5).forEach((a, i) => { const k = WX_Q[i][1][a] && WX_Q[i][1][a][1]; if (k) n[k] = (n[k] || 0) + 1; });
+  const pref = [1, 3, 0, 2, 4].map(i => WX_Q[i][1][ans[i]] && WX_Q[i][1][ans[i]][1]).filter(Boolean);
+  const rank = WX_ORDER.filter(k => n[k]).sort((a, b) => n[b] - n[a] || (pref.indexOf(a) < 0 ? 9 : pref.indexOf(a)) - (pref.indexOf(b) < 0 ? 9 : pref.indexOf(b)));
+  const k = rank[0] || 'sun', lean = rank[1] || WX_NEXT[k];
+  const tot = Object.values(n).reduce((x, y) => x + y, 0) || 1;
+  return { k, lean, mix: rank.map(x => [x, Math.round(n[x] / tot * 100)]) };
+}
+function wxMapSVG(k, lean, w) {
+  const cx = [90, 230], ry = [62, 138, 214], ink = w.ink, mut = w.mut, dot = w.acc;
+  const lab = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="10" fill="${mut}" font-family="Inter,sans-serif" letter-spacing="1.5">${t}</text>`;
+  const m = WX[k], l = WX[lean];
+  return `<svg viewBox="0 0 320 272" width="100%" style="max-width:20rem" role="img" aria-label="Reading weather map: ${m.n}, leaning ${l.n}">
+    <line x1="160" y1="26" x2="160" y2="248" stroke="${mut}" stroke-width="1.2" opacity=".6"/><line x1="40" y1="138" x2="280" y2="138" stroke="${mut}" stroke-width="1.2" stroke-dasharray="3 4" opacity=".6"/>
+    ${lab(160, 16, 'STORMY · FAST')}${lab(160, 268, 'CALM · SLOW')}${lab(4, 142, 'FEEL', 'start')}${lab(316, 142, 'THINK', 'end')}
+    <circle cx="${cx[m.c]}" cy="${ry[m.r]}" r="36" fill="${dot}" opacity=".2"/><circle cx="${cx[m.c]}" cy="${ry[m.r]}" r="36" fill="none" stroke="${dot}" stroke-width="2"/>
+    <circle cx="${cx[l.c]}" cy="${ry[l.r]}" r="31" fill="none" stroke="${dot}" stroke-width="1.6" stroke-dasharray="4 4"/>
+    ${WX_ORDER.map(x => { const t = WX[x], on = x === k; return `<g opacity="${on || x === lean ? 1 : .4}"><text x="${cx[t.c]}" y="${ry[t.r] + 4}" text-anchor="middle" font-size="${on ? 26 : 20}">${t.e}</text><text x="${cx[t.c]}" y="${ry[t.r] + 22}" text-anchor="middle" font-size="${on ? 11.5 : 10}" font-weight="${on ? 600 : 400}" fill="${ink}" font-family="Inter,sans-serif">${t.n}</text></g>`; }).join('')}
+  </svg>`;
+}
+async function wxImage(k, lean) {
+  const w = WX[k], W = 1080, H = 1350, cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
+  try { await document.fonts.ready; } catch (e) {}
+  const cols = w.bg.match(/#[0-9a-f]{6}/gi) || ['#26304a', '#17142b'], gr = x.createLinearGradient(0, 0, W * .35, H); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1] || cols[0]);
+  x.fillStyle = gr; x.fillRect(0, 0, W, H); x.textAlign = 'center';
+  x.fillStyle = w.acc; x.font = "600 64px Caveat, cursive"; x.save(); x.translate(W / 2, 190); x.rotate(-.035); x.fillText('my reading weather is…', 0, 0); x.restore();
+  x.font = '190px serif'; x.fillText(w.e, W / 2, 440);
+  x.fillStyle = w.ink; x.font = "700 128px Fraunces, Georgia, serif"; x.fillText(w.n, W / 2, 610);
+  x.fillStyle = w.acc; x.font = "italic 600 56px Fraunces, Georgia, serif"; x.fillText(WX[lean].lean, W / 2, 700);
+  x.fillStyle = w.ink; x.globalAlpha = .9; x.font = "40px Inter, sans-serif";
+  const words = w.d.split(' '); let line = '', y = 810; words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > 860) { x.fillText(line, W / 2, y); line = wd; y += 58; } else line = t; }); if (line) x.fillText(line, W / 2, y);
+  x.globalAlpha = 1; x.fillStyle = w.acc; x.font = "600 46px Inter, sans-serif"; x.fillText("What’s yours?", W / 2, 1150);
+  x.fillStyle = w.mut; x.font = "36px Inter, sans-serif"; x.fillText('Shelfmates & Me · find your reading weather', W / 2, 1250);
+  return await new Promise(r => cv.toBlob(r, 'image/png'));
+}
+
+let st = { step: 'intro', ans: [], page: 0, covers: {} };
+try { const s = JSON.parse(localStorage.getItem('sm.wxPage') || 'null'); if (s && s.k && WX[s.k]) st = { ...st, ...s, step: 'res' }; } catch (e) {}
+const keep = () => { try { localStorage.setItem('sm.wxPage', JSON.stringify({ k: st.k, lean: st.lean, read: st.read, fmt: st.fmt })); } catch (e) {} };
+function cover(x) {
+  const t = x[0].toLowerCase(), c = st.covers[t];
+  if (c === undefined) { st.covers[t] = ''; fetch('https://openlibrary.org/search.json?limit=1&fields=cover_i&title=' + encodeURIComponent(x[0]) + '&author=' + encodeURIComponent(x[1].split('&')[0]))
+    .then(r => r.json()).then(j => { const id = j.docs && j.docs[0] && j.docs[0].cover_i; if (id) { st.covers[t] = `https://covers.openlibrary.org/b/id/${id}-M.jpg`; draw(); } }).catch(() => {}); }
+  return `<div class="cov" style="background:${colorFor(x[0])}">${esc(x[0])}${st.covers[t] ? `<img src="${st.covers[t]}" alt="" onerror="this.remove()">` : ''}</div>`;
+}
+function picks() {
+  const easy = ['new', 'few'].includes(st.read); let L = [...(WX_PICKS[st.k] || [])];
+  L = easy ? L.sort((a, b) => a[2] - b[2]) : [...L.filter(x => x[2] > 220), ...L.filter(x => x[2] <= 220)];
+  const o = (st.page * 3) % L.length; return [0, 1, 2].map(i => L[(o + i) % L.length]);
+}
+const appLink = () => APP + '?wx=' + encodeURIComponent(st.k + ':' + st.lean) + (st.read ? '&rd=' + st.read : '') + (st.fmt ? '&fm=' + st.fmt : '') + '&open=weather&from=weather';
+const topBar = (x = '') => `<div class="top"><a class="logo" href="${APP}">Shelfmates <i>&amp; Me</i></a>${x}</div>`;
+function draw() {
+  const el = document.getElementById('app');
+  if (st.step === 'intro') {
+    el.innerHTML = `${topBar()}<span class="hand">a 1-minute quiz ♡</span><h1>What's your reading weather?</h1>
+      <p class="sub">Every reader has a weather: the mood you want a book to give you. Answer 7 quick questions and get 3 books picked just for you.</p>
+      <div class="wx-strip6" aria-hidden="true">${WX_ORDER.map(k => WX[k].e).join('')}</div>
+      <button class="btn pri block" data-a="start">Find my reading weather ›</button>
+      <p class="small" style="text-align:center;margin-top:.6rem">Free · no sign-up · takes about a minute</p>
+      ${whatHTML()}`;
+  } else if (typeof st.step === 'number') {
+    const q = WX_Q[st.step];
+    el.innerHTML = `<div class="wx-top" style="margin-top:.4rem"><button class="x" data-a="home" aria-label="Close">✕</button><div class="wx-prog"><i style="width:${Math.round((st.step + 1) / WX_Q.length * 100)}%"></i></div><span class="small">${st.step + 1} of ${WX_Q.length}</span></div>
+      <h2 class="wx-q">${q[0]}</h2>
+      <div class="wx-opts">${q[1].map(([t], i) => `<button class="wx-opt ${st.ans[st.step] === i ? 'on' : ''}" data-a="ans" data-i="${i}">${esc(t)}</button>`).join('')}</div>
+      ${st.step ? '<button class="link" style="margin-top:1rem" data-a="back">‹ Back</button>' : ''}`;
+  } else {
+    const w = WX[st.k], L = picks();
+    el.innerHTML = `${topBar('<button class="link" data-a="retake">Retake</button>')}
+      <div class="wx-card" style="background:${w.bg};color:${w.ink}"><span class="hand" style="color:${w.acc}">your reading weather is…</span>
+        <div class="wx-em">${w.e}</div><div class="wx-name">${w.n}</div><div class="wx-lean" style="color:${w.acc}">${WX[st.lean].lean}</div>
+        <p class="wx-desc">${w.d}</p>${wxMapSVG(st.k, st.lean, w)}<div class="wx-foot" style="color:${w.mut}">Shelfmates &amp; Me · what's your reading weather?</div></div>
+      <div class="row" style="margin-top:.9rem"><button class="btn" data-a="share">↗ Share my weather</button></div>
+      <h2 style="font:700 1.35rem var(--font-display);margin:1.6rem 0 .2rem">3 books for a ${w.n} reader</h2>
+      <p class="sub" style="margin-bottom:.8rem">${['new', 'few'].includes(st.read) ? 'Short and easy to start, so you can finish your first one.' : 'Picked for the mood you love.'}</p>
+      ${L.map(x => `<div class="pick">${cover(x)}<div style="min-width:0"><div class="pt">${esc(x[0])}</div><div class="small">${esc(x[1])}</div><div class="why">${esc(x[3])} · ${x[2]} pages</div>
+        <a class="btn sm" href="${esc(amazonUrl(x[0], x[1], st.fmt))}" target="_blank" rel="noopener sponsored">🛒 Buy on Amazon</a></div></div>`).join('')}
+      <button class="btn block" data-a="more">🔄 Show me 3 others</button>
+      <div class="tie"><span class="hand">reading is better together ♡</span><h2>Save your books and read with friends</h2>
+        <p class="sub" style="color:#4a4236">Keep your weather and your 3 books in <b>Shelfmates &amp; Me</b>, a calm app for reading with friends. Start a club, see what everyone's reading, and compare your weather.</p>
+        <a class="btn pri block" style="margin-top:.9rem" href="${appLink()}">📚 Save them in Shelfmates &amp; Me ›</a>
+        ${isAndroid ? `<a class="btn block" style="margin-top:.5rem" href="${PLAY_URL}">Get it on Google Play</a>` : '<p class="small" style="margin:.6rem 0 0">Free. Works in your browser, nothing to download.</p>'}</div>
+      ${whatHTML()}`;
+  }
+  scrollTo(0, 0);
+}
+const whatHTML = () => `<div class="what card"><b style="font-family:var(--font-display);font-size:1.1rem">What is Shelfmates &amp; Me?</b>
+  <ul style="padding-left:1.1rem;margin:.5rem 0 .2rem"><li>📚 A shelf for what you're reading, want to read and finished</li><li>👥 Book clubs with friends, each reading at your own pace</li><li>💬 Share thoughts and favourite lines as you go</li></ul>
+  <a href="${APP}">Open Shelfmates &amp; Me ›</a></div>
+  <footer class="small">Inspired by reading quizzes like <a href="https://www.readyourcolor.com/" target="_blank" rel="noopener">Read Your Color</a>. Amazon links help keep Shelfmates &amp; Me running.<br><a href="${APP}privacy.html">Privacy</a></footer>`;
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const a = b.dataset.a;
+  if (a === 'start' || a === 'retake') { st.step = 0; st.ans = []; draw(); }
+  else if (a === 'home') { st.step = 'intro'; draw(); }
+  else if (a === 'back') { st.step--; draw(); }
+  else if (a === 'more') { st.page++; draw(); }
+  else if (a === 'ans') {
+    st.ans[st.step] = +b.dataset.i; draw();
+    setTimeout(() => {
+      if (st.step < WX_Q.length - 1) { st.step++; draw(); return; }
+      const r = wxScore(st.ans); st.k = r.k; st.lean = r.lean; st.read = WX_Q[5][1][st.ans[5]][1]; st.fmt = WX_Q[6][1][st.ans[6]][1]; st.page = 0; st.step = 'res'; keep(); draw();
+    }, 260);
+  } else if (a === 'share') {
+    try {
+      const blob = await wxImage(st.k, st.lean), file = new File([blob], 'my-reading-weather.png', { type: 'image/png' }), text = `My reading weather is ${WX[st.k].n} ${WX[st.k].e}. What's yours? ${PAGE}`;
+      if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], text }); } catch (er) {} return; }
+      const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'my-reading-weather.png'; document.body.appendChild(l); l.click(); l.remove();
+      try { await navigator.clipboard.writeText(text); } catch (er) {}
+    } catch (er) { alert("Couldn't make the picture on this phone"); }
+  }
+});
+draw();
+</script></body></html>
