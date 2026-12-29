@@ -99,11 +99,11 @@ const WX_ORDER = ['thunder', 'monsoon', 'snow', 'sunrise', 'sun', 'breeze'];
 const WX_NEXT = { thunder: 'breeze', monsoon: 'sun', snow: 'sun', sunrise: 'breeze', sun: 'snow', breeze: 'sunrise' };
 /* no emojis on the answers, so nobody can steer their own result */
 const WX_Q = [
-  ['It’s a free Sunday. You’d most likely…', [['Binge a crime series', 'thunder'], ['Watch a movie that makes you cry', 'monsoon'], ['Sit in a café with a window seat', 'sun'], ['Fall into a documentary rabbit hole', 'breeze']]],
-  ['You close a great book. You feel…', [['“My heart is still racing”', 'thunder'], ['“I need a minute… that broke me”', 'monsoon'], ['“I want to change something in my life”', 'sunrise'], ['Warm and at peace', 'sun']]],
-  ['Pick a place to get lost in', [['A kingdom that doesn’t exist', 'snow'], ['A city at night, full of secrets', 'thunder'], ['A small hill town with one bookshop', 'sun'], ['A big family with old secrets', 'monsoon']]],
-  ['What pulls you into a book?', [['A world I’ve never seen', 'snow'], ['An idea I’ve never thought about', 'breeze'], ['A real person who did something hard', 'sunrise'], ['Characters I’d cry for', 'monsoon']]],
-  ['Pick a line you’d underline', [['“Small steps change everything.”', 'sunrise'], ['“There’s a world beyond this one.”', 'snow'], ['“Every question leads to a better one.”', 'breeze'], ['“Nothing is what it seems.”', 'thunder']]],
+  ['Your friends would say you’re the one who…', [['Always guesses the twist', 'thunder'], ['Cries at weddings and ads', 'monsoon'], ['Is daydreaming half the time', 'snow'], ['Has a plan for everything', 'sunrise']]],
+  ['Pick a trip', [['A slow week at a hill-station homestay', 'sun'], ['A trek that pushes your limits', 'sunrise'], ['A history walk through an old city', 'breeze'], ['Somewhere far and strange, no plan at all', 'snow']]],
+  ['The best part of a story is…', [['The twist you didn’t see coming', 'thunder'], ['A character you miss like a friend', 'monsoon'], ['A world you wish was real', 'snow'], ['Something true you didn’t know before', 'breeze']]],
+  ['On a bad day, what helps most?', [['Something cosy and familiar', 'sun'], ['A good cry', 'monsoon'], ['Making a fresh plan for tomorrow', 'sunrise'], ['Something so gripping you forget everything else', 'thunder']]],
+  ['If you could be one of these for a year…', [['A teacher who explains why things work', 'breeze'], ['The café owner everyone in town knows', 'sun'], ['A coach who changes people’s lives', 'sunrise'], ['A storyteller whose stories make people cry', 'monsoon']]],
   ['How much do you read right now?', [['Haven’t read in years', 'new'], ['A few books a year', 'few'], ['About a book a month', 'month'], ['I’m always reading', 'always']]],
   ['How do you like your stories?', [['Paper book', 'book'], ['On my phone (ebook)', 'ebook'], ['Listening (audiobook)', 'audio'], ['Any way works', 'any']]]
 ];
@@ -118,7 +118,7 @@ const WX_PICKS = {
 };
 function wxScore(ans) {
   const n = {}; ans.slice(0, 5).forEach((a, i) => { const k = WX_Q[i][1][a] && WX_Q[i][1][a][1]; if (k) n[k] = (n[k] || 0) + 1; });
-  const pref = [1, 3, 0, 2, 4].map(i => WX_Q[i][1][ans[i]] && WX_Q[i][1][ans[i]][1]).filter(Boolean);
+  const pref = [2, 0, 3, 1, 4].map(i => WX_Q[i][1][ans[i]] && WX_Q[i][1][ans[i]][1]).filter(Boolean);
   const rank = WX_ORDER.filter(k => n[k]).sort((a, b) => n[b] - n[a] || (pref.indexOf(a) < 0 ? 9 : pref.indexOf(a)) - (pref.indexOf(b) < 0 ? 9 : pref.indexOf(b)));
   const k = rank[0] || 'sun', lean = rank[1] || WX_NEXT[k];
   const tot = Object.values(n).reduce((x, y) => x + y, 0) || 1;

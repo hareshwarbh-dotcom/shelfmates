@@ -665,6 +665,8 @@ body.in-session { overflow: hidden; }
 .wx-lean { font-family: var(--font-display); font-style: italic; font-weight: 600; font-size: 1.1rem; margin-top: .4rem; }
 .wx-desc { font-size: .95rem; line-height: 1.5; margin: .8rem .4rem 1rem; opacity: .9; max-width: 22rem; }
 .wx-foot { font-size: .72rem; letter-spacing: .04em; margin-top: .5rem; }
+.wx-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
+.wx-mini-b { background: none; border: none; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; font-weight: 600; line-height: 1.25; }
 .wx-pick { display: flex; gap: .8rem; align-items: flex-start; margin: 0 0 .6rem; }
 .wx-pick .fcover { width: 4.6rem; flex-shrink: 0; }
 .wx-pill { display: inline-flex; align-items: center; gap: .35rem; border-radius: 99px; padding: .28rem .75rem; font-weight: 600; font-size: .85rem; border: 1px solid rgba(0,0,0,.08); }
@@ -2849,11 +2851,11 @@ const WX_ORDER = ['thunder', 'monsoon', 'snow', 'sunrise', 'sun', 'breeze'];
 const WX_NEXT = { thunder: 'breeze', monsoon: 'sun', snow: 'sun', sunrise: 'breeze', sun: 'snow', breeze: 'sunrise' };
 /* no emojis on the answers, so nobody can steer their own result */
 const WX_Q = [
-  ['It’s a free Sunday. You’d most likely…', [['Binge a crime series', 'thunder'], ['Watch a movie that makes you cry', 'monsoon'], ['Sit in a café with a window seat', 'sun'], ['Fall into a documentary rabbit hole', 'breeze']]],
-  ['You close a great book. You feel…', [['“My heart is still racing”', 'thunder'], ['“I need a minute… that broke me”', 'monsoon'], ['“I want to change something in my life”', 'sunrise'], ['Warm and at peace', 'sun']]],
-  ['Pick a place to get lost in', [['A kingdom that doesn’t exist', 'snow'], ['A city at night, full of secrets', 'thunder'], ['A small hill town with one bookshop', 'sun'], ['A big family with old secrets', 'monsoon']]],
-  ['What pulls you into a book?', [['A world I’ve never seen', 'snow'], ['An idea I’ve never thought about', 'breeze'], ['A real person who did something hard', 'sunrise'], ['Characters I’d cry for', 'monsoon']]],
-  ['Pick a line you’d underline', [['“Small steps change everything.”', 'sunrise'], ['“There’s a world beyond this one.”', 'snow'], ['“Every question leads to a better one.”', 'breeze'], ['“Nothing is what it seems.”', 'thunder']]],
+  ['Your friends would say you’re the one who…', [['Always guesses the twist', 'thunder'], ['Cries at weddings and ads', 'monsoon'], ['Is daydreaming half the time', 'snow'], ['Has a plan for everything', 'sunrise']]],
+  ['Pick a trip', [['A slow week at a hill-station homestay', 'sun'], ['A trek that pushes your limits', 'sunrise'], ['A history walk through an old city', 'breeze'], ['Somewhere far and strange, no plan at all', 'snow']]],
+  ['The best part of a story is…', [['The twist you didn’t see coming', 'thunder'], ['A character you miss like a friend', 'monsoon'], ['A world you wish was real', 'snow'], ['Something true you didn’t know before', 'breeze']]],
+  ['On a bad day, what helps most?', [['Something cosy and familiar', 'sun'], ['A good cry', 'monsoon'], ['Making a fresh plan for tomorrow', 'sunrise'], ['Something so gripping you forget everything else', 'thunder']]],
+  ['If you could be one of these for a year…', [['A teacher who explains why things work', 'breeze'], ['The café owner everyone in town knows', 'sun'], ['A coach who changes people’s lives', 'sunrise'], ['A storyteller whose stories make people cry', 'monsoon']]],
   ['How much do you read right now?', [['Haven’t read in years', 'new'], ['A few books a year', 'few'], ['About a book a month', 'month'], ['I’m always reading', 'always']]],
   ['How do you like your stories?', [['Paper book', 'book'], ['On my phone (ebook)', 'ebook'], ['Listening (audiobook)', 'audio'], ['Any way works', 'any']]]
 ];
@@ -2882,7 +2884,7 @@ function wxApplyPending() {
 /* where most answers land; ties go to how the book made you feel (Q2), then what pulls you in (Q4) */
 function wxScore(ans) {
   const n = {}; ans.slice(0, 5).forEach((a, i) => { const k = WX_Q[i][1][a] && WX_Q[i][1][a][1]; if (k) n[k] = (n[k] || 0) + 1; });
-  const pref = [1, 3, 0, 2, 4].map(i => WX_Q[i][1][ans[i]] && WX_Q[i][1][ans[i]][1]).filter(Boolean);
+  const pref = [2, 0, 3, 1, 4].map(i => WX_Q[i][1][ans[i]] && WX_Q[i][1][ans[i]][1]).filter(Boolean);
   const rank = WX_ORDER.filter(k => n[k]).sort((a, b) => n[b] - n[a] || (pref.indexOf(a) < 0 ? 9 : pref.indexOf(a)) - (pref.indexOf(b) < 0 ? 9 : pref.indexOf(b)));
   const k = rank[0] || 'sun', lean = rank[1] || WX_NEXT[k];
   const tot = Object.values(n).reduce((x, y) => x + y, 0) || 1;
@@ -2964,9 +2966,13 @@ function wxSheetHTML(d, close) {
       <div class="row" style="justify-content:space-between;margin-top:1rem">${step ? '<button class="link" data-act="wx-back">‹ Back</button>' : '<span></span>'}${d.onboard ? '<button class="link small" data-act="wx-close">Skip for now</button>' : ''}</div>`;
   }
   const me = wxMine(); if (!me) return close();
-  if (step === 'res') return `${wxCardHTML(me.k, me.lean)}
-      <div class="formbtns" style="margin-top:.9rem"><button class="btn" data-act="wx-share">↗ Share my weather</button><button class="btn primary" data-act="wx-step" data-id="picks">See my 3 books ›</button></div>
-      <p class="small" style="text-align:center;margin-top:.6rem"><button class="link small" data-act="wx-retake">Retake the quiz</button></p>`;
+  if (step === 'res') { const P3 = wxPicks(me.k, 0);
+    return `<div class="row" style="justify-content:space-between;align-items:center;margin:-.3rem 0 .5rem"><button class="link small" data-act="wx-retake">↻ Retake</button><button class="iconbtn" style="border:none" data-act="wx-close" aria-label="Close">✕</button></div>
+      ${wxCardHTML(me.k, me.lean)}
+      <button class="btn block" style="margin-top:.8rem" data-act="wx-share">↗ Share my weather</button>
+      ${P3.length ? `<div class="row" style="justify-content:space-between;align-items:baseline;margin:1.2rem 0 .5rem"><span class="hand" style="font-size:1.35rem">3 books for you ✨</span><button class="link small" data-act="wx-step" data-id="picks">See all ›</button></div>
+      <div class="wx-mini">${P3.map(x => `<button class="wx-mini-b" data-act="wx-step" data-id="picks" aria-label="${esc(x[0])}">${fcover({ title: x[0], author: x[1], coverUrl: wxCover(x) })}<span class="clamp2">${esc(x[0])}</span></button>`).join('')}</div>
+      <button class="btn primary block" style="margin-top:.8rem" data-act="wx-step" data-id="picks">Save them to my shelf ›</button>` : ''}`; }
   const L = wxPicks(me.k, d.page || 0), fmt = wxLocal().fmt, easy = ['new', 'few'].includes(wxLocal().read), solo = !db.groups.some(g => !g.demo);
   return `<div class="row" style="justify-content:space-between;align-items:center"><button class="link" data-act="wx-step" data-id="res">‹ ${wxI(me.k)} ${WX[me.k].n}</button><button class="iconbtn" style="border:none" data-act="wx-close" aria-label="Close">✕</button></div>
     <span class="hand" style="font-size:1.4rem;margin-top:.3rem">${L.length ? (L.length === 1 ? 'a book picked for you ✨' : `${L.length} books picked for you ✨`) : 'you have them all already ✨'}</span>
@@ -3730,7 +3736,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 52;   // shown on About; bump with every build
+const BUILD = 53;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
