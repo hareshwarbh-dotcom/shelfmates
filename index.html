@@ -644,6 +644,10 @@ body.in-session { overflow: hidden; }
 /* handwritten notes: only in warm moments (welcome, empty states, after a session) */
 @font-face { font-family: 'Caveat'; font-weight: 600; font-display: swap; src: url('caveat-600.woff2') format('woff2'); }
 .hand { font-family: 'Caveat', 'Segoe Print', 'Bradley Hand', cursive; font-weight: 600; color: var(--accent); font-size: 1.45rem; line-height: 1.1; display: inline-block; transform: rotate(-2deg); }
+.gp { margin-top: .2rem; }
+.gp-c { flex-wrap: wrap; gap: .4rem; }
+.gp-h { font-size: .7rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin: .7rem 0 .35rem; }
+.gp-other { border-style: dashed !important; color: var(--accent); font-weight: 600; }
 .wx-strip { display: flex; gap: .6rem; align-items: center; background: #fff4d6; border: 1.5px solid #d9ab45; border-radius: 14px; padding: .55rem .5rem .55rem .7rem; margin: .2rem 0 .8rem; color: #2b2620; }
 .wx-strip .item-title, .wx-strip .sub { color: #2b2620 !important; }
 .wx-strip-e { font-size: 1.5rem; }
@@ -878,16 +882,47 @@ const MOODS = {
   noir:      { name: 'Noir', for: 'Thriller, mystery, crime', l: ['#ebe7e6', '#ffffff', '#f3f0ef', '#d5ccc9', '#1b1718', '#6e6466', '#b3202a'], d: ['#0a0a0c', '#1d1d21', '#2a2a2f', '#3b3b42', '#eeeaea', '#9a9396', '#e04a52'] },
   enchanted: { name: 'Enchanted', for: 'Soft lavender, dreamy', l: ['#ebe7f6', '#ffffff', '#f2eff9', '#d5cdea', '#1f1a33', '#6c6585', '#6a4bc4'], d: ['#100d24', '#241f44', '#312b58', '#433b6e', '#ece8fb', '#a49fc4', '#e3b85a'] }
 };
-const GENRE_MOOD = { thriller: 'noir', fantasy: 'enchanted', classic: 'sepia', fiction: 'paper', nonfiction: 'paper' };
-const GENRES = [['fiction', 'Fiction'], ['thriller', 'Thriller / mystery'], ['fantasy', 'Fantasy'], ['nonfiction', 'Non-fiction'], ['classic', 'Classics / poetry']];
+/* [key, full label, short label (first view), group, look for "Match my book"] */
+const GENRE_LIST = [
+  ['literary', 'Literary & general', 'Fiction', 'f', 'paper'], ['thriller', 'Thriller / mystery / horror', 'Thriller', 'f', 'noir'], ['fantasy', 'Fantasy', 'Fantasy', 'f', 'enchanted'],
+  ['scifi', 'Sci-fi', 'Sci-fi', 'f', 'enchanted'], ['romance', 'Romance', 'Romance', 'f', 'paper'], ['historical', 'Historical fiction', 'Historical', 'f', 'sepia'],
+  ['myth', 'Mythology', 'Mythology', 'f', 'sepia'], ['ya', 'Young adult & comics', 'YA & comics', 'f', 'paper'], ['classic', 'Classics & poetry', 'Classics', 'f', 'sepia'],
+  ['selfhelp', 'Self-help & growth', 'Self-help', 'n', 'paper'], ['psych', 'Psychology & behaviour', 'Psychology', 'n', 'paper'], ['business', 'Business & money', 'Business', 'n', 'paper'],
+  ['bio', 'Biography & memoir', 'Biography', 'n', 'paper'], ['history', 'History', 'History', 'n', 'sepia'], ['science', 'Science & nature', 'Science', 'n', 'paper'],
+  ['society', 'Society & culture', 'Society', 'n', 'paper'], ['philo', 'Philosophy & spirituality', 'Philosophy', 'n', 'paper'], ['lifestyle', 'Lifestyle (health, food, travel)', 'Lifestyle', 'n', 'paper']
+];
+const GENRE_TOP = ['literary', 'thriller', 'fantasy', 'romance', 'selfhelp', 'psych', 'bio', 'business'];
+/* older books keep their genre: the first five, plus a few demo ones */
+const GENRE_OLD = { fiction: ['Fiction', 'paper'], nonfiction: ['Non-fiction', 'paper'], mystery: ['Thriller / mystery / horror', 'noir'], memoir: ['Biography & memoir', 'paper'], adventure: ['Adventure', 'paper'] };
+const GENRES = GENRE_LIST.map(g => [g[0], g[1]]);
+const genreKeys = g => String(g || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 3);
+const genreLabel = (k, short) => { if (k.startsWith('x:')) return k.slice(2); const g = GENRE_LIST.find(x => x[0] === k); return g ? g[short ? 2 : 1] : (GENRE_OLD[k] || [k])[0]; };
+const genreText = g => genreKeys(g).map(k => genreLabel(k)).join(' · ');
+const GENRE_MOOD = new Proxy({}, { get: (_, k) => { const g = GENRE_LIST.find(x => x[0] === k); return g ? g[4] : (GENRE_OLD[k] || [])[1]; } });
+/* guess up to 2 genres from Open Library subjects / Google Books categories */
+const GENRE_RX = [['thriller', /thriller|mystery|crime|detective|suspense|horror|murder|noir/], ['fantasy', /fantasy|magic|wizard|dragon|sorcer/], ['scifi', /science fiction|sci-fi|dystopi|space opera/],
+  ['romance', /romance|love stor/], ['myth', /mytholog|mahabharat|ramayan|epic poetry|gods/], ['ya', /young adult|juvenile|comics|graphic novel|manga/], ['historical', /historical fiction/],
+  ['classic', /poetry|poems|classic/], ['selfhelp', /self-help|self help|personal development|success|habits|motivation/], ['psych', /psycholog|behavio|human nature|cognitive|social psychology/],
+  ['business', /business|economics|finance|money|management|entrepreneur|investing/], ['bio', /biograph|autobiograph|memoir/], ['history', /\bhistory\b|historical(?! fiction)/],
+  ['science', /science|physics|biology|nature|astronomy|mathemat|evolution/], ['society', /social science|sociology|society|culture|politic|anthropolog/],
+  ['philo', /philosoph|spiritual|religio|buddhis|meditation|stoic/], ['lifestyle', /health|fitness|cooking|cookery|food|travel|diet/]];
 function genreFrom(subjects, title) {
-  const t = (subjects || []).join(' ').toLowerCase() + ' ' + String(title || '').toLowerCase();
-  if (/thriller|mystery|crime|detective|suspense|horror|murder|noir/.test(t)) return 'thriller';
-  if (/fantasy|magic|wizard|dragon|sorcer/.test(t)) return 'fantasy';
-  if (/poetry|poems|classic literature|classics/.test(t)) return 'classic';
-  if (/self-help|business|psychology|biography|autobiography|history|science|economics|finance|philosophy|personal development|habits/.test(t)) return 'nonfiction';
-  if (/fiction|novel|stories/.test(t)) return 'fiction';
-  return '';
+  const t = (subjects || []).join(' ').toLowerCase() + ' ' + String(title || '').toLowerCase(), out = [];
+  const fic = /\bfiction\b|novel|stories/.test(t);
+  GENRE_RX.forEach(([k, rx]) => { if (out.length < 2 && rx.test(t) && !(fic && ['history', 'science', 'psych', 'business', 'society'].includes(k) && !/non-?fiction/.test(t))) out.push(k); });
+  if (!out.length && fic) out.push('literary');
+  return out.join(',');
+}
+/* the chip picker: 8 common genres, More genres (grouped), and Other. ctx = 'm' (new book form) or a book id */
+function genrePickerHTML(sel, ctx) {
+  const more = ui.gpMore === ctx, chip = (k, short) => `<button type="button" class="chip sm ${sel.includes(k) ? 'on' : ''}" aria-pressed="${sel.includes(k)}" data-act="gp-toggle" data-id="${esc(k)}" data-ctx="${ctx}">${sel.includes(k) ? '✓ ' : ''}${esc(genreLabel(k, short))}</button>`;
+  const extra = sel.filter(k => !GENRE_TOP.includes(k));
+  const other = ui.gpOther === ctx ? `<div class="row" style="gap:.4rem;margin-top:.5rem"><input class="hb-input" id="gp-other" maxlength="30" placeholder="Like “Cricket” or “Cookbook”" style="flex:1"><button type="button" class="btn sm primary" data-act="gp-other-add" data-ctx="${ctx}">Add</button></div>` : '';
+  return `<div class="gp">${more ? `<div class="gp-h">Fiction</div><div class="chips gp-c">${GENRE_LIST.filter(g => g[3] === 'f').map(g => chip(g[0])).join('')}</div>
+      <div class="gp-h">Non-fiction</div><div class="chips gp-c">${GENRE_LIST.filter(g => g[3] === 'n').map(g => chip(g[0])).join('')}</div>
+      <div class="gp-h">Not here?</div><div class="chips gp-c">${sel.filter(k => k.startsWith('x:') || GENRE_OLD[k]).map(k => chip(k)).join('')}<button type="button" class="chip sm gp-other" data-act="gp-other" data-ctx="${ctx}">＋ Other</button></div>`
+    : `<div class="chips gp-c">${[...GENRE_TOP, ...extra].map(k => chip(k, GENRE_TOP.includes(k))).join('')}</div>`}
+    ${other}<button type="button" class="link small" style="padding:.45rem 0 0" data-act="gp-more" data-ctx="${ctx}">${more ? '‹ Fewer' : 'More genres ›'}</button></div>`;
 }
 const SIZES = { small: 13, default: 14, large: 15.5, xl: 17 };
 const DISPLAY_DEFAULT = { mood: 'paper', mode: 'auto', texture: true, size: 'default', comfy: false, sounds: true, timer: 'up' };
@@ -913,7 +948,7 @@ function activeMood() {
   if (display.mood === 'match') return 'paper';   // "Match my book" is paused while only two looks are on
   return MOODS[display.mood] && LOOKS_ON.includes(display.mood) ? display.mood : 'paper';
   const b = (typeof db !== 'undefined' && db) ? db.books.filter(x => x.userId === ME && x.status === 'reading').sort((a, c) => c.updatedAt - a.updatedAt)[0] : null;
-  return (b && GENRE_MOOD[b.genre]) || 'paper';
+  return (b && GENRE_MOOD[genreKeys(b.genre)[0]]) || 'paper';
 }
 const grainURL = a => `url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 ${a} 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")`;
 function starLayer(n, seed, col, max) {
@@ -2233,7 +2268,7 @@ function stampConditions() {
     founder: groups.some(g => g.createdBy === ME),
     chair: groups.some(g => g.createdBy && g.createdBy !== ME && g.members.includes(ME)),
     home: isInstalled(),
-    genres: new Set(mine.filter(b => b.genre && (b.status === 'reading' || b.status === 'finished')).map(b => b.genre)).size >= 3,
+    genres: new Set(mine.filter(b => b.genre && (b.status === 'reading' || b.status === 'finished')).flatMap(b => genreKeys(b.genre))).size >= 3,
     session: (db.log || []).some(l => (l.minutes || 0) > 0)
   };
 }
@@ -3695,7 +3730,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 51;   // shown on About; bump with every build
+const BUILD = 52;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -4709,7 +4744,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${(() => { const w = wxUser(d.id), m = wxMine(); if (w) return `<div style="margin-top:.5rem"><span class="wx-pill" style="background:${WX[w.k].bg};color:${WX[w.k].ink}">${wxI(w.k, '1.05em', WX[w.k].acc)} ${WX[w.k].n}</span><span class="sub" style="margin-left:.4rem">${isMe ? '' : esc(WX[w.k].d.split('.')[0]) + '.'}</span></div>${!isMe && !m ? '<button class="btn sm" style="margin-top:.5rem" data-act="wx-open">🌦️ Find my reading weather</button>' : ''}`;
         return isMe ? '<button class="btn sm" style="margin-top:.5rem" data-act="wx-open">🌦️ Find my reading weather</button>' : ''; })()}
       ${u.bio ? `<p class="thought" style="margin:.5rem 0 0">${esc(u.bio)}</p>` : ''}
-      ${u.genres && u.genres.length ? `<div class="meta" style="margin-top:.3rem">${u.genres.map(g => `<span class="pill later">${esc((GENRES.find(x => x[0] === g) || [g, g])[1])}</span>`).join('')}</div>` : ''}
+      ${u.genres && u.genres.length ? `<div class="meta" style="margin-top:.3rem">${u.genres.map(g => `<span class="pill later">${esc(genreLabel(g))}</span>`).join('')}</div>` : ''}
       ${isMe ? `<p class="sub" style="margin:.4rem 0 0">${db.me.showClubs ? '👥 Your clubs are visible to people you share a club with.' : '👥 Your other clubs are private.'}</p>`
         : d.clubs && d.clubs.length ? `<p class="sub" style="margin:.4rem 0 0">👥 Also in: ${d.clubs.map(esc).join(', ')}</p>` : ''}
       ${(() => { const ks = earnedKeys(isMe ? db.me.stamps : u.stamps); return ks.length ? `<div class="stamp-row" aria-label="Stamps">${ks.map(k => `<span title="${esc(STAMP[k][1])}" role="img" aria-label="${esc(STAMP[k][1])}">${stampSVG(k)}</span>`).join('')}</div>` : ''; })()}
@@ -4759,7 +4794,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           <label class="hb-label" for="m-author">Author <span class="sub">(optional)</span></label><input class="hb-input" id="m-author" maxlength="80" value="${esc(d.author || '')}"></div>
       </div>
       ${ui.addFmt === 'audio' && ui.addFor !== 'share' ? '<p class="small" style="margin:.6rem 0 0">🎧 Adding as an audiobook, tracked in %.</p>' : `<label class="hb-label" for="m-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="m-pages" type="number" inputmode="numeric" min="1" value="${esc(d.pages || '')}">`}
-      <label class="hb-label" for="m-genre">Genre <span class="sub">(optional)</span></label><select class="hb-input" id="m-genre"><option value="">Choose…</option>${GENRES.map(([v, l]) => `<option value="${v}" ${d.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select>
+      <div class="hb-label">Genre <span class="sub">${genreKeys(d.genre).length ? `(${genreKeys(d.genre).length} of 3 picked)` : '(optional · up to 3)'}</span></div>${genrePickerHTML(genreKeys(d.genre), 'm')}
       <div class="formbtns">${ui.addFor === 'share' ? '<button class="btn" data-act="manual-save" data-status="reading">Reading</button><button class="btn primary" data-act="manual-save" data-status="finished">Finished</button>' : '<button class="btn" data-act="manual-save" data-status="want">Want to read</button><button class="btn primary" data-act="manual-save" data-status="reading">Start reading</button>'}</div>
       <button class="link" style="display:block;margin:.3rem auto 0" data-act="close">Cancel</button>`;
   }
@@ -4792,8 +4827,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         ${tr ? `<div class="mrow static" style="display:block">${progControl(b, 's')}</div>
           ${isAudio(b) ? '' : `<div class="mrow static"><label class="mt" for="p-total">Total pages<small>Match your copy, or leave blank to track in %</small></label><input class="num" id="p-total" type="number" inputmode="numeric" min="1" value="${b.pages || ''}" data-pages-for="${b.id}"></div>`}` : ''}
       </div>`}
-      <div class="mgroup"><div class="mrow static"><label class="mt" for="b-genre">Genre<small>Used by “Match my book”</small></label>
-        <select class="hb-input" id="b-genre" style="width:auto;min-height:2.2rem" data-genre-for="${b.id}"><option value="">Not set</option>${GENRES.map(([v, l]) => `<option value="${v}" ${b.genre === v ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
+      <div class="mgroup"><div class="mrow static" style="display:block"><span class="mt">Genre<small>${genreKeys(b.genre).length ? genreKeys(b.genre).length + ' of 3 picked' : 'Pick up to 3'}</small></span>${b.userId === ME ? genrePickerHTML(genreKeys(b.genre), b.id) : `<div class="meta">${esc(genreText(b.genre) || 'Not set')}</div>`}</div></div>
       ${realClubs().length ? `<div class="mgroup"><button class="mrow" data-act="book-vis" data-id="${b.id}"><span class="mi">${!b.visibleTo ? '👥' : b.visibleTo.length ? '🎯' : '🔒'}</span><span class="mt">Who sees this book<small>${esc(visLabel(b.visibleTo))}</small></span><span class="mc">›</span></button></div>` : ''}
       ${b.status === 'reading' ? `<button class="btn accent block" style="margin-top:.7rem" data-act="sess-start" data-id="${b.id}">▶ Start a ${isAudio(b) ? 'listening' : 'reading'} session</button>
         <button class="btn block" style="margin-top:.5rem" data-act="card-open" data-id="reading:${b.id}">📸 Share what I'm reading</button>` : ''}
@@ -5090,7 +5124,8 @@ function sheetDirty() {
   if (ui.sheet === 'club-edit') { const g = db.groups.find(x => x.id === d.id); return g && ((v('ce-name') ?? g.name) !== g.name || (v('ce-about') ?? g.about ?? '') !== (g.about || '')); }
   return false;
 }
-function openSheet(name, data = {}) { ui.sheet = name; ui.sheetData = data; renderSheet(true); }
+function openSheetGp() { ui.gpMore = null; ui.gpOther = null; }
+function openSheet(name, data = {}) { openSheetGp(); ui.sheet = name; ui.sheetData = data; renderSheet(true); }
 function closeSheet() {
   if (ui.sheet === 'wx' && ui.wxTour) { ui.wxTour = false; setTimeout(() => tourStart(false), 700); }
   if ((ui.sheet === 'add' || ui.sheet === 'manual') && ui.addFor === 'share') { ui.addFor = null; openSheet('compose'); return; }
@@ -5225,23 +5260,36 @@ function queueSearch(q) {
 }
 async function searchBooks(q) {
   const seq = ++searchSeq;
-  try {
-    const url = 'https://openlibrary.org/search.json?limit=15&fields=title,author_name,number_of_pages_median,cover_i,subject&q=' + encodeURIComponent(q);
-    const res = await fetch(url);
-    if (!res.ok) throw new Error('bad');
-    const data = await res.json();
-    if (seq !== searchSeq) return;
-    ui.search.results = (data.docs || []).map(d => ({
-      title: d.title,
-      author: (d.author_name || []).slice(0, 2).join(', '),
-      pages: d.number_of_pages_median || 0,
-      genre: genreFrom(d.subject, d.title),
-      coverUrl: d.cover_i ? `https://covers.openlibrary.org/b/id/${d.cover_i}-M.jpg` : ''
+  const words = norm(q).split(' ').filter(w => w.length > 1);
+  const tmo = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(() => r(new Error('slow')), ms))]);
+  const gb = tmo(fetch('https://www.googleapis.com/books/v1/volumes?maxResults=20&printType=books&fields=items(volumeInfo(title,subtitle,authors,pageCount,categories,imageLinks,language))&q=' + encodeURIComponent(q))
+    .then(r => { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(d => (d.items || []).map(x => x.volumeInfo || {}).filter(v => v.title).map(v => ({
+      title: v.title, author: (v.authors || []).slice(0, 2).join(', '), pages: v.pageCount || 0, subjects: v.categories || [],
+      coverUrl: v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail) ? (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail).replace(/^http:/, 'https:').replace('&edge=curl', '') : '' }))), 7000);
+  const ol = tmo(fetch('https://openlibrary.org/search.json?limit=15&fields=title,author_name,number_of_pages_median,cover_i,subject&q=' + encodeURIComponent(q))
+    .then(r => { if (!r.ok) throw new Error('bad'); return r.json(); })
+    .then(d => (d.docs || []).map(x => ({ title: x.title, author: (x.author_name || []).slice(0, 2).join(', '), pages: x.number_of_pages_median || 0, subjects: (x.subject || []).slice(0, 30),
+      coverUrl: x.cover_i ? `https://covers.openlibrary.org/b/id/${x.cover_i}-M.jpg` : '' }))), 9000);
+  const [g, o] = await Promise.allSettled([gb, ol]);
+  if (seq !== searchSeq) return;
+  const lists = [g.status === 'fulfilled' ? g.value : [], o.status === 'fulfilled' ? o.value : []];
+  if (g.status === 'rejected' && o.status === 'rejected') {
+    ui.search.results = []; ui.search.error = "Couldn't reach the book search. Check your connection, or add it yourself.";
+  } else {
+    /* merge both: same title + same first author = one book; a book both sources know ranks higher */
+    const key = x => norm(x.title).replace(/^(the|a|an) /, '') + '|' + (norm((x.author || '').split(',')[0]).split(' ').pop() || '');
+    const m = new Map();
+    lists.forEach((L, si) => L.forEach((x, i) => {
+      const k = key(x), hay = norm(x.title + ' ' + x.author), all = words.length && words.every(w => hay.includes(w)), nt = norm(x.title);
+      const sc = 60 - i * 3 + (all ? 40 : 0) + (nt === norm(q) || words.length && nt === words.join(' ') ? 25 : 0) + (x.coverUrl ? 8 : 0) + (x.author ? 4 : 0);
+      const e = m.get(k);
+      if (!e) m.set(k, { ...x, score: sc });
+      else { e.score = Math.max(e.score, sc) + 20; if (!e.coverUrl && x.coverUrl) e.coverUrl = x.coverUrl; if (!e.pages && x.pages) e.pages = x.pages; if (si === 1 && x.coverUrl) e.coverUrl = x.coverUrl; e.subjects = [...e.subjects, ...x.subjects]; }
     }));
+    ui.search.results = [...m.values()].sort((a, b) => b.score - a.score).slice(0, 15)
+      .map(x => ({ title: x.title, author: x.author, pages: x.pages, coverUrl: x.coverUrl, genre: genreFrom(x.subjects, x.title) }));
     ui.search.error = ui.search.results.length ? '' : 'No matches. Try fewer words, or add it yourself.';
-  } catch (e) {
-    if (seq !== searchSeq) return;
-    ui.search.error = "Couldn't reach the book search. Check your connection, or add it yourself.";
   }
   ui.search.loading = false;
   if (ui.sheet === 'add' || ui.sheet === 'cr-pick') renderResults();
@@ -5701,6 +5749,21 @@ const actions = {
   },
   'club-back'() { ui.clubPage = null; render(); scrollTo(0, 0); },
   'club-tab'(id) { ui.clubTab = id; if (ui.sheet) { ui.sheet = null; renderSheet(); } render(); scrollTo(0, 0); },
+  'gp-toggle'(k, el) {
+    const ctx = el.dataset.ctx, b = ctx === 'm' ? null : db.books.find(x => x.id === ctx);
+    const cur = ctx === 'm' ? genreKeys(ui.sheetData.genre) : genreKeys(b && b.genre);
+    let nx = cur.includes(k) ? cur.filter(x => x !== k) : [...cur, k];
+    if (nx.length > 3) { toast('Pick up to 3 genres'); return; }
+    if (ctx === 'm') { ['title', 'author', 'pages'].forEach(f => { const e = document.getElementById('m-' + f); if (e) ui.sheetData[f] = e.value; }); ui.sheetData.genre = nx.join(','); renderSheet(); }
+    else if (b) { updBook(b.id, { genre: nx.join(',') }); applyDisplay(); renderSheet(); render(); }
+  },
+  'gp-more'(_, el) { const c = el.dataset.ctx; if (c === 'm') ['title', 'author', 'pages'].forEach(f => { const e = document.getElementById('m-' + f); if (e) ui.sheetData[f] = e.value; }); ui.gpMore = ui.gpMore === c ? null : c; renderSheet(); },
+  'gp-other'(_, el) { const c = el.dataset.ctx; if (c === 'm') ['title', 'author', 'pages'].forEach(f => { const e = document.getElementById('m-' + f); if (e) ui.sheetData[f] = e.value; }); ui.gpOther = c; renderSheet(); setTimeout(() => document.getElementById('gp-other')?.focus(), 50); },
+  'gp-other-add'(_, el) {
+    const v = (document.getElementById('gp-other')?.value || '').replace(/[,:]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30); if (!v) return;
+    const known = GENRE_LIST.find(g => [g[1], g[2]].some(l => l.toLowerCase() === v.toLowerCase()));
+    ui.gpOther = null; actions['gp-toggle'](known ? known[0] : 'x:' + v.charAt(0).toUpperCase() + v.slice(1), el); use('genre_other');
+  },
   'wx-open'() { openSheet('wx', db.me.weather ? { step: 'res' } : { step: 0, ans: [] }); },
   'wx-retake'() { openSheet('wx', { step: 0, ans: [], onboard: ui.sheetData && ui.sheetData.onboard }); },
   'wx-ans'(i) {
@@ -5814,7 +5877,7 @@ const actions = {
   'manual-save'(_, el) {
     const title = document.getElementById('m-title').value.trim();
     if (!title) { toast('Add a title'); return; }
-    const b = addBook({ title, author: document.getElementById('m-author').value.trim(), pages: +(document.getElementById('m-pages') || {}).value || 0, genre: document.getElementById('m-genre').value, photo: ui.sheetData.photo || '', status: el.dataset.status });
+    const b = addBook({ title, author: document.getElementById('m-author').value.trim(), pages: +(document.getElementById('m-pages') || {}).value || 0, genre: genreKeys(ui.sheetData.genre).join(','), photo: ui.sheetData.photo || '', status: el.dataset.status });
     if (!b) return;
     if (ui.addFor === 'share') { if (b.status === 'finished') updBook(b.id, { page: b.pages || 0, percent: 100 }); backToShare(b); return; }
     if (b.status === 'want') ui.shelfTab = 'want';
@@ -6151,7 +6214,7 @@ document.addEventListener('change', async e => {
     ui.share.text = document.getElementById('thought')?.value || ui.share.text;
     ui.share.photo = url; draftSave(); render();
   } else if (t.dataset.manualPhoto) {
-    ['title', 'author', 'pages', 'genre'].forEach(k => { const el = document.getElementById('m-' + k); if (el) ui.sheetData[k] = el.value; });
+    ['title', 'author', 'pages'].forEach(k => { const el = document.getElementById('m-' + k); if (el) ui.sheetData[k] = el.value; });
     ui.sheetData.photo = url; renderSheet();
   }
 });
