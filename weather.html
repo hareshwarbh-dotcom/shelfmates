@@ -30,7 +30,8 @@ h1 { font: 700 2.3rem/1.1 var(--font-display); margin: .4rem 0 .6rem; }
 .btn.sm { padding: .5rem .7rem; font-size: .88rem; border-radius: 10px; }
 .row { display: flex; gap: .6rem; }
 .row > .btn { flex: 1; }
-.wx-strip6 { font-size: 1.9rem; letter-spacing: .5rem; text-align: center; margin: 1.4rem 0; }
+.wx-strip6 { display: flex; justify-content: center; gap: .45rem; margin: 1.4rem 0; }
+.wx-chip { width: 2.7rem; height: 2.7rem; border-radius: 50%; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.12); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 1rem; }
 .small { font-size: .8rem; color: var(--muted); }
 .wx-top { display: flex; align-items: center; gap: .7rem; }
@@ -42,11 +43,11 @@ h1 { font: 700 2.3rem/1.1 var(--font-display); margin: .4rem 0 .6rem; }
 .wx-opt { text-align: left; font: inherit; font-size: 1.02rem; color: var(--ink); background: var(--card); border: 1.5px solid var(--line); border-radius: 16px; padding: 1rem; cursor: pointer; }
 .wx-opt.on { border-color: var(--accent); background: #eef1fa; box-shadow: 0 0 0 3px rgba(47,74,138,.15); }
 .link { background: none; border: none; color: var(--accent); font: 600 .95rem Inter, sans-serif; cursor: pointer; padding: .4rem 0; }
-.wx-card { border-radius: 24px; padding: 1.4rem 1.1rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 14px 36px rgba(0,0,0,.18); }
-.wx-em { font-size: 3.8rem; line-height: 1.1; margin: .3rem 0 .1rem; }
+.wx-card { border-radius: 24px; padding: 1.4rem 1.1rem 1rem; text-align: center; display: flex; flex-direction: column; align-items: center; box-shadow: 0 10px 28px rgba(0,0,0,.14); }
+.wx-em { line-height: 1; margin: .7rem 0 .4rem; }
 .wx-name { font: 700 2.6rem/1 var(--font-display); }
 .wx-lean { font: italic 600 1.15rem var(--font-display); margin-top: .4rem; }
-.wx-desc { font-size: .98rem; line-height: 1.5; margin: .7rem .2rem .6rem; opacity: .92; }
+.wx-desc { font-size: .98rem; line-height: 1.5; margin: .8rem .4rem 1rem; opacity: .9; }
 .wx-foot { font-size: .72rem; letter-spacing: .04em; margin-top: .5rem; }
 .pick { display: flex; gap: .8rem; background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: .7rem; margin-bottom: .6rem; }
 .cov { width: 4.4rem; height: 6.5rem; flex-shrink: 0; border-radius: 3px 7px 7px 3px; color: #f6efe2; padding: .45rem; position: relative; overflow: hidden; box-shadow: inset 4px 0 0 rgba(0,0,0,.2), 0 3px 6px rgba(0,0,0,.15); font: 700 .72rem/1.15 var(--font-display); }
@@ -71,19 +72,29 @@ const amazonUrl = (t, a, fmt) => { const q = encodeURIComponent(t + ' ' + a), d 
 const COLORS = ['#2f4a8a', '#7a3b2e', '#3b5d5f', '#8a6a2b', '#5a4a7a', '#4a3220'];
 const colorFor = t => COLORS[[...t].reduce((n, c) => n + c.charCodeAt(0), 0) % COLORS.length];
 const WX = {
-  thunder: { e: '⛈️', n: 'Thunderstorm', lean: 'with a chance of Thunderstorms', c: 1, r: 0, bg: 'linear-gradient(170deg,#3a2f5c,#17142b)', ink: '#f3f0ea', mut: '#b3acd6', acc: '#f0d48a',
+  thunder: { bgSolid: '#1a1438', e: '⛈️', n: 'Thunderstorm', lean: 'with a chance of Thunderstorms', c: 1, r: 0, bg: 'linear-gradient(165deg,#3b2f6e,#1a1438)', ink: '#f4f1fb', mut: '#b9b0dc', acc: '#f5c84c',
     d: 'You read for the rush. Twists, secrets and “one more chapter” at 1 a.m., and you love it when it all clicks into place.' },
-  monsoon: { e: '🌧️', n: 'Monsoon', lean: 'with passing Monsoon showers', c: 0, r: 0, bg: 'linear-gradient(170deg,#4a5a78,#26304a)', ink: '#f3f0ea', mut: '#b9c2d6', acc: '#f0d48a',
+  monsoon: { bgSolid: '#0f3434', e: '🌧️', n: 'Monsoon', lean: 'with passing Monsoon showers', c: 0, r: 0, bg: 'linear-gradient(165deg,#24615f,#0f3434)', ink: '#eef8f5', mut: '#a9d3cb', acc: '#8fe3d2',
     d: 'You read to feel everything. Characters you would cry for, families with old secrets, endings that stay with you for days.' },
-  snow: { e: '❄️', n: 'Snowfall', lean: 'with a little Snowfall', c: 0, r: 1, bg: 'linear-gradient(170deg,#4f6f99,#22324f)', ink: '#f4f8ff', mut: '#bccbe2', acc: '#f0d48a',
+  snow: { light: 1, e: '❄️', n: 'Snowfall', lean: 'with a little Snowfall', c: 0, r: 1, bg: 'linear-gradient(165deg,#f3f7fc,#d3e1f1)', ink: '#1c2b45', mut: '#6a7d99', acc: '#3d6fb6',
     d: 'You read to escape. Kingdoms that don’t exist, magic and faraway worlds. The further from here, the better.' },
-  sunrise: { e: '🌅', n: 'Sunrise', lean: 'brightening to Sunrise', c: 1, r: 1, bg: 'linear-gradient(170deg,#d9826a,#6e3550)', ink: '#fff8ef', mut: '#f3cdbf', acc: '#ffe08a',
-    d: 'You read to grow. Real people who did hard things, and ideas that change how you start your mornings.' },
-  sun: { e: '☀️', n: 'Sunshine', lean: 'with spells of Sunshine', c: 0, r: 2, bg: 'linear-gradient(170deg,#f7dc8e,#efb768)', ink: '#3a2a12', mut: '#8a6a3a', acc: '#2f4a8a',
+  sunrise: { light: 1, e: '🌅', n: 'Sunrise', lean: 'brightening to Sunrise', c: 1, r: 1, bg: 'linear-gradient(165deg,#f7c3a6,#e48a7c)', ink: '#3b1d1f', mut: '#8a4f4a', acc: '#9c2f45',
+    d: 'You read to grow. Habits, purpose, and real people who did hard things.' },
+  sun: { light: 1, e: '☀️', n: 'Sunshine', lean: 'with spells of Sunshine', c: 0, r: 2, bg: 'linear-gradient(165deg,#fcf2d4,#f3dc9c)', ink: '#3a2a12', mut: '#8a6c3c', acc: '#b86a12',
     d: 'You read to feel at home. Warm, kind stories, small towns and found families. A book that feels like a hug.' },
-  breeze: { e: '🍃', n: 'Breeze', lean: 'clearing to Breeze', c: 1, r: 2, bg: 'linear-gradient(170deg,#8fc0a0,#33604f)', ink: '#f6fbf4', mut: '#d3e8d9', acc: '#ffe08a',
+  breeze: { light: 1, e: '🍃', n: 'Breeze', lean: 'clearing to Breeze', c: 1, r: 2, bg: 'linear-gradient(165deg,#e6f3e8,#bfdcc8)', ink: '#163828', mut: '#5b7d69', acc: '#2e7a52',
     d: 'You read to learn. Big questions, how the world works, and the joy of “wait, really?”' }
 };
+/* one line-icon style for all six (emoji look different on every phone) */
+const WX_PATHS = {
+  thunder: '<path d="M7.2 14.5h9.3a3.6 3.6 0 0 0 .3-7.2 5.2 5.2 0 0 0-10 1.2 3 3 0 0 0 .4 6z"/><path d="M12.6 14.5l-2.1 3.6h3l-2.1 3.6"/>',
+  monsoon: '<path d="M7.2 14.5h9.3a3.6 3.6 0 0 0 .3-7.2 5.2 5.2 0 0 0-10 1.2 3 3 0 0 0 .4 6z"/><path d="M8.6 17.6l-.9 2.2M12.3 17.6l-.9 2.2M16 17.6l-.9 2.2"/>',
+  snow: '<path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.8 4.6L12 6.4l2.2-1.8M9.8 19.4L12 17.6l2.2 1.8M4.3 10.4l2.7-.5-1-2.6M19.7 13.6l-2.7.5 1 2.6M6 16.2l1-2.6-2.7-.5M18 7.8l-1 2.6 2.7.5"/>',
+  sunrise: '<path d="M3.5 17.5h17M7.5 17.5a4.5 4.5 0 0 1 9 0M12 7.5v2.2M6.2 10l1.5 1.5M17.8 10l-1.5 1.5M8.5 20.5h7"/>',
+  sun: '<circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>',
+  breeze: '<path d="M3 9.5h10.5a2.6 2.6 0 1 0-2.6-2.6M3 13.5h15a2.6 2.6 0 1 1-2.6 2.6M3 17.5h6.5"/>'
+};
+const wxI = (k, size = '1.15em', color = 'currentColor', sw = 1.7) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="${color}" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-.18em;flex-shrink:0">${WX_PATHS[k] || ''}</svg>`;
 const WX_ORDER = ['thunder', 'monsoon', 'snow', 'sunrise', 'sun', 'breeze'];
 const WX_NEXT = { thunder: 'breeze', monsoon: 'sun', snow: 'sun', sunrise: 'breeze', sun: 'snow', breeze: 'sunrise' };
 /* no emojis on the answers, so nobody can steer their own result */
@@ -114,15 +125,15 @@ function wxScore(ans) {
   return { k, lean, mix: rank.map(x => [x, Math.round(n[x] / tot * 100)]) };
 }
 function wxMapSVG(k, lean, w) {
-  const cx = [90, 230], ry = [62, 138, 214], ink = w.ink, mut = w.mut, dot = w.acc;
-  const lab = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="10" fill="${mut}" font-family="Inter,sans-serif" letter-spacing="1.5">${t}</text>`;
-  const m = WX[k], l = WX[lean];
-  return `<svg viewBox="0 0 320 272" width="100%" style="max-width:20rem" role="img" aria-label="Reading weather map: ${m.n}, leaning ${l.n}">
-    <line x1="160" y1="26" x2="160" y2="248" stroke="${mut}" stroke-width="1.2" opacity=".6"/><line x1="40" y1="138" x2="280" y2="138" stroke="${mut}" stroke-width="1.2" stroke-dasharray="3 4" opacity=".6"/>
-    ${lab(160, 16, 'STORMY · FAST')}${lab(160, 268, 'CALM · SLOW')}${lab(4, 142, 'FEEL', 'start')}${lab(316, 142, 'THINK', 'end')}
-    <circle cx="${cx[m.c]}" cy="${ry[m.r]}" r="36" fill="${dot}" opacity=".2"/><circle cx="${cx[m.c]}" cy="${ry[m.r]}" r="36" fill="none" stroke="${dot}" stroke-width="2"/>
-    <circle cx="${cx[l.c]}" cy="${ry[l.r]}" r="31" fill="none" stroke="${dot}" stroke-width="1.6" stroke-dasharray="4 4"/>
-    ${WX_ORDER.map(x => { const t = WX[x], on = x === k; return `<g opacity="${on || x === lean ? 1 : .4}"><text x="${cx[t.c]}" y="${ry[t.r] + 4}" text-anchor="middle" font-size="${on ? 26 : 20}">${t.e}</text><text x="${cx[t.c]}" y="${ry[t.r] + 22}" text-anchor="middle" font-size="${on ? 11.5 : 10}" font-weight="${on ? 600 : 400}" fill="${ink}" font-family="Inter,sans-serif">${t.n}</text></g>`; }).join('')}
+  const cx = [100, 200], ry = [42, 102, 162], mut = w.mut, dot = w.acc;
+  const lab = (x, y, t, a = 'middle') => `<text x="${x}" y="${y}" text-anchor="${a}" font-size="9.5" fill="${mut}" font-family="Inter,sans-serif" letter-spacing="1.6">${t}</text>`;
+  const m = WX[k], l = WX[lean], ic = (x, y, kk, col, sz) => `<g transform="translate(${x - sz / 2},${y - sz / 2})">${wxI(kk, sz, col, 1.8)}</g>`;
+  return `<svg viewBox="0 0 300 206" width="100%" style="max-width:17rem" role="img" aria-label="Reading weather map: ${m.n}, leaning ${l.n}">
+    <line x1="150" y1="20" x2="150" y2="184" stroke="${mut}" stroke-width="1" opacity=".45"/><line x1="58" y1="102" x2="242" y2="102" stroke="${mut}" stroke-width="1" opacity=".45"/>
+    ${lab(150, 11, 'STORMY')}${lab(150, 202, 'CALM')}${lab(46, 105.5, 'FEEL', 'end')}${lab(254, 105.5, 'THINK', 'start')}
+    <circle cx="${cx[l.c]}" cy="${ry[l.r]}" r="20" fill="none" stroke="${dot}" stroke-width="1.6" stroke-dasharray="3.5 3.5"/>
+    <circle cx="${cx[m.c]}" cy="${ry[m.r]}" r="22" fill="${dot}"/>
+    ${WX_ORDER.map(x => { const t = WX[x]; return x === k ? ic(cx[t.c], ry[t.r], x, w.light ? '#fff' : (w.bgSolid || '#16142b'), 24) : ic(cx[t.c], ry[t.r], x, x === lean ? dot : mut, 20).replace('<g ', `<g opacity="${x === lean ? 1 : .5}" `); }).join('')}
   </svg>`;
 }
 async function wxImage(k, lean) {
@@ -131,7 +142,7 @@ async function wxImage(k, lean) {
   const cols = w.bg.match(/#[0-9a-f]{6}/gi) || ['#26304a', '#17142b'], gr = x.createLinearGradient(0, 0, W * .35, H); gr.addColorStop(0, cols[0]); gr.addColorStop(1, cols[1] || cols[0]);
   x.fillStyle = gr; x.fillRect(0, 0, W, H); x.textAlign = 'center';
   x.fillStyle = w.acc; x.font = "600 64px Caveat, cursive"; x.save(); x.translate(W / 2, 190); x.rotate(-.035); x.fillText('my reading weather is…', 0, 0); x.restore();
-  x.font = '190px serif'; x.fillText(w.e, W / 2, 440);
+  await new Promise(res => { const im = new Image(); im.onload = () => { x.drawImage(im, W / 2 - 95, 255, 190, 190); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wxI(k, 190, w.acc, 1.5).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
   x.fillStyle = w.ink; x.font = "700 128px Fraunces, Georgia, serif"; x.fillText(w.n, W / 2, 610);
   x.fillStyle = w.acc; x.font = "italic 600 56px Fraunces, Georgia, serif"; x.fillText(WX[lean].lean, W / 2, 700);
   x.fillStyle = w.ink; x.globalAlpha = .9; x.font = "40px Inter, sans-serif";
@@ -162,7 +173,7 @@ function draw() {
   if (st.step === 'intro') {
     el.innerHTML = `${topBar()}<span class="hand">a 1-minute quiz ♡</span><h1>What's your reading weather?</h1>
       <p class="sub">Every reader has a weather: the mood you want a book to give you. Answer 7 quick questions and get 3 books picked just for you.</p>
-      <div class="wx-strip6" aria-hidden="true">${WX_ORDER.map(k => WX[k].e).join('')}</div>
+      <div class="wx-strip6" aria-hidden="true">${WX_ORDER.map(k => `<span class="wx-chip" style="background:${WX[k].bg}" title="${WX[k].n}">${wxI(k, '1.5rem', WX[k].acc, 1.7)}</span>`).join('')}</div>
       <button class="btn pri block" data-a="start">Find my reading weather ›</button>
       <p class="small" style="text-align:center;margin-top:.6rem">Free · no sign-up · takes about a minute</p>
       ${whatHTML()}`;
@@ -176,7 +187,7 @@ function draw() {
     const w = WX[st.k], L = picks();
     el.innerHTML = `${topBar('<button class="link" data-a="retake">Retake</button>')}
       <div class="wx-card" style="background:${w.bg};color:${w.ink}"><span class="hand" style="color:${w.acc}">your reading weather is…</span>
-        <div class="wx-em">${w.e}</div><div class="wx-name">${w.n}</div><div class="wx-lean" style="color:${w.acc}">${WX[st.lean].lean}</div>
+        <div class="wx-em">${wxI(st.k, '3.4rem', w.acc, 1.5)}</div><div class="wx-name">${w.n}</div><div class="wx-lean" style="color:${w.acc}">${WX[st.lean].lean}</div>
         <p class="wx-desc">${w.d}</p>${wxMapSVG(st.k, st.lean, w)}<div class="wx-foot" style="color:${w.mut}">Shelfmates &amp; Me · what's your reading weather?</div></div>
       <div class="row" style="margin-top:.9rem"><button class="btn" data-a="share">↗ Share my weather</button></div>
       <h2 style="font:700 1.35rem var(--font-display);margin:1.6rem 0 .2rem">3 books for a ${w.n} reader</h2>
