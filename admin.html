@@ -516,6 +516,20 @@ body.portal .app { max-width: none; padding: 0; margin: 0; }
 .portal-h { font-family: var(--font-title, Fraunces, serif); font-size: 1.6rem; margin: 0 0 1rem; }
 .portal-msg { max-width: 30rem; margin: 18vh auto 0; text-align: center; padding: 0 1rem; }
 .portal-main .stats { grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr)); }
+.cs-seg { display: flex; background: var(--soft); border-radius: 12px; padding: 3px; gap: 3px; max-width: 26rem; }
+.cs-seg button { flex: 1; border: 0; background: none; font: inherit; font-weight: 600; padding: .55rem; border-radius: 9px; color: var(--muted); cursor: pointer; }
+.cs-seg button.on { background: var(--ink); color: var(--bg); }
+.cs-lock { background: linear-gradient(160deg, #3a3560, #1d1b33); color: #fff; border-radius: 16px; padding: .75rem .85rem; max-width: 26rem; }
+.cs-nh { display: flex; gap: .45rem; align-items: center; font-size: .8rem; } .cs-ni { background: #efe6d3; border-radius: 5px; padding: 0 .2rem; } .cs-now { margin-left: auto; opacity: .75; }
+.cs-nt { font-weight: 600; margin-top: .35rem; } .cs-nb { font-size: .9rem; opacity: .92; margin-top: .1rem; }
+.cs-spell { display: flex; align-items: center; gap: .5rem; font-size: .85rem; background: color-mix(in srgb, #e5735d 14%, var(--card)); border: 1px solid color-mix(in srgb, #e5735d 45%, transparent); border-radius: 10px; padding: .4rem .6rem; margin-top: .5rem; max-width: 26rem; }
+.cs-spell .btn { margin-left: auto; }
+.cs-fold { margin-top: .8rem; } .cs-fold summary { cursor: pointer; font-weight: 600; display: flex; flex-wrap: wrap; gap: .1rem .5rem; align-items: baseline; list-style: none; }
+.cs-fold summary::-webkit-details-marker { display: none; } .cs-fold summary::after { content: '›'; margin-left: auto; color: var(--muted); } .cs-fold[open] summary::after { content: '⌄'; }
+.cs-fold summary .small { width: 100%; font-weight: 400; }
+.cs-modal-wrap { position: fixed; inset: 0; background: rgba(0,0,0,.5); display: grid; place-items: center; z-index: 999; padding: 1rem; }
+.cs-modal { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 1.2rem; max-width: 26rem; width: 100%; }
+.cs-modal h3 { font-family: var(--font-display); margin: 0 0 .4rem; }
 .notif-preview { display: flex; flex-direction: column; gap: .15rem; margin-top: .8rem; padding: .7rem .9rem; border-radius: 14px; background: var(--soft); font-size: .9rem; max-width: 26rem; }
 .tbl.picks td { padding: .25rem; } .tbl.picks .hb-input { min-height: 2.2rem; padding: .3rem .5rem; font-size: .88rem; }
 .portal-top { display: none; }
@@ -6566,37 +6580,63 @@ function previewPortalHTML() {
 }
 
 /* ----- Notifications ----- */
+/* words we use a lot: a near-miss ("bools") gets a "did you mean?" before anything is sent */
+const CS_WORDS = ['books', 'book', 'reading', 'readers', 'reader', 'read', 'club', 'clubs', 'shelf', 'shelves', 'weather', 'quiz', 'members', 'friends', 'notification', 'notifications', 'update', 'feature', 'features', 'shelfmates', 'thoughts', 'favourite', 'together', 'library', 'chapter', 'pages', 'audiobooks', 'audiobook', 'genres', 'genre', 'picked', 'discover', 'celebrate', 'welcome', 'thanks', 'today', 'tonight', 'weekend', 'reminder', 'stories', 'story', 'quote', 'lines', 'new', 'open', 'app'];
+const CS_OK = new Set(['boots', 'cool', 'tools', 'pools', 'rooks', 'looks', 'cooks', 'hooks', 'nooks', 'brook', 'reach', 'clue', 'clubbing', 'self', 'shell', 'whether', 'quit', 'quiet', 'quite', 'number', 'friend', 'pager', 'page', 'stores', 'store', 'storey', 'line', 'liner', 'today', 'pen', 'ope', 'apt', 'ape', 'news', 'now', 'few', 'net', 'nee', 'fee', 'feet', 'bank', 'nook', 'hook', 'look', 'cook', 'took', 'brood', 'read', 'reed', 'dead', 'head', 'bread', 'road', 'lead', 'reader', 'leader', 'header', 'nights', 'thinks', 'thank', 'shelve', 'members', 'genie']);
+function csLev(a, b) { if (Math.abs(a.length - b.length) > 1) return 9; const d = Array.from({ length: a.length + 1 }, (_, i) => [i]); for (let j = 1; j <= b.length; j++) d[0][j] = j;
+  for (let i = 1; i <= a.length; i++) for (let j = 1; j <= b.length; j++) { d[i][j] = Math.min(d[i - 1][j] + 1, d[i][j - 1] + 1, d[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i][j] = Math.min(d[i][j], d[i - 2][j - 2] + 1); }
+  return d[a.length][b.length]; }
+function csSpell(text) {
+  const out = []; (String(text || '').match(/[A-Za-z']+/g) || []).forEach(w => { const l = w.toLowerCase(); if (l.length < 4 || CS_WORDS.includes(l) || CS_OK.has(l)) return;
+    const hit = CS_WORDS.find(x => x.length >= 4 && csLev(l, x) === 1); if (hit && !out.some(o => o[0] === w)) out.push([w, w[0] === w[0].toUpperCase() ? hit[0].toUpperCase() + hit.slice(1) : hit]); });
+  return out;
+}
+const csFallback = (all, c) => all ? 'Open the app to see what\'s new' : `Open ${c ? c.name : 'your club'} to see what's new`;
+function csPreviewHTML(cs, c) {
+  const all = cs.club === '*', t = (cs.title || '').trim(), b = (cs.body || '').trim();
+  return `<div class="cs-lock"><div class="cs-nh"><span class="cs-ni">📚</span><b>Shelfmates &amp; Me</b><span class="cs-now">now</span></div>
+    <div class="cs-nt">${t ? esc(t) : '<span style="opacity:.55">Your title shows here</span>'}</div><div class="cs-nb">${b ? esc(b) : `<span style="opacity:.6">${esc(csFallback(all, c))}</span>`}</div></div>`;
+}
+function csSpellHTML(cs) {
+  const bad = [...csSpell(cs.title), ...csSpell(cs.body)];
+  return bad.map(([w, f]) => `<div class="cs-spell">⚠️ Check spelling: “${esc(w)}” → <b>${esc(f)}</b>?<button class="btn sm" data-act="cs-fix" data-w="${esc(w)}" data-f="${esc(f)}">Fix</button></div>`).join('');
+}
 const msDefault = () => ({ on: true, counts: [10, 25, 50, 100], text: '{club} just reached {n} members! Say hi to the newest readers 👋' });
 function notifyHTML() {
   const ms = { ...msDefault(), ...((adm.settings || {}).milestones || {}) }, st = adm.pushStats, clubs = adm.clubsAll || [];
   const ex = (clubs[0] && clubs[0].name) || 'Store Ops Book Club', n0 = (ms.counts || [])[0] || 10;
   const fillT = t => esc(String(t || '').replaceAll('{club}', ex).replaceAll('{n}', n0));
-  const cs = adm.cs || (adm.cs = { club: '', title: '', body: '' }), csClub = clubs.find(c => c.id === cs.club);
-  return `${st ? `<div class="stats"><div class="stat hl"><div class="n">${st.phones}</div><div class="l">Phones with notifications</div></div>
-      <div class="stat"><div class="n">${st.remind}</div><div class="l">Reading reminder on</div></div><div class="stat"><div class="n">${st.celebrate}</div><div class="l">Club celebrations on</div></div></div>` : ''}
-    <div class="section-label">🎉 Club milestones</div>
+  const cs = adm.cs || (adm.cs = { club: '*', title: '', body: '' }), csClub = clubs.find(c => c.id === cs.club), all = cs.club === '*';
+  const log = Array.isArray((adm.settings || {}).push_log) ? adm.settings.push_log : [];
+  const canSend = (cs.title || '').trim() && (all || csClub);
+  return `${st ? `<p class="small" style="margin:0 0 .8rem">📱 <b>${st.phones}</b> phones · <b>${st.celebrate}</b> get news · <b>${st.remind}</b> reminders on</p>` : ''}
     <div class="card">
-      <label class="mrow static" style="padding:0;border:0"><span class="mt">Celebrate club milestones<small>When a club reaches one of these member counts, its members with "Club celebrations" on get a notification, and everyone in the club sees a 🎉 card for 3 days (each person can close it).</small></span>
+      <div class="section-label" style="margin-top:0">📣 Send a notification</div>
+      <div class="hb-label">Send to</div>
+      <div class="cs-seg" role="radiogroup"><button class="${all ? 'on' : ''}" role="radio" aria-checked="${all}" data-act="cs-to" data-id="*">Everyone</button><button class="${!all ? 'on' : ''}" role="radio" aria-checked="${!all}" data-act="cs-to" data-id="club">A club</button></div>
+      ${!all ? `<select class="hb-input" id="cs-club" data-cs="club" style="margin-top:.5rem" aria-label="Which club"><option value="">Choose a club…</option>${clubs.map(c => `<option value="${c.id}" ${cs.club === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>` : ''}
+      <label class="hb-label" for="cs-title">Title <span class="small">(required)</span></label>
+      <input class="hb-input" id="cs-title" data-cs="title" maxlength="80" spellcheck="true" autocapitalize="sentences" value="${esc(cs.title)}" placeholder="${esc(all ? '✨ New in Shelfmates & Me' : csClub ? '🎉 ' + csClub.name : '🎉 Your club')}">
+      <label class="hb-label" for="cs-body">Message <span class="small">(optional)</span></label>
+      <textarea class="hb-input" id="cs-body" data-cs="body" rows="3" maxlength="240" spellcheck="true" autocapitalize="sentences" placeholder="Leave empty to show: ${esc(csFallback(all, csClub))}">${esc(cs.body)}</textarea>
+      <div id="cs-spell">${csSpellHTML(cs)}</div>
+      <div class="hb-label">How it looks on a phone</div><div id="cs-prev">${csPreviewHTML(cs, csClub)}</div>
+      <div class="actions"><button class="btn" data-act="cs-send" data-test="1" ${canSend ? '' : 'disabled'}>Send a test to me</button><button class="btn primary" data-act="cs-review" ${canSend ? '' : 'disabled'}>Review &amp; send ›</button></div>
+    </div>
+    <details class="card cs-fold"><summary>🎉 Club milestones <span class="small">${ms.on !== false ? 'On' : 'Off'} · ${esc((ms.counts || []).join(', '))}</span></summary>
+      <label class="mrow static" style="padding:0;border:0;margin-top:.6rem"><span class="mt">Celebrate club milestones<small>When a club reaches one of these member counts, its members with "Club celebrations" on get a notification, and everyone in the club sees a 🎉 card.</small></span>
         <span class="switch"><input type="checkbox" id="ms-on" ${ms.on !== false ? 'checked' : ''} aria-label="Celebrate club milestones"><span></span></span></label>
       <label class="hb-label" for="ms-counts">Member counts to celebrate</label>
       <input class="hb-input" id="ms-counts" value="${esc((ms.counts || []).join(', '))}" placeholder="10, 25, 50, 100" inputmode="numeric">
       <div class="small" style="margin-top:.3rem">Numbers separated by commas.</div>
       <div class="notif-preview" aria-label="What members see"><b>🎉 ${esc(ex)}</b><span>${fillT(msDefault().text)}</span></div>
       <div class="actions"><button class="btn primary" data-act="ms-save">Save milestones</button></div>
-    </div>
-    ${(adm.msList || []).length ? `<div class="card tbl-wrap"><table class="tbl"><thead><tr><th>Club</th><th>Reached</th><th>When</th><th>Notified</th></tr></thead><tbody>
-      ${adm.msList.map(m => `<tr><td>${esc((clubs.find(c => c.id === m.group_id) || {}).name || 'Deleted club')}</td><td>${m.n} members</td><td>${fmtDate(m.reached_at)}</td><td>${m.notified_at ? `✓ ${m.sent ?? 0} ${m.sent === 1 ? 'phone' : 'phones'}` : '⏳ within 15 min'}</td></tr>`).join('')}</tbody></table></div>` : '<p class="small">No milestones reached yet.</p>'}
-    <div class="section-label">📣 Send a notification</div>
-    <div class="card">
-      <p class="sub" style="margin-top:0">Pick a club, or Everyone for app news (like a new feature). Goes only to phones with "Celebrations &amp; news" on. Send a test to yourself first.</p>
-      <label class="hb-label" for="cs-club">Send to</label>
-      <select class="hb-input" id="cs-club" data-cs="club"><option value="">Choose who…</option><option value="*" ${cs.club === '*' ? 'selected' : ''}>📣 Everyone with notifications on</option>${clubs.map(c => `<option value="${c.id}" ${cs.club === c.id ? 'selected' : ''}>${esc(c.name)} · ${c.members.length} ${c.members.length === 1 ? 'member' : 'members'}</option>`).join('')}</select>
-      <label class="hb-label" for="cs-title">Title <span class="small">(required)</span></label>
-      <input class="hb-input" id="cs-title" data-cs="title" maxlength="80" value="${esc(cs.title)}" placeholder="${esc(cs.club === '*' ? '✨ New in Shelfmates & Me' : csClub ? '🎉 ' + csClub.name : '🎉 Your club')}">
-      <label class="hb-label" for="cs-body">Message <span class="small">(optional)</span></label>
-      <textarea class="hb-input" id="cs-body" data-cs="body" rows="3" maxlength="240" placeholder="e.g. We just crossed 10 members! Thanks for reading together 📚">${esc(cs.body)}</textarea>
-      <div class="actions"><button class="btn" data-act="cs-send" data-test="1">Send a test to me</button><button class="btn primary" data-act="cs-send">${cs.club === '*' ? 'Send to everyone' : 'Send to members'}</button></div>
-    </div>`;
+      ${(adm.msList || []).length ? `<div class="tbl-wrap" style="margin-top:.8rem"><table class="tbl"><thead><tr><th>Club</th><th>Reached</th><th>When</th><th>Notified</th></tr></thead><tbody>
+        ${adm.msList.map(m => `<tr><td>${esc((clubs.find(c => c.id === m.group_id) || {}).name || 'Deleted club')}</td><td>${m.n} members</td><td>${fmtDate(m.reached_at)}</td><td>${m.notified_at ? `✓ ${m.sent ?? 0} ${m.sent === 1 ? 'phone' : 'phones'}` : '⏳ Waiting'}</td></tr>`).join('')}</tbody></table></div>` : ''}
+    </details>
+    <details class="card cs-fold"><summary>🕘 Sent before <span class="small">${log.length ? `Last: ${fmtDate(log[0].at)} · “${esc(log[0].title)}”` : 'Nothing sent from here yet'}</span></summary>
+      ${log.length ? `<div class="mgroup" style="margin-top:.6rem">${log.map(l => `<div class="mrow static"><span class="mt">${esc(l.title)}<small>${l.body ? esc(l.body) + ' · ' : ''}${esc(l.to)} · ${fmtDate(l.at)}${l.phones != null ? ` · ${l.sent ?? 0} of ${l.phones} phones` : ''}</small></span></div>`).join('')}</div>` : '<p class="small">Notifications you send will be listed here.</p>'}
+    </details>`;
 }
 
 /* ----- App settings ----- */
@@ -6669,19 +6709,38 @@ Object.assign(actions, {
     if (!counts.length) { toast('Add at least one number, like 10'); return; }
     await setSetting('milestones', { on: document.getElementById('ms-on').checked, counts }, 'Milestones saved');
   },
+  'cs-to'(v) { adm.cs = adm.cs || {}; adm.cs.club = v === '*' ? '*' : ''; paintPortalMain(); },
+  'cs-fix'(_, el) { const w = el.dataset.w, f = el.dataset.f, rx = new RegExp('\\b' + w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'g');
+    ['title', 'body'].forEach(k => { adm.cs[k] = String(adm.cs[k] || '').replace(rx, f); }); paintPortalMain(); },
+  'cs-review'() {
+    const cs = adm.cs || {}, all = cs.club === '*', c = (adm.clubsAll || []).find(x => x.id === cs.club), st = adm.pushStats;
+    if (!(cs.title || '').trim()) { toast('Write a title'); return; } if (!all && !c) { toast('Choose a club'); return; }
+    const bad = [...csSpell(cs.title), ...csSpell(cs.body)];
+    const box = document.createElement('div'); box.className = 'cs-modal-wrap';
+    box.innerHTML = `<div class="cs-modal" role="dialog" aria-modal="true" aria-labelledby="cs-mh"><h3 id="cs-mh">${all ? 'Send to everyone?' : 'Send to ' + esc(c.name) + '?'}</h3>
+      <p class="sub">${all ? `This goes to <b>${st ? st.celebrate : 'every'} ${st && st.celebrate === 1 ? 'phone' : 'phones'}</b> with news on, right away.` : `This goes to members of <b>${esc(c.name)}</b> who have club news on, right away.`} It can't be taken back.</p>
+      ${csPreviewHTML(cs, c)}
+      <p class="small" style="margin:.7rem 0 0;color:${bad.length ? '#f3cfa9' : '#9fd6a6'}">${bad.length ? '⚠️ Check spelling: ' + bad.map(b => `“${esc(b[0])}” → ${esc(b[1])}?`).join(', ') : '✓ No spelling issues found'}</p>
+      <div class="actions"><button class="btn" data-x="1">‹ Edit</button><button class="btn primary" data-go="1">Send now</button></div></div>`;
+    document.body.appendChild(box);
+    box.addEventListener('click', e => { if (e.target === box || e.target.closest('[data-x]')) box.remove(); else if (e.target.closest('[data-go]')) { box.remove(); actions['cs-send'](null, { dataset: { sure: '1' } }); } });
+    box.querySelector('[data-go]').focus();
+  },
   async 'cs-send'(_, el) {
     const cs = adm.cs || {}, all = cs.club === '*', c = all ? { id: '*', name: 'Everyone' } : (adm.clubsAll || []).find(x => x.id === cs.club), test = !!el.dataset.test;
     if (!c) { toast('Choose a club, or Everyone'); return; }
     const title = (cs.title || '').trim(), body = (cs.body || '').trim() || (all ? 'Open the app to see what\'s new' : `Open ${c.name} to see what's new`);
     if (!title) { toast('Write a title'); document.getElementById('cs-title')?.focus(); return; }
-    if (!test && !confirm(all ? `Send "${title}" to EVERY reader who has club news on?` : `Send "${title}" to members of ${c.name} who have club news on?`)) return;
+    if (!test && !el.dataset.sure) { actions['cs-review'](); return; }
     toast('Sending…');
     const { data, error } = await sb.functions.invoke('reading-reminders', { body: { club_send: { group_id: c.id, title, body, test } } });
     let err = data && data.error;
     if (error && !err) { try { err = (await error.context.json()).error; } catch (e) { err = error.message; } }
     if (err) { toast("Couldn't send: " + err); return; }
     const ph = data.phones ?? data.sent; toast(test ? 'Test sent to your phone 📱' : ph ? `Sent to ${data.sent} of ${ph} ${ph === 1 ? 'phone' : 'phones'} 🎉` : all ? 'No phones have club news on yet' : 'No members have club news on yet');
-    if (!test) { adm.cs = { club: c.id, title: '', body: '' }; paintPortalMain(); }
+    if (!test) { const entry = { at: new Date().toISOString(), title, body: (cs.body || '').trim(), to: all ? 'Everyone' : c.name, sent: data.sent ?? 0, phones: ph ?? null };
+      const log = [entry, ...(Array.isArray((adm.settings || {}).push_log) ? adm.settings.push_log : [])].slice(0, 15);
+      adm.cs = { club: all ? '*' : c.id, title: '', body: '' }; await setSetting('push_log', log, ''); paintPortalMain(); }
   },
   async 'set-amz'() {
     const tag = (document.getElementById('set-amz')?.value || '').trim();
@@ -6722,7 +6781,11 @@ document.addEventListener('input', e => {
   const t = e.target; if (!PORTAL || !t.dataset) return;
   if (adm.tab === 'settings' && t.closest && t.closest('#portal-main') && !adm.setDirty) { adm.setDirty = true; const d = document.getElementById('set-dirty'); if (d) d.textContent = 'Unsaved changes'; d?.nextElementSibling?.removeAttribute('disabled'); }
   if (t.dataset.pk && adm.picks) { const [i, f] = t.dataset.pk.split('.'); adm.picks[+i][f] = t.value; }
-  if (t.dataset.cs) { adm.cs = adm.cs || {}; adm.cs[t.dataset.cs] = t.value; if (t.dataset.cs === 'club') paintPortalMain(); }
+  if (t.dataset.cs) { adm.cs = adm.cs || {}; adm.cs[t.dataset.cs] = t.value; if (t.dataset.cs === 'club') { paintPortalMain(); return; }
+    const c = (adm.clubsAll || []).find(x => x.id === adm.cs.club), ok = (adm.cs.title || '').trim() && (adm.cs.club === '*' || c);
+    const pv = document.getElementById('cs-prev'); if (pv) pv.innerHTML = csPreviewHTML(adm.cs, c);
+    const sp = document.getElementById('cs-spell'); if (sp) sp.innerHTML = csSpellHTML(adm.cs);
+    document.querySelectorAll('[data-act="cs-send"],[data-act="cs-review"]').forEach(b => b.disabled = !ok); }
   if (t.dataset.admLogq) { adm.logQ = t.value; const pos = t.selectionStart; paintPortalMain(); const n = document.getElementById('adm-logq'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (er) {} } }
 });
 document.addEventListener('change', e => { const t = e.target; if (PORTAL && adm.tab === 'settings' && t.closest && t.closest('#portal-main') && !adm.setDirty) { adm.setDirty = true; const d = document.getElementById('set-dirty'); if (d) d.textContent = 'Unsaved changes'; d?.nextElementSibling?.removeAttribute('disabled'); } if (PORTAL && t.dataset && t.dataset.pk && adm.picks) { const [i, f] = t.dataset.pk.split('.'); adm.picks[+i][f] = t.value; } });
