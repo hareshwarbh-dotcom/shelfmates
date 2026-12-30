@@ -664,6 +664,7 @@ body.in-session { overflow: hidden; }
 .wx-name { font-family: var(--font-display); font-weight: 700; font-size: 2.5rem; line-height: 1; }
 .wx-lean { font-family: var(--font-display); font-style: italic; font-weight: 600; font-size: 1.1rem; margin-top: .4rem; }
 .wx-desc { font-size: .95rem; line-height: 1.5; margin: .8rem .4rem 1rem; opacity: .9; max-width: 22rem; }
+.wx-also { font-size: .85rem; opacity: .85; margin: .2rem 0 .8rem; }
 .wx-foot { font-size: .72rem; letter-spacing: .04em; margin-top: .5rem; }
 .wx-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
 .wx-mini-b { background: none; border: none; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; font-weight: 600; line-height: 1.25; }
@@ -2824,18 +2825,18 @@ function inviteGuideHTML(g) {
 /* ---------- 🌦️ reading weather: a 7-question quiz → your reading weather + 3 books picked for you ---------- */
 /* our own map: Feel ↔ Think (why you read) and Stormy ↔ Calm (how you like it to move). c = column (0 feel, 1 think), r = row (0 stormy, 2 calm) */
 const WX = {
-  thunder: { bgSolid: '#1a1438', e: '⛈️', n: 'Thunderstorm', lean: 'with a chance of Thunderstorms', c: 1, r: 0, bg: 'linear-gradient(165deg,#3b2f6e,#1a1438)', ink: '#f4f1fb', mut: '#b9b0dc', acc: '#f5c84c',
-    d: 'You read for the rush. Twists, secrets and “one more chapter” at 1 a.m., and you love it when it all clicks into place.' },
-  monsoon: { bgSolid: '#0f3434', e: '🌧️', n: 'Monsoon', lean: 'with passing Monsoon showers', c: 0, r: 0, bg: 'linear-gradient(165deg,#24615f,#0f3434)', ink: '#eef8f5', mut: '#a9d3cb', acc: '#8fe3d2',
-    d: 'You read to feel everything. Characters you’d miss like a friend, families with old secrets, endings that stay with you for days.' },
-  snow: { light: 1, e: '❄️', n: 'Snowfall', lean: 'with a little Snowfall', c: 0, r: 1, bg: 'linear-gradient(165deg,#f3f7fc,#d3e1f1)', ink: '#1c2b45', mut: '#6a7d99', acc: '#3d6fb6',
-    d: 'You read to escape. Kingdoms that don’t exist, magic and faraway worlds. The further from here, the better.' },
-  sunrise: { light: 1, e: '🌅', n: 'Sunrise', lean: 'brightening to Sunrise', c: 1, r: 1, bg: 'linear-gradient(165deg,#f7c3a6,#e48a7c)', ink: '#3b1d1f', mut: '#8a4f4a', acc: '#9c2f45',
-    d: 'You read to grow. Habits, purpose, and real people who did hard things.' },
-  sun: { light: 1, e: '☀️', n: 'Sunshine', lean: 'with spells of Sunshine', c: 0, r: 2, bg: 'linear-gradient(165deg,#fcf2d4,#f3dc9c)', ink: '#3a2a12', mut: '#8a6c3c', acc: '#b86a12',
-    d: 'You read to feel at home. Warm, kind stories, small towns and found families. A book that feels like a hug.' },
-  breeze: { light: 1, e: '🍃', n: 'Breeze', lean: 'clearing to Breeze', c: 1, r: 2, bg: 'linear-gradient(165deg,#e6f3e8,#bfdcc8)', ink: '#163828', mut: '#5b7d69', acc: '#2e7a52',
-    d: 'You read to learn. Big questions, how the world works, and the joy of “wait, really?”' }
+  thunder: { bgSolid: '#1a1438', e: '⛈️', n: 'Thunderstorm', lean: 'with a little Thunderstorm', also: 'Sometimes you also want a twist you didn’t see coming.', c: 1, r: 0, bg: 'linear-gradient(165deg,#3b2f6e,#1a1438)', ink: '#f4f1fb', mut: '#b9b0dc', acc: '#f5c84c',
+    d: 'You read for the rush. You love twists, secrets and “one more chapter” at 1 a.m., and the moment it all clicks into place.' },
+  monsoon: { bgSolid: '#0f3434', e: '🌧️', n: 'Monsoon', lean: 'with a little Monsoon', also: 'Sometimes you also want a story that moves you.', c: 0, r: 0, bg: 'linear-gradient(165deg,#24615f,#0f3434)', ink: '#eef8f5', mut: '#a9d3cb', acc: '#8fe3d2',
+    d: 'You read to feel everything. You love characters you’d miss like a friend, family stories, and endings that stay with you for days.' },
+  snow: { light: 1, e: '❄️', n: 'Snowfall', lean: 'with a little Snowfall', also: 'Sometimes you also want to escape to another world.', c: 0, r: 1, bg: 'linear-gradient(165deg,#f3f7fc,#d3e1f1)', ink: '#1c2b45', mut: '#6a7d99', acc: '#3d6fb6',
+    d: 'You read to escape. You love magic, kingdoms that don’t exist and faraway worlds. The further from here, the better.' },
+  sunrise: { light: 1, e: '🌅', n: 'Sunrise', lean: 'with a little Sunrise', also: 'Sometimes you also want a book that helps you grow.', c: 1, r: 1, bg: 'linear-gradient(165deg,#f7c3a6,#e48a7c)', ink: '#3b1d1f', mut: '#8a4f4a', acc: '#9c2f45',
+    d: 'You read to grow. You love books about good habits, finding your purpose, and real people who overcame hard things.' },
+  sun: { light: 1, e: '☀️', n: 'Sunshine', lean: 'with a little Sunshine', also: 'Sometimes you also love something cosy and warm.', c: 0, r: 2, bg: 'linear-gradient(165deg,#fcf2d4,#f3dc9c)', ink: '#3a2a12', mut: '#8a6c3c', acc: '#b86a12',
+    d: 'You read to feel at home. You love warm, kind stories, small towns and found families: books that feel like a hug.' },
+  breeze: { light: 1, e: '🍃', n: 'Breeze', lean: 'with a little Breeze', also: 'Sometimes you also want to learn something new.', c: 1, r: 2, bg: 'linear-gradient(165deg,#e6f3e8,#bfdcc8)', ink: '#163828', mut: '#5b7d69', acc: '#2e7a52',
+    d: 'You read to learn. You love big questions, how the world works, and that “wait, really?” feeling.' }
 };
 /* one line-icon style for all six (emoji look different on every phone) */
 const WX_PATHS = {
@@ -2934,8 +2935,9 @@ function wxCardHTML(k, lean) {
   return `<div class="wx-card" style="background:${w.bg};color:${w.ink}">
     <span class="hand" style="color:${w.acc}">your reading weather is…</span>
     <div class="wx-em">${wxI(k, '3.4rem', w.acc, 1.5)}</div><div class="wx-name">${w.n}</div>
+    <p class="wx-desc">${w.d}</p>
     <div class="wx-lean" style="color:${w.acc}">${WX[lean].lean}</div>
-    <p class="wx-desc">${w.d}</p>${wxMapSVG(k, lean, w)}
+    <div class="wx-also">${WX[lean].also}</div>${wxMapSVG(k, lean, w)}
     <div class="wx-foot" style="color:${w.mut}">Shelfmates &amp; Me · what's your reading weather?</div></div>`;
 }
 /* the share picture, drawn on a canvas so it works offline */
@@ -2947,9 +2949,10 @@ async function wxImage(k, lean) {
   x.fillStyle = w.acc; x.font = "600 64px Caveat, cursive"; x.save(); x.translate(W / 2, 190); x.rotate(-.035); x.fillText('my reading weather is…', 0, 0); x.restore();
   await new Promise(res => { const im = new Image(); im.onload = () => { x.drawImage(im, W / 2 - 95, 255, 190, 190); res(); }; im.onerror = res; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(wxI(k, 190, w.acc, 1.5).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ')); });
   x.fillStyle = w.ink; x.font = "700 128px Fraunces, Georgia, serif"; x.fillText(w.n, W / 2, 610);
-  x.fillStyle = w.acc; x.font = "italic 600 56px Fraunces, Georgia, serif"; x.fillText(WX[lean].lean, W / 2, 700);
   x.fillStyle = w.ink; x.globalAlpha = .9; x.font = "40px Inter, sans-serif";
-  const words = w.d.split(' '); let line = '', y = 810; words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > 860) { x.fillText(line, W / 2, y); line = wd; y += 58; } else line = t; }); if (line) x.fillText(line, W / 2, y);
+  const words = w.d.split(' '); let line = '', y = 710; words.forEach(wd => { const t = line ? line + ' ' + wd : wd; if (x.measureText(t).width > 860) { x.fillText(line, W / 2, y); line = wd; y += 58; } else line = t; }); if (line) x.fillText(line, W / 2, y);
+  x.globalAlpha = 1; x.fillStyle = w.acc; x.font = "italic 600 54px Fraunces, Georgia, serif"; x.fillText(WX[lean].lean, W / 2, y + 110);
+  x.fillStyle = w.ink; x.globalAlpha = .75; x.font = "34px Inter, sans-serif"; x.fillText(WX[lean].also, W / 2, y + 165);
   x.globalAlpha = 1; x.fillStyle = w.acc; x.font = "600 46px Inter, sans-serif"; x.fillText("What’s yours?", W / 2, 1150);
   x.fillStyle = w.mut; x.font = "36px Inter, sans-serif"; x.fillText('Shelfmates & Me · find your reading weather', W / 2, 1250);
   return await new Promise(r => cv.toBlob(r, 'image/png'));
@@ -3736,7 +3739,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 54;   // shown on About; bump with every build
+const BUILD = 55;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
