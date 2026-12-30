@@ -2827,7 +2827,7 @@ const WX = {
   thunder: { bgSolid: '#1a1438', e: '⛈️', n: 'Thunderstorm', lean: 'with a chance of Thunderstorms', c: 1, r: 0, bg: 'linear-gradient(165deg,#3b2f6e,#1a1438)', ink: '#f4f1fb', mut: '#b9b0dc', acc: '#f5c84c',
     d: 'You read for the rush. Twists, secrets and “one more chapter” at 1 a.m., and you love it when it all clicks into place.' },
   monsoon: { bgSolid: '#0f3434', e: '🌧️', n: 'Monsoon', lean: 'with passing Monsoon showers', c: 0, r: 0, bg: 'linear-gradient(165deg,#24615f,#0f3434)', ink: '#eef8f5', mut: '#a9d3cb', acc: '#8fe3d2',
-    d: 'You read to feel everything. Characters you would cry for, families with old secrets, endings that stay with you for days.' },
+    d: 'You read to feel everything. Characters you’d miss like a friend, families with old secrets, endings that stay with you for days.' },
   snow: { light: 1, e: '❄️', n: 'Snowfall', lean: 'with a little Snowfall', c: 0, r: 1, bg: 'linear-gradient(165deg,#f3f7fc,#d3e1f1)', ink: '#1c2b45', mut: '#6a7d99', acc: '#3d6fb6',
     d: 'You read to escape. Kingdoms that don’t exist, magic and faraway worlds. The further from here, the better.' },
   sunrise: { light: 1, e: '🌅', n: 'Sunrise', lean: 'brightening to Sunrise', c: 1, r: 1, bg: 'linear-gradient(165deg,#f7c3a6,#e48a7c)', ink: '#3b1d1f', mut: '#8a4f4a', acc: '#9c2f45',
@@ -2854,7 +2854,7 @@ const WX_Q = [
   ['Your friends would say you’re the one who…', [['Always guesses the twist', 'thunder'], ['Cries at weddings and ads', 'monsoon'], ['Is daydreaming half the time', 'snow'], ['Has a plan for everything', 'sunrise']]],
   ['Pick a trip', [['A slow week at a hill-station homestay', 'sun'], ['A trek that pushes your limits', 'sunrise'], ['A history walk through an old city', 'breeze'], ['Somewhere far and strange, no plan at all', 'snow']]],
   ['The best part of a story is…', [['The twist you didn’t see coming', 'thunder'], ['A character you miss like a friend', 'monsoon'], ['A world you wish was real', 'snow'], ['Something true you didn’t know before', 'breeze']]],
-  ['On a bad day, what helps most?', [['Something cosy and familiar', 'sun'], ['A good cry', 'monsoon'], ['Making a fresh plan for tomorrow', 'sunrise'], ['Something so gripping you forget everything else', 'thunder']]],
+  ['On a bad day, what helps most?', [['Something cosy and familiar', 'sun'], ['A long talk with someone close', 'monsoon'], ['Making a fresh plan for tomorrow', 'sunrise'], ['Something so gripping you forget everything else', 'thunder']]],
   ['If you could be one of these for a year…', [['A teacher who explains why things work', 'breeze'], ['The café owner everyone in town knows', 'sun'], ['A coach who changes people’s lives', 'sunrise'], ['A storyteller whose stories make people cry', 'monsoon']]],
   ['How much do you read right now?', [['Haven’t read in years', 'new'], ['A few books a year', 'few'], ['About a book a month', 'month'], ['I’m always reading', 'always']]],
   ['How do you like your stories?', [['Paper book', 'book'], ['On my phone (ebook)', 'ebook'], ['Listening (audiobook)', 'audio'], ['Any way works', 'any']]]
@@ -3736,7 +3736,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 53;   // shown on About; bump with every build
+const BUILD = 54;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
