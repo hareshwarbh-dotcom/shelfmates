@@ -666,6 +666,8 @@ body.in-session { overflow: hidden; }
 .wx-desc { font-size: .95rem; line-height: 1.5; margin: .8rem .4rem 1rem; opacity: .9; max-width: 22rem; }
 .wx-also { font-size: .85rem; opacity: .85; margin: .2rem 0 .8rem; }
 .wx-foot { font-size: .72rem; letter-spacing: .04em; margin-top: .5rem; }
+.ln-btns { display: flex; flex-direction: column; gap: .5rem; margin-top: 1rem; }
+.ln-btns .btn { width: 100%; }
 .wx-mini { display: grid; grid-template-columns: repeat(3, 1fr); gap: .7rem; }
 .wx-mini-b { background: none; border: none; padding: 0; font: inherit; color: var(--ink); text-align: left; cursor: pointer; display: flex; flex-direction: column; gap: .35rem; font-size: .8rem; font-weight: 600; line-height: 1.25; }
 .wx-pick { display: flex; gap: .8rem; align-items: flex-start; margin: 0 0 .6rem; }
@@ -3739,7 +3741,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 55;   // shown on About; bump with every build
+const BUILD = 56;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -4020,7 +4022,7 @@ function lineSheetHTML(d) {
   if (!b) return `<h2 class="sheet-title">Save a line</h2><div class="card empty">Add a book to your shelf first.</div><div class="formbtns"><button class="btn primary" data-act="close">OK</button></div>`;
   const canShare = CLOUD && realClubs().length && !isSolo();
   return `<h2 class="sheet-title">✍️ Save a line</h2>${shareKindHTML('line')}
-    <p class="sub" style="margin-top:0">🔒 Only you see it, unless you share it.</p>
+    <p class="sub" style="margin-top:0">${canShare ? 'Keep it for yourself, or share it with your clubs. You choose when you save.' : '🔒 Only you see it.'}</p>
     <label class="hb-label" for="ln-book">Book</label>
     <select class="hb-input" id="ln-book" data-ln-book="1">${books.map(x => `<option value="${x.id}" ${x.id === b.id ? 'selected' : ''}>${esc(x.title)}</option>`).join('')}</select>
     <label class="hb-label" for="ln-text">The line</label>
@@ -4031,12 +4033,13 @@ function lineSheetHTML(d) {
       ${d.photo ? `<div class="ln-photo-prev"><img src="${esc(d.photo)}" alt="Photo of the page"><button aria-label="Remove photo" data-act="ln-photo-rm">✕</button></div>`
         : `<label class="btn" style="cursor:pointer">📷 Snap the page<input class="file" type="file" accept="image/*" capture="environment" data-line-photo-in="1"></label>`}
     </div>
-    ${canShare ? `<label class="mrow static" style="margin-top:.8rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">Also share it with my clubs<small>The photo stays private</small></span>
-      <span class="switch"><input type="checkbox" id="ln-share" ${d.share ? 'checked' : ''}><span></span></span></label>
-    <label class="mrow static" style="margin-top:.5rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">🙈 Has spoilers<small>Hidden until friends reach it</small></span>
+    ${canShare ? `<label class="mrow static" style="margin-top:.8rem;border:1px solid var(--line);border-radius:var(--radius-md)"><span class="mt">🙈 Has spoilers<small>Only matters if you share it. Hidden until friends reach that part.</small></span>
       <span class="switch"><input type="checkbox" id="ln-spoil" ${d.spoil ? 'checked' : ''}><span></span></span></label>` : ''}
     ${canShare ? termsBox('terms-line') : ''}
-    <div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="ln-save">Save</button></div>`;
+    ${canShare ? `<div class="ln-btns"><button class="btn" data-act="ln-save" data-share="0">🔒 Save just for me</button><button class="btn primary" data-act="ln-save" data-share="1">👥 Save &amp; share with clubs</button></div>
+      <p class="small" style="text-align:center;margin:.5rem 0 0">Sharing sends the words only. The photo always stays private.</p>
+      <div style="text-align:center"><button class="link small" data-act="close">Cancel</button></div>`
+      : `<div class="formbtns"><button class="btn" data-act="close">Cancel</button><button class="btn primary" data-act="ln-save" data-share="0">Save line</button></div>`}`;
 }
 function shareLine(l, spoiler) {
   const b = db.books.find(x => x.id === l.bookId) || {};
@@ -4051,12 +4054,14 @@ function linesSheetHTML(d) {
   const groups = {}; all.forEach(l => { const k = l.bookId || norm(l.title); (groups[k] = groups[k] || []).push(l); });
   const canShare = CLOUD && realClubs().length && !isSolo();
   return `<h2 class="sheet-title">✍️ My lines${d.bookId && all[0] ? ' · ' + esc(all[0].title) : ''}</h2>
-    <p class="sub" style="margin-top:0">🔒 Only you see these, unless you share one.</p>
+    <p class="sub" style="margin-top:0">Each line is private unless you share it. You can change this anytime.</p>
     ${Object.values(groups).map(L => { const b = db.books.find(x => x.id === L[0].bookId) || { title: L[0].title, author: L[0].author };
       return `<div class="lines-book"><div class="row" style="gap:.6rem">${coverHTML(b, 28, 42)}<div class="grow"><div class="item-title">${esc(L[0].title)}</div><div class="meta">${L.length} ${L.length === 1 ? 'line' : 'lines'}</div></div></div>
         ${L.map(l => `<div class="line-item">${l.text ? `<blockquote class="line-quote">${esc(l.text)}</blockquote>` : ''}${lineImgHTML(l)}
-          <div class="row" style="justify-content:space-between;gap:.4rem"><span class="small">${l.page != null && l.page !== '' ? 'p. ' + l.page + ' · ' : ''}${new Date(l.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}${l.sharedPost ? ' · 👥 shared' : ''}</span>
-            <span class="row" style="gap:.2rem">${canShare && !l.sharedPost && l.text ? `<button class="link small" data-act="ln-share" data-id="${l.id}">Share</button>` : ''}<button class="iconbtn" style="border:none" aria-label="Delete this line" data-act="ln-del" data-id="${l.id}">🗑️</button></span></div></div>`).join('')}</div>`; }).join('')
+          <div class="row" style="justify-content:space-between;gap:.4rem"><span class="small">${l.page != null && l.page !== '' ? 'p. ' + l.page + ' · ' : ''}${new Date(l.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span>
+            <span class="row" style="gap:.2rem">${(() => { const sh = l.sharedPost && db.posts.some(p => p.id === l.sharedPost);
+              return sh ? `<span class="pill" style="font-size:.72rem">👥 Shared</span><button class="link small" data-act="ln-private" data-id="${l.id}">Make private</button>`
+                : `<span class="pill" style="font-size:.72rem">🔒 Private</span>${canShare && l.text ? `<button class="link small" data-act="ln-share" data-id="${l.id}">Share</button>` : ''}`; })()}<button class="iconbtn" style="border:none" aria-label="Delete this line" data-act="ln-del" data-id="${l.id}">🗑️</button></span></div></div>`).join('')}</div>`; }).join('')
       || `<div class="card empty">No lines yet.<br>Save one from a reading session or any book.</div>`}
     <button class="btn block" style="margin-top:.6rem" data-act="line-open" data-id="${d.bookId || ''}">✍️ Save a line</button>
     <div class="formbtns"><button class="btn primary" data-act="close">Done</button></div>`;
@@ -4331,8 +4336,8 @@ const rtActions = {
   'line-open'(id) { const s = sessGet(); openSheet('line', { bookId: id || (s && s.bookId) || sessCurrentBookId() }); },
   'lines-open'(id) { openSheet('lines', { bookId: id || null }); setTimeout(hydrateLinePhotos, 30); },
   'ln-photo-rm'() { ui.sheetData.photo = ''; lnKeep(); renderSheet(); },
-  async 'ln-save'() {
-    const d = ui.sheetData, text = (document.getElementById('ln-text')?.value || '').trim(), share = !!document.getElementById('ln-share')?.checked;
+  async 'ln-save'(_, el) {
+    const d = ui.sheetData, text = (document.getElementById('ln-text')?.value || '').trim(), share = !!(el && el.dataset.share === '1');
     const b = db.books.find(x => x.id === (document.getElementById('ln-book')?.value || d.bookId));
     if (!b) return;
     if (!text && !d.photo) { toast('Type the line, or snap a photo of the page'); document.getElementById('ln-text')?.focus(); return; }
@@ -4346,10 +4351,15 @@ const rtActions = {
     ev('line', b.title, share ? 1 : 0);
     if (!save()) { db.lines = db.lines.filter(x => x.id !== l.id); if (post) db.posts = db.posts.filter(x => x.id !== post.id); return; }
     ui.sheet = null; ui.sheetData = {}; renderSheet(); render(); sessRender(); checkStamps();
-    toast(share ? '✍️ Saved, and shared with your clubs' : '✍️ Line saved', () => { db.lines = db.lines.filter(x => x.id !== l.id); if (post) db.posts = db.posts.filter(x => x.id !== post.id); save(); render(); });
+    toast(share ? '✍️ Saved and shared' : '✍️ Line saved', () => { db.lines = db.lines.filter(x => x.id !== l.id); if (post) db.posts = db.posts.filter(x => x.id !== post.id); save(); render(); });
+  },
+  'ln-private'(id) {
+    const l = (db.lines || []).find(x => x.id === id); if (!l) return; const p = db.posts.find(x => x.id === l.sharedPost);
+    db.posts = db.posts.filter(x => x.id !== l.sharedPost); l.sharedPost = null; l.updatedAt = Date.now(); save(); renderSheet(); render(); hydrateLinePhotos();
+    toast('🔒 Line is private now', p ? () => { db.posts.push(p); l.sharedPost = p.id; l.updatedAt = Date.now(); save(); renderSheet(); render(); hydrateLinePhotos(); } : null);
   },
   'ln-share'(id) {
-    const l = (db.lines || []).find(x => x.id === id); if (!l || l.sharedPost || !langOK(l.text)) return;
+    const l = (db.lines || []).find(x => x.id === id); if (!l || (l.sharedPost && db.posts.some(p => p.id === l.sharedPost)) || !langOK(l.text)) return;
     const post = shareLine(l); save(); renderSheet(); render(); hydrateLinePhotos();
     toast('Shared with your clubs', () => { db.posts = db.posts.filter(x => x.id !== post.id); l.sharedPost = null; l.updatedAt = Date.now(); save(); renderSheet(); render(); });
   },
