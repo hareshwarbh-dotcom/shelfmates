@@ -1258,7 +1258,7 @@ function dailyHTML(d) {
     <div class="formbtns"><button class="btn" data-act="close">Not now</button><button class="btn" data-act="daily-installed">I've already installed it</button></div></div>`;
 }
 /* one line for guests on celebration screens */
-const keepLine = () => CLOUD && db && !signedInEmail() && new Set((db.log || []).map(l => l.day)).size >= 2 ? `<button class="link" style="display:block;margin:.7rem auto 0" data-act="cele-save">☁️ Keep this forever → Save your shelf</button>` : '';
+const keepLine = () => CLOUD && db && !signedInEmail() && new Set((db.log || []).map(l => l.day)).size >= 2 ? `<button class="link" style="display:block;margin:.7rem auto 0" data-act="cele-save">☁️ Back up your shelf ›</button>` : '';
 
 /* ---------- 📖 reading reminder (opt-in push notification) ----------
    Off by default. The reader picks days and a time; the "reading-reminders" Edge Function sends it.
@@ -2212,7 +2212,7 @@ function celebrate(kind, b, undo) {
       <p>${body.replace('{t}', t)}</p>
       ${kind === 'finish' ? `<div class="ccover">${fcover(b)}</div>
         <div class="formbtns" style="margin-top:.9rem"><button class="btn accent" data-act="card-open" data-id="finished:${b.id}">📸 Share a picture</button><button class="btn" data-act="cele-next" data-id="${b.id}">📚 What's next?</button></div>
-        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write what stayed</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>
+        <div style="display:flex;justify-content:center;gap:1rem;flex-wrap:wrap;margin-top:.6rem"><button class="link" data-act="cele-share" data-id="${b.id}">✍️ Write your thoughts</button><button class="link" data-act="cele-close">Close</button>${undo ? '<button class="link" data-act="cele-undo">Not finished yet</button>' : ''}</div>
         ${rateAskOK() ? (() => { try { localStorage.setItem('sm.rateShown', String(+(localStorage.getItem('sm.rateShown') || 0) + 1)); } catch (e) {} return `<a class="rate-ask" href="${PLAY_URL}" target="_blank" rel="noopener" data-rate="1">⭐ Enjoying Shelfmates &amp; Me? <b>Rate us on Play Store</b></a>`; })() : ''}` : `${kind === 'start' && b.pages ? `<p class="small" style="margin-top:.7rem">📄 ${b.pages} pages in this edition. <button class="link" data-act="cele-pages" data-id="${b.id}">Yours different? Change it</button></p>` : ''}${undo ? '<button class="link" style="margin-top:.7rem" data-act="cele-undo">Oops, undo</button>' : ''}`}
     </div></div>`;
   clearTimeout(celeTimer);
@@ -2232,7 +2232,7 @@ const STAMPS = [
     '<path d="M12 44 Q32 38 32 42 Q32 38 52 44 L52 52 Q32 46 32 50 Q32 46 12 52 Z" fill="#185FA5"/><circle cx="25" cy="40" r="5" fill="#639922"/><circle cx="24" cy="33" r="5" fill="#639922"/><circle cx="29" cy="27" r="5" fill="#639922"/><circle cx="36" cy="22" r="7.5" fill="#97C459"/><circle cx="33.5" cy="21" r="2.6" fill="#fff" stroke="#173404"/><circle cx="39.5" cy="21" r="2.6" fill="#fff" stroke="#173404"/><circle cx="34" cy="21.5" r="1" fill="#173404"/><circle cx="40" cy="21.5" r="1" fill="#173404"/><path d="M34 25.5 Q36.5 27.5 39 25.5" stroke="#173404" stroke-width="1.2" fill="none" stroke-linecap="round"/>'],
   ['friend', 'Brought a friend', 'A friend joins your club from your invite', 'Fennec the fox delivers', 'coral',
     '<path d="M20 26 L18 12 L28 22 Z M44 26 L46 12 L36 22 Z" fill="#D85A30"/><path d="M18 26 Q32 19 46 26 L32 48 Z" fill="#D85A30"/><path d="M21 28 L32 47 L29 33 Z M43 28 L32 47 L35 33 Z" fill="#fff"/><circle cx="26" cy="30" r="2" fill="#4A1B0C"/><circle cx="38" cy="30" r="2" fill="#4A1B0C"/><circle cx="32" cy="45" r="2" fill="#4A1B0C"/><rect x="38" y="40" width="16" height="11" rx="1.5" fill="#fff" stroke="#993C1D" stroke-width="1.2"/><path d="M38 41 L46 47 L54 41" fill="none" stroke="#993C1D" stroke-width="1.2"/>'],
-  ['note', 'Left a margin note', 'Share what stayed with you', 'Inky the cat scribbles', 'purple',
+  ['note', 'Left a margin note', 'Share your thoughts', 'Inky the cat scribbles', 'purple',
     '<path d="M17 30 L18 15 L27 23 Z M41 30 L40 15 L31 23 Z" fill="#7F77DD"/><circle cx="29" cy="35" r="13" fill="#7F77DD"/><ellipse cx="24" cy="34" rx="2" ry="3" fill="#26215C"/><ellipse cx="34" cy="34" rx="2" ry="3" fill="#26215C"/><path d="M27.5 39 L30.5 39 L29 41 Z" fill="#ED93B1"/><path d="M18 39 L10 37 M18 41 L10 42 M40 39 L47 37" stroke="#26215C" stroke-linecap="round"/><g transform="rotate(32 48 40)"><rect x="45" y="26" width="6" height="20" rx="1" fill="#EF9F27"/><rect x="45" y="26" width="6" height="4" fill="#ED93B1"/><path d="M45 46 L51 46 L48 52 Z" fill="#FAC775"/></g>'],
   ['rec', 'Took a recommendation', "Save a book from a friend's shelf", 'Hazel the hedgehog approves', 'teal',
     '<path d="M22 16 L30 16 L30 30 L26 26 L22 30 Z" fill="#D4537E"/><path d="M12 46 L14 37 L18 41 L19 31 L24 37 L27 28 L31 35 L35 28 L37 37 L42 32 L43 41 L47 38 L48 46 Z" fill="#0F6E56"/><ellipse cx="34" cy="46" rx="17" ry="7" fill="#F1EFE8"/><circle cx="43" cy="44" r="1.8" fill="#04342C"/><circle cx="50" cy="46" r="1.8" fill="#04342C"/>'],
@@ -2574,7 +2574,7 @@ function shelfHTML() {
         <div style="min-width:0">
           <div class="item-title clamp2">${esc(b.title)}</div>
           <div class="meta">${esc(b.author || '')}</div>
-          ${tracked(b) ? progControl(b, 'c') : `<div class="meta" style="margin-top:.5rem">Progress not tracked</div><button class="link" style="padding-left:0" data-act="track-toggle" data-id="${b.id}">＋ Track progress</button>`}
+          ${tracked(b) ? progControl(b, 'c') : `<div class="meta" style="margin-top:.5rem">Not tracking pages for this book</div><button class="link" style="padding-left:0" data-act="track-toggle" data-id="${b.id}">＋ Track progress</button>`}
         </div>
       </div>
       <div class="actions"><button class="btn accent" style="flex:1" data-act="sess-start" data-id="${b.id}">${readLabel(b)}</button></div>
@@ -2597,7 +2597,7 @@ function shelfHTML() {
     ${any ? `<div class="section-label">On my shelf</div>
       <div class="chips">${Object.keys(labels).map(k => `<button class="chip ${ui.shelfTab === k ? 'on' : ''}" data-act="shelf" data-id="${k}">${labels[k]} · ${shelves[k].length}</button>`).join('')}</div>
       ${ui.shelfTab === 'want' && shelves.want.length && fmt === 'all' ? upNextHTML() : items ? `<div class="shelf">${items}</div>` : `<div class="empty">${hint[ui.shelfTab]}</div>`}` : ''}
-    ${feat('lines') ? `<div class="section-label">Lines that stay with you</div>${myLinesCardHTML()}` : ''}
+    ${feat('lines') ? `<div class="section-label">Lines you saved</div>${myLinesCardHTML()}` : ''}
     <div class="ideas-head"><div class="item-title">💡 Need ideas for your next book?</div><div class="sub">Tap a cover to see it, or save it for later.</div></div>
     ${popularRowHTML()}`;
 }
@@ -2691,7 +2691,7 @@ function feedHTML(people, emptyOthers, clubs = []) {
   const posts = db.posts.filter(p => !p.private && people.has(p.userId) && (!clubs.length || postVisible(p, clubs))).sort((a, b) => b.createdAt - a.createdAt).map(p => postCard(p, one)).join('');
   return `<div class="row" style="justify-content:space-between;align-items:center"><div class="section-label" style="margin-top:.2rem">Reading right now${nNow > 1 ? ` · ${nNow}` : ''}</div>${nNow > 3 ? `<button class="link small" data-act="reading-all" data-id="${others.join(',')}">See all ›</button>` : ''}</div>
     ${carousel ? `<div class="carousel ${nNow > 3 ? 'peek' : ''}">${carousel}</div>${nNow > 3 ? '<div class="swipe-hint" aria-hidden="true">swipe for more →</div>' : ''}` : `<div class="card empty">${others.length ? 'Nobody here is mid-book right now.' : emptyOthers}</div>`}
-    <div class="row" style="justify-content:space-between;align-items:center"><div class="section-label">What stayed with us</div>${clubs.some(g => !g.demo) ? '<button class="link small" data-act="compose-open">✍️ Share something</button>' : ''}</div>
+    <div class="row" style="justify-content:space-between;align-items:center"><div class="section-label">Thoughts from your clubs</div>${clubs.some(g => !g.demo) ? '<button class="link small" data-act="compose-open">✍️ Share something</button>' : ''}</div>
     ${posts ? `<div class="feed">${posts}</div>` : '<div class="card empty">When someone finishes a book and shares a thought, it shows up here.</div>'}`;
 }
 const OL = isbn => `https://covers.openlibrary.org/b/isbn/${isbn}-M.jpg?default=false`;
@@ -2764,7 +2764,7 @@ function popularRowHTML() {
   const { popL, staff, off } = discoverPicks();
   return `${popL.length ? `<div class="section-label">🔥 Popular on Shelfmates &amp; Me</div>
     <div class="pick-strip">${popL.map((x, i) => pickTile(x, i, true)).join('')}</div>` : ''}
-    <div class="section-label">✨ Staff picks this week</div>
+    <div class="section-label">✨ Staff picks</div>
     <div class="pick-strip">${staff.map((x, i) => pickTile(x, off + i, false)).join('')}</div>`;
 }
 function discoverHTML() {
@@ -3046,7 +3046,7 @@ function clubShelfHTML(g) {
     <div class="shelf">${list.map(e => `<button class="shelf-item" data-act="cshelf-book" data-id="${g.id}" data-k="${esc(e.key)}" aria-label="${esc(e.rep.title)}, finished by ${esc(shelfWho(e))}${e.clubRead ? ', a club read' : ''}">
       <span class="cshelf-cov">${fcover(e.rep)}${e.clubRead ? '<span class="ribbon" aria-hidden="true"></span>' : ''}</span>
       <span class="item-title clamp2">${esc(e.rep.title)}</span><span class="meta">${esc(shelfWho(e))}</span></button>`).join('')}</div>
-    <p class="small" style="text-align:center;margin-top:.9rem">Counts books finished after joining the club.</p>`;
+    <p class="small" style="text-align:center;margin-top:.9rem">Counts books each member finished after joining.</p>`;
 }
 function clubPageHTML(g) {
   if (ui.readPage) { const r = readById(ui.readPage); if (r && r.groupId === g.id) return readPageHTML(g, r); ui.readPage = null; }
@@ -3362,7 +3362,7 @@ function unitPickHTML(d) {
   return `<div class="hb-label">Follow everyone's progress by</div>
     <div class="chips" role="radiogroup" aria-label="Follow progress by"><button class="chip ${ch ? '' : 'on'}" role="radio" aria-checked="${!ch}" data-act="cr-unit-set" data-id="pages">📄 Pages</button><button class="chip ${ch ? 'on' : ''}" role="radio" aria-checked="${ch}" data-act="cr-unit-set" data-id="chapters">📑 Chapters</button></div>
     ${ch ? `<label class="hb-label" for="cr-chs">How many chapters?</label><input class="hb-input" id="cr-chs" type="number" inputmode="numeric" min="1" max="1000" style="max-width:8rem" value="${d.chapters || ''}">
-      <p class="small" style="margin:.3rem 0 0">Best when editions differ.</p>`
+      <p class="small" style="margin:.3rem 0 0">Use chapters if people have different editions.</p>`
       : ''}`;
 }
 const readChapters = () => { const n = parseInt(document.getElementById('cr-chs')?.value, 10); return n >= 1 && n <= 1000 ? n : 0; };
@@ -3695,7 +3695,7 @@ const crActions = {
     const { error } = await sb.from('feedback').insert({ user_id: ME, name: db.me.name || '', email: signedInEmail() || null, message, images: [], page: 'report', device });
     if (error) { toast("Couldn't send: " + error.message); return; }
     try { const x = JSON.parse(localStorage.getItem(reportedKey()) || '[]'); x.push(m.id); localStorage.setItem(reportedKey(), JSON.stringify(x.slice(-200))); } catch (e) {}
-    closeSheet(); toast('Reported. Thanks for flagging it.');
+    closeSheet(); toast('Reported. Thanks for letting us know.');
   }
 };
 document.addEventListener('input', e => {
@@ -3707,7 +3707,7 @@ document.addEventListener('click', e => { const a = e.target.closest && e.target
 document.addEventListener('change', e => { if (e.target.id === 'cr-spoil') ui.crSpoil = e.target.checked; });
 
 /* ============================================================
-   ⏱ Reading sessions · ✍️ Lines that stay with you · 📚 Up next · 📈 Reading story · 🟢 Reading right now
+   ⏱ Reading sessions · ✍️ Lines you saved · 📚 Up next · 📈 Reading story · 🟢 Reading right now
    Reading time is private (like pages). Lines are private unless you share one.
    ============================================================ */
 const minutesOn = day => (db.log || []).filter(l => l.day === day).reduce((n, l) => n + (l.minutes || 0), 0);
@@ -3741,7 +3741,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 56;   // shown on About; bump with every build
+const BUILD = 57;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -4129,7 +4129,7 @@ function storySheetHTML(d) {
     <div class="chips" style="margin:0 0 .6rem">${[['month', 'This month'], ['year', 'This year']].map(([k, l]) => `<button class="chip ${span === k ? 'on' : ''}" data-act="story-span" data-id="${k}">${l}</button>`).join('')}</div>
     <div class="story-grid">${stat(s.finished.length, s.finished.length === 1 ? 'book finished' : 'books finished')}${stat(s.pages, 'pages')}${stat(s.mins ? fmtMins(s.mins) : '0 min', 'reading time')}${stat(s.days, s.days === 1 ? 'day read' : 'days read')}</div>
     ${s.finished.length ? `<div class="section-label">Finished in ${esc(s.label)}</div><div class="story-covers">${s.finished.map(b => `<button class="cover-btn" data-act="book" data-id="${b.id}" aria-label="${esc(b.title)}">${fcover(b)}</button>`).join('')}</div>` : ''}
-    ${s.lines.length ? `<div class="section-label">Lines that stayed with you</div>${s.lines.map(l => `<blockquote class="line-quote">${esc(l.text)}<small>${esc(l.title)}</small></blockquote>`).join('')}` : ''}
+    ${s.lines.length ? `<div class="section-label">Lines you saved</div>${s.lines.map(l => `<blockquote class="line-quote">${esc(l.text)}<small>${esc(l.title)}</small></blockquote>`).join('')}` : ''}
     ${s.along.length ? `<div class="section-label">Read alongside</div><div class="mgroup" style="margin-top:0">${s.along.map(a => `<div class="mrow static"><span class="mi">👥</span><span class="mt">${esc(a.name)}<small>${esc(a.titles.join(', '))}</small></span></div>`).join('')}</div>` : ''}
     ${!s.finished.length && !s.pages && !s.mins ? `<div class="card empty">Your story for ${esc(s.label)} starts with your next reading session.</div>` : ''}
     <p class="sub" style="text-align:center;margin:.8rem 0 0">🔒 Only you see this, unless you share it.</p>
@@ -4404,7 +4404,7 @@ const rtActions = {
       const blob = await storyImage(span), name = `my-reading-${span}.png`, file = new File([blob], name, { type: 'image/png' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'My reading ' + span }); } catch (e) {} return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
-      toast('Saved the picture to your downloads');
+      toast('Picture saved to your downloads');
     } catch (e) { toast("Couldn't make the picture on this phone"); }
   }
 };
@@ -4547,7 +4547,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           ${subEnd}`;
       } else {
         inner = `${title('Create account')}
-          <div class="banner info"><span class="b-icon">☁️</span><div class="sub" style="color:var(--ink)">Your books are already saved. An account just lets you open them on another phone or laptop.</div></div>
+          <div class="banner info"><span class="b-icon">☁️</span><div class="sub" style="color:var(--ink)">Your books are saved on this phone only. An account backs them up and lets you open them anywhere.</div></div>
           <label class="hb-label" for="acc-email">Email</label><input class="hb-input" id="acc-email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com">
           <label class="hb-label" for="acc-pw">Password <span class="sub">(at least 6 characters)</span></label><input class="hb-input" id="acc-pw" type="password" autocomplete="new-password">
           <button class="btn accent block" style="margin-top:.9rem" data-act="acc-create">Create account</button>
@@ -4650,7 +4650,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Text size</span>${chipRow('size', [['small', 'Small'], ['default', 'Default'], ['large', 'Large'], ['xl', 'Extra large']])}</div>
           <div class="mrow static" style="flex-wrap:wrap"><span class="mt" style="flex:1 0 100%">Density</span><div class="chips" style="margin:0"><button class="chip sm ${!display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="0">Compact</button><button class="chip sm ${display.comfy ? 'on' : ''}" data-act="disp" data-k="comfy" data-id="1">Comfortable</button></div></div>
         </div>
-        <div class="actions"><button class="btn" data-act="disp-reset">Reset display</button></div>
+        <div class="actions"><button class="btn" data-act="disp-reset">Reset to default look</button></div>
         <p class="sub">Applies to this phone only.</p>${subEnd}`;
     } else if (page === 'data') {
       inner = `${title('Data &amp; backup')}
@@ -4674,7 +4674,7 @@ ${settingsRootHTML(false)}        ${close()}`;
           : installStepsHTML() + installGuideImg()}${subEnd}`;
     } else if (page === 'help') {
       inner = `${title('How to use')}
-        ${isInstalled() ? '' : `<div class="mgroup"><button class="mrow" data-act="set-page" data-id="install"><span class="mi">📲</span><span class="mt">Install as app<small>No app store needed</small></span><span class="mc">›</span></button></div>`}
+        ${isInstalled() ? '' : `<div class="mgroup"><button class="mrow" data-act="set-page" data-id="install"><span class="mi">📲</span><span class="mt">Install as app<small>${platform() === 'android' ? 'Get it on Google Play' : platform().startsWith('ios') ? 'Add it to your Home Screen' : 'Open it like an app on this computer'}</small></span><span class="mc">›</span></button></div>`}
         <div class="mgroup">
           ${[['🏠', 'Home', 'Your Today card stacks up the pages you read today. Move your bookmark to update it. Only you see it.'],
              ['⏱', 'Reading sessions', 'Tap Start reading for a calm timer. When you stop, move your bookmark in one tap. Your reading time is only for you.'],
@@ -4795,7 +4795,7 @@ ${settingsRootHTML(false)}        ${close()}`;
     inner = `${title(ui.addFor === 'share' ? 'Which book?' : 'Add a book')}
       ${ui.addFor === 'share' ? '' : ''}
       ${ui.addFor === 'share' ? '' : `<div class="chips" role="radiogroup" aria-label="Format" style="margin:0 0 .5rem">${[['book', '📖 Book'], ['ebook', '📱 eBook'], ['audio', '🎧 Audiobook']].map(([k, l]) => `<button class="chip sm ${(ui.addFmt || 'book') === k ? 'on' : ''}" role="radio" aria-checked="${(ui.addFmt || 'book') === k}" data-act="add-fmt" data-id="${k}">${l}</button>`).join('')}</div>
-      ${ui.addFmt === 'audio' ? '<p class="small" style="margin:-.1rem 0 .5rem">🎧 Tracked in %. Already listening to a book on your shelf? Open it and tap 🎧 Audiobook.</p>' : ''}`}
+      ${ui.addFmt === 'audio' ? '<p class="small" style="margin:-.1rem 0 .5rem">🎧 Tracked by percent. Already listening to a book on your shelf? Open it and tap 🎧 Audiobook.</p>' : ''}`}
       <form data-form="search" role="search"><label class="sr" for="q">Search by title or author</label>
         <input class="hb-input" id="q" type="search" placeholder="🔍 Title or author" value="${esc(ui.search.q)}" autocomplete="off" enterkeyhint="search"></form>
       ${realClubs().length > 1 ? `<div class="row" style="gap:.5rem;align-items:center;margin:.5rem 0 0;flex-wrap:wrap"><label class="small" for="add-vis">👁 Books you add are seen by</label>
@@ -4812,7 +4812,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         <div><label class="hb-label" style="margin-top:0" for="m-title">Title</label><input class="hb-input" id="m-title" maxlength="120" value="${esc(d.title || '')}">
           <label class="hb-label" for="m-author">Author <span class="sub">(optional)</span></label><input class="hb-input" id="m-author" maxlength="80" value="${esc(d.author || '')}"></div>
       </div>
-      ${ui.addFmt === 'audio' && ui.addFor !== 'share' ? '<p class="small" style="margin:.6rem 0 0">🎧 Adding as an audiobook, tracked in %.</p>' : `<label class="hb-label" for="m-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="m-pages" type="number" inputmode="numeric" min="1" value="${esc(d.pages || '')}">`}
+      ${ui.addFmt === 'audio' && ui.addFor !== 'share' ? '<p class="small" style="margin:.6rem 0 0">🎧 Adding as an audiobook, tracked by percent.</p>' : `<label class="hb-label" for="m-pages">Pages <span class="sub">(optional)</span></label><input class="hb-input" id="m-pages" type="number" inputmode="numeric" min="1" value="${esc(d.pages || '')}">`}
       <div class="hb-label">Genre <span class="sub">${genreKeys(d.genre).length ? `(${genreKeys(d.genre).length} of 3 picked)` : '(optional · up to 3)'}</span></div>${genrePickerHTML(genreKeys(d.genre), 'm')}
       <div class="formbtns">${ui.addFor === 'share' ? '<button class="btn" data-act="manual-save" data-status="reading">Reading</button><button class="btn primary" data-act="manual-save" data-status="finished">Finished</button>' : '<button class="btn" data-act="manual-save" data-status="want">Want to read</button><button class="btn primary" data-act="manual-save" data-status="reading">Start reading</button>'}</div>
       <button class="link" style="display:block;margin:.3rem auto 0" data-act="close">Cancel</button>`;
@@ -4827,7 +4827,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       <p class="sub" style="margin-top:0">${esc(b.title)}</p>
       <div class="mgroup" role="radiogroup" aria-label="Who sees this book">${opts.map(([k, ic, l, sm]) => `<button class="mrow" role="radio" aria-checked="${sel === k}" data-act="vis-pick" data-id="${k}"><span class="mi">${ic}</span><span class="mt">${l}<small>${sm}</small></span><span class="mc" aria-hidden="true">${sel === k ? '✓' : ''}</span></button>`).join('')}</div>
       ${sel === 'some' ? `<div class="section-label">Clubs that can see it</div><div class="mgroup" style="margin-top:0">${realClubs().map(g => `<label class="mrow static" style="cursor:pointer"><span class="mt">${esc(g.name)}</span><input type="checkbox" style="width:1.3rem;height:1.3rem" data-vis-club="${g.id}" ${picked.includes(g.id) ? 'checked' : ''} aria-label="${esc(g.name)}"></label>`).join('')}</div>` : ''}
-      <p class="small">Your thoughts on it follow this too.</p>
+      <p class="small">Your thoughts on this book follow the same setting.</p>
       <div class="formbtns"><button class="btn" data-act="vis-back" data-id="${b.id}">Back</button><button class="btn primary" data-act="vis-save" data-id="${b.id}">Save</button></div>`;
   }
   if (ui.sheet === 'book') {
@@ -4844,7 +4844,7 @@ ${settingsRootHTML(false)}        ${close()}`;
       ${b.status === 'want' ? '' : `<div class="mgroup">
         <label class="mrow static"><span class="mt">Track my progress</span><span class="switch"><input type="checkbox" data-track="${b.id}" ${tr ? 'checked' : ''}><span></span></span></label>
         ${tr ? `<div class="mrow static" style="display:block">${progControl(b, 's')}</div>
-          ${isAudio(b) ? '' : `<div class="mrow static"><label class="mt" for="p-total">Total pages<small>Match your copy, or leave blank to track in %</small></label><input class="num" id="p-total" type="number" inputmode="numeric" min="1" value="${b.pages || ''}" data-pages-for="${b.id}"></div>`}` : ''}
+          ${isAudio(b) ? '' : `<div class="mrow static"><label class="mt" for="p-total">Total pages<small>Match your copy, or leave blank to track by percent</small></label><input class="num" id="p-total" type="number" inputmode="numeric" min="1" value="${b.pages || ''}" data-pages-for="${b.id}"></div>`}` : ''}
       </div>`}
       <div class="mgroup"><div class="mrow static" style="display:block"><span class="mt">Genre<small>${genreKeys(b.genre).length ? genreKeys(b.genre).length + ' of 3 picked' : 'Pick up to 3'}</small></span>${b.userId === ME ? genrePickerHTML(genreKeys(b.genre), b.id) : `<div class="meta">${esc(genreText(b.genre) || 'Not set')}</div>`}</div></div>
       ${realClubs().length ? `<div class="mgroup"><button class="mrow" data-act="book-vis" data-id="${b.id}"><span class="mi">${!b.visibleTo ? '👥' : b.visibleTo.length ? '🎯' : '🔒'}</span><span class="mt">Who sees this book<small>${esc(visLabel(b.visibleTo))}</small></span><span class="mc">›</span></button></div>` : ''}
@@ -4857,7 +4857,7 @@ ${settingsRootHTML(false)}        ${close()}`;
             paused: `<button class="btn primary" style="flex:1" data-act="resume" data-id="${b.id}">▶ Resume reading</button>`,
             aside: `<button class="btn primary" style="flex:1" data-act="resume" data-id="${b.id}">▶ Pick it up again</button>`,
             want: `<button class="btn primary" style="flex:1" data-act="start" data-id="${b.id}">${isAudio(b) ? '▶ Start listening' : '▶ Start reading'}</button>`,
-            finished: `<button class="btn accent" style="flex:1" data-act="share-this" data-id="${b.id}">✍️ Share what stayed with you</button>` }[b.status]}
+            finished: `<button class="btn accent" style="flex:1" data-act="share-this" data-id="${b.id}">✍️ Share your thoughts</button>` }[b.status]}
       </div>
       ${b.status === 'reading' || b.status === 'paused' ? `<button class="link" style="display:block;margin:.2rem auto 0" data-act="aside" data-id="${b.id}">📕 Set aside: started, not finishing for now</button>` : ''}
       <div class="formbtns"><button class="btn danger" data-act="remove" data-id="${b.id}">🗑 Remove from shelf</button><button class="btn primary" data-act="close">Done</button></div>`;
@@ -4933,7 +4933,7 @@ ${settingsRootHTML(false)}        ${close()}`;
         : info.failed ? `<p class="sub" style="margin:0">Couldn't load the description. Check your connection.</p><button class="link" style="padding-left:0" data-act="fbook-retry">Try again</button>`
         : '<p class="sub" style="margin:0">No description available for this one.</p>'}
       ${holders.length ? `<div class="section-label">In your clubs</div><div class="mgroup" style="margin-top:0">${holders.map(line).join('')}</div>` : ''}
-      ${thoughts.length ? `<div class="section-label">What stayed with them</div>${thoughts.map(p => { const u = userById(p.userId) || { name: 'Member' }; return `<div class="card"><div class="row">${avatar(u, 'sm')}<b style="font-size:.88rem">${esc(u.name)}</b> ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.4rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`; }).join('')}` : ''}
+      ${thoughts.length ? `<div class="section-label">Thoughts from your clubs</div>${thoughts.map(p => { const u = userById(p.userId) || { name: 'Member' }; return `<div class="card"><div class="row">${avatar(u, 'sm')}<b style="font-size:.88rem">${esc(u.name)}</b> ${postPill(p)}</div>${p.text || p.photo ? postBodyHTML(p, 'margin:.4rem 0 0') : ''}<div class="meta">${timeAgo(p.createdAt)}</div></div>`; }).join('')}` : ''}
       <div class="section-label">More</div>
       <div class="mgroup" style="margin-top:0">
         <a class="mrow" href="https://www.google.com/search?q=${q}%20book" target="_blank" rel="noopener"><span class="mi">🔎</span><span class="mt">More about this book</span><span class="mc">↗</span></a>
@@ -5621,7 +5621,7 @@ const actions = {
   'demo-back'() {
     const before = [...(db.me.hiddenDemos || [])];
     db.me.hiddenDemos = []; applyDemos(); save(); renderSheet(); render();
-    toast('Demo clubs are back on Home', () => { db.me.hiddenDemos = before; applyDemos(); save(); renderSheet(); render(); });
+    toast('Demo clubs are back in Clubs', () => { db.me.hiddenDemos = before; applyDemos(); save(); renderSheet(); render(); });
   },
   export() {
     const mine = { me: db.me, books: myBooks(), posts: db.posts.filter(p => p.userId === ME), log: db.log, exportedAt: new Date().toISOString() };
@@ -5734,7 +5734,7 @@ const actions = {
     const { error } = await sb.from('feedback').insert({ user_id: ME, name: db.me.name || '', email: signedInEmail() || null, message, images: [], page: 'report', device });
     if (error) { toast("Couldn't send: " + error.message); return; }
     try { const r = JSON.parse(localStorage.getItem(reportedKey()) || '[]'); r.push(p.id); localStorage.setItem(reportedKey(), JSON.stringify(r.slice(-200))); } catch (e) {}
-    closeSheet(); toast('Reported. Thanks for flagging it.');
+    closeSheet(); toast('Reported. Thanks for letting us know.');
   },
   async 'club-hide'(pid, el) {
     const cid = el.dataset.club; ui.sheet = null; ui.sheetData = {}; if (!(await clubRun(cid, 'hide', null, pid))) { render(); return; }
