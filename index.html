@@ -449,7 +449,14 @@ a.mrow { text-decoration: none; }
 .ccard .who { display: flex; align-items: center; gap: .35rem; font-size: .8rem; }
 .ccard .who { min-width: 0; max-width: 100%; }
 .ccard .who b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.like-row { display: flex; align-items: center; gap: .6rem; margin-top: .55rem; flex-wrap: wrap; }
+.clamp4 { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.post-more { padding: .15rem 0 .3rem; color: var(--accent-text, var(--accent)) !important; font-weight: 600; }
+.rx-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .3rem; padding: .25rem .7rem; min-height: 2.1rem; box-sizing: border-box; border-radius: var(--radius-pill); border: 1px solid var(--line); background: var(--card); font-size: 1rem; }
+.rx-btn span { font-size: .8rem; font-weight: 600; color: var(--muted); }
+.rx-btn.on { background: var(--accent-soft); border-color: var(--accent); }
+.rx-btn.on span { color: var(--accent-text); }
+.rx-btn.static { cursor: default; }
+.like-row { display: flex; align-items: center; gap: .4rem; margin-top: .55rem; flex-wrap: wrap; }
 .like-btn { all: unset; cursor: pointer; display: inline-flex; align-items: center; gap: .35rem; padding: .3rem .8rem; min-height: 2.2rem; box-sizing: border-box; border-radius: var(--radius-pill); border: 1px solid var(--line); font-size: .85rem; color: var(--ink); }
 .like-btn.on { background: var(--accent-soft); border-color: transparent; color: var(--accent-text); font-weight: 600; }
 .like-who { all: unset; cursor: pointer; font-size: .82rem; color: var(--muted); padding: .4rem 0; }
@@ -1056,34 +1063,47 @@ const dlKey = () => 'sm.dlikes:' + ME;
 const dlGet = () => { try { return JSON.parse(localStorage.getItem(dlKey()) || '{}'); } catch (e) { return {}; } };
 const dlSet = v => { try { localStorage.setItem(dlKey(), JSON.stringify(v)); } catch (e) {} };
 const canLike = p => p.userId !== ME && !p.private && (p.demo || CLOUD);
-function likersOf(p) {
-  let ids = p.demo ? ((dlGet().mine || []).includes(p.id) ? [ME] : []) : (db.likes || []).filter(l => l.p === p.id).map(l => l.u);
-  if (p.userId === ME) { const now = Date.now(); ids = ids.concat(((dlGet().got || {})[p.id] || []).filter(x => x.at <= now).map(x => x.u)); }
-  return [...new Set(ids)].filter(id => id === ME || userById(id));
+/* reactions: one per person. Stored in post_likes.kind; old likes count as ❤️ */
+const RX = [['love', '❤️', 'Love'], ['agree', '👍', 'Agree'], ['funny', '😂', 'Funny'], ['idea', '💡', 'Makes me think']];
+const rxEmoji = k => (RX.find(r => r[0] === k) || RX[0])[1];
+function reactsOf(p) {
+  let L = p.demo ? ((dlGet().mine || []).includes(p.id) ? [{ u: ME, k: (dlGet().kinds || {})[p.id] || 'love' }] : []) : (db.likes || []).filter(l => l.p === p.id).map(l => ({ u: l.u, k: l.k || 'love' }));
+  if (p.userId === ME) { const now = Date.now(); L = L.concat(((dlGet().got || {})[p.id] || []).filter(x => x.at <= now).map(x => ({ u: x.u, k: 'love' }))); }
+  const seen = new Set(); return L.filter(r => (r.u === ME || userById(r.u)) && !seen.has(r.u) && seen.add(r.u));
 }
-const likerName = id => id === ME ? 'You' : (userById(id) || {}).name || 'Someone';
+function likersOf(p) { return reactsOf(p).map(r => r.u); }
+const likerName = id => id === ME ? 'You' : ((userById(id) || {}).name || 'Someone').split(' ')[0];
 function likeRowHTML(p) {
-  const ids = likersOf(p), can = canLike(p), mine = ids.includes(ME);
-  if (!can && !ids.length) return '';
-  const lead = [...(mine ? [ME] : []), ...ids.filter(i => i !== ME)].map(likerName);
-  const who = lead.length === 1 ? lead[0] : lead.length === 2 ? lead.join(' and ') : `${lead[0]}, ${lead[1]} and ${lead.length - 2} more`;
-  return `<div class="like-row">${can ? `<button class="like-btn ${mine ? 'on' : ''}" data-act="like" data-id="${p.id}" aria-pressed="${mine}">${mine ? '❤️' : '🤍'}<span>${mine ? 'Liked' : 'Like'}</span></button>` : ''}
-    ${ids.length && !(mine && ids.length === 1) ? `<button class="like-who" data-act="likes" data-id="${p.id}">${can ? '' : '❤️ '}${esc(who)} liked this</button>` : ''}</div>`;
+  const R = reactsOf(p), can = canLike(p), mine = (R.find(r => r.u === ME) || {}).k;
+  if (!can && !R.length) return '';
+  const chips = RX.map(([k, e, l]) => { const n = R.filter(r => r.k === k).length;
+    if (!can && !n) return '';
+    return can ? `<button class="rx-btn ${mine === k ? 'on' : ''}" data-act="post-react" data-id="${p.id}" data-k="${k}" aria-pressed="${mine === k}" aria-label="${l}${n ? ', ' + n : ''}">${e}${n ? `<span>${n}</span>` : ''}</button>`
+      : `<span class="rx-btn static" aria-label="${l}, ${n}">${e}<span>${n}</span></span>`; }).join('');
+  const who = RX.map(([k, e]) => { const names = [...R.filter(r => r.k === k && r.u === ME), ...R.filter(r => r.k === k && r.u !== ME)].map(r => likerName(r.u));
+    return names.length ? `${e} ${esc(names.slice(0, 2).join(', '))}${names.length > 2 ? ' +' + (names.length - 2) : ''}` : ''; }).filter(Boolean).join(' · ');
+  return `<div class="like-row">${chips}</div>${R.length ? `<button class="like-who" data-act="likes" data-id="${p.id}">${who}</button>` : ''}`;
 }
 function rerenderLikes() { if (ui.sheet) renderSheet(); render(); }
-async function toggleLike(id) {
+async function toggleReact(id, k) {
   const p = db.posts.find(x => x.id === id); if (!p || !canLike(p)) return;
-  if (p.demo) { const d = dlGet(), m = new Set(d.mine || []); m.has(id) ? m.delete(id) : m.add(id); d.mine = [...m]; dlSet(d); rerenderLikes(); return; }
-  const on = (db.likes || []).some(l => l.p === id && l.u === ME);
-  const flip = () => { db.likes = on ? (db.likes || []).filter(l => !(l.p === id && l.u === ME)) : [...(db.likes || []), { p: id, u: ME }]; };
-  flip(); rerenderLikes();
-  const r = on ? await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', ME) : await sb.from('post_likes').insert({ post_id: id, user_id: ME });
-  if (!on && !r.error) ev('like', p.title);
+  if (p.demo) { const d = dlGet(), m = new Set(d.mine || []); d.kinds = d.kinds || {}; if (m.has(id) && d.kinds[id] === k) { m.delete(id); delete d.kinds[id]; } else { m.add(id); d.kinds[id] = k; } d.mine = [...m]; dlSet(d); rerenderLikes(); return; }
+  const prev = (db.likes || []).find(l => l.p === id && l.u === ME), cur = prev ? (prev.k || 'love') : null, next = cur === k ? null : k;
+  const setLocal = kk => { db.likes = (db.likes || []).filter(l => !(l.p === id && l.u === ME)); if (kk) db.likes.push({ p: id, u: ME, k: kk }); };
+  setLocal(next); rerenderLikes();
+  let r = { error: null };
+  if (cur) r = await sb.from('post_likes').delete().eq('post_id', id).eq('user_id', ME);
+  if (!r.error && next) {
+    r = await sb.from('post_likes').insert({ post_id: id, user_id: ME, kind: next });
+    if (r.error && /kind/i.test(r.error.message || '') && next === 'love') r = await sb.from('post_likes').insert({ post_id: id, user_id: ME });
+    if (!r.error) ev('like', p.title);
+  }
   if (r.error && r.error.code !== '23505') {
-    db.likes = on ? [...db.likes, { p: id, u: ME }] : db.likes.filter(l => !(l.p === id && l.u === ME)); rerenderLikes();
-    toast(/relation|schema|exist|function/i.test(r.error.message) ? 'Likes need supabase-update-13.sql first' : "Couldn't save your like. Check your connection.");
+    setLocal(cur); rerenderLikes();
+    toast(/kind/i.test(r.error.message || '') ? 'Reactions need supabase-update-33.sql first' : /relation|schema|exist|function/i.test(r.error.message) ? 'Likes need supabase-update-13.sql first' : "Couldn't save your reaction. Check your connection.");
   } else { try { localStorage.setItem(cacheKey(), JSON.stringify(db)); } catch (e) {} }
 }
+async function toggleLike(id) { return toggleReact(id, 'love'); }
 /* demo characters like a new thought of yours: 2–3 of them, over the next couple of minutes */
 function queueDemoLikes(pid) {
   const pool = (db.users || []).filter(u => u.demo); if (!pool.length) return;
@@ -1780,7 +1800,7 @@ async function pull() {
     sb.from('posts').select('*').in('user_id', userIds).is('deleted_at', null).order('created_at', { ascending: false }).limit(300),
     sb.rpc('am_i_admin'),
     sb.from('reading_log').select('*').eq('user_id', ME).gte('day', since),
-    sb.from('post_likes').select('post_id,user_id').limit(5000),
+    sb.from('post_likes').select('post_id,user_id,kind').limit(5000).then(r => r.error ? sb.from('post_likes').select('post_id,user_id').limit(5000) : r),
     sb.from('club_milestones').select('group_id,n,reached_at').gte('reached_at', new Date(Date.now() - 7 * 86400000).toISOString()),
     sb.rpc('club_read_summary'),
     sb.from('lines').select('*').eq('user_id', ME).order('created_at', { ascending: false }).limit(2000),
@@ -1809,7 +1829,7 @@ async function pull() {
     posts: posts.data.filter(keep).map(rowToPost),
     blocks,
     milestones: msRes && !msRes.error ? msRes.data : (prev && prev.milestones) || [],
-    likes: likesRes && !likesRes.error ? likesRes.data.filter(keep).map(r => ({ p: r.post_id, u: r.user_id })) : (prev && prev.likes) || [],
+    likes: likesRes && !likesRes.error ? likesRes.data.filter(keep).map(r => ({ p: r.post_id, u: r.user_id, k: r.kind || 'love' })) : (prev && prev.likes) || [],
     reads: crRes && !crRes.error && crRes.data && crRes.data.reads ? readsFromSummary(crRes.data) : (prev && prev.reads) || { reads: [], members: [], rsvp: [], suggestions: [] },
     lines: linesRes && !linesRes.error ? linesRes.data.map(r => ({ id: r.id, bookId: r.book_id, title: r.title, author: r.author || '', text: r.text || '', page: r.page, photoPath: r.photo_path || '', sharedPost: r.shared_post || null, createdAt: Date.parse(r.created_at) || Date.now(), cloud: true })) : (prev && prev.lines) || [],
     sessions: sessRes && !sessRes.error ? sessRes.data.map(r => ({ id: r.id, bookId: r.book_id, title: r.title, start: Date.parse(r.started_at), mins: r.minutes, pages: r.pages, cloud: true })).reverse() : (prev && prev.sessions) || []
@@ -2668,7 +2688,12 @@ function spoilWhy(p) {
 function postBodyHTML(p, textStyle = '') {
   const why = spoilWhy(p);
   if (why) return `<button class="cr-spoiler post-spoiler" data-act="unspoil" data-id="${p.id}" style="${textStyle}">🙈 ${esc(why)}. Tap to read</button>`;
-  return `${p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="Photo shared with ${esc(p.title)}">` : ''}${p.text ? (p.kind === 'line' ? `<blockquote class="line-quote">${esc(p.text)}</blockquote>` : `<p class="thought" style="${textStyle}">${esc(p.text)}</p>`) : ''}`;
+  return `${p.photo ? `<img class="photo" src="${esc(p.photo)}" alt="Photo shared with ${esc(p.title)}">` : ''}${p.text ? (p.kind === 'line' ? `<blockquote class="line-quote">${esc(p.text)}</blockquote>` : postTextHTML(p, textStyle)) : ''}`;
+}
+/* long thoughts show 4 lines first, with Show more / Show less */
+function postTextHTML(p, textStyle = '') {
+  const long = p.text.length > 260 || (p.text.match(/\n/g) || []).length >= 4, open = ui.openPosts && ui.openPosts.has(p.id);
+  return `<p class="thought ${long && !open ? 'clamp4' : ''}" style="${textStyle}">${esc(p.text)}</p>${long ? `<button class="link small post-more" data-act="post-more" data-id="${p.id}" aria-expanded="${!!open}">${open ? 'Show less ▴' : 'Show more ▾'}</button>` : ''}`;
 }
 function postCard(p, club) {
   const u = userById(p.userId) || { name: 'Member' }, isMe = p.userId === ME, saved = onMyShelf(p.title);
@@ -3741,7 +3766,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 57;   // shown on About; bump with every build
+const BUILD = 58;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -4959,10 +4984,10 @@ ${settingsRootHTML(false)}        ${close()}`;
       <button class="link" style="display:block;margin:.3rem auto 0" data-act="close">Cancel</button>`;
   }
   if (ui.sheet === 'likes') {
-    const p = db.posts.find(x => x.id === d.id), ids = p ? likersOf(p) : [];
-    inner = `${title('Liked by')}<div class="mgroup" style="margin-top:0">${ids.map(i => { const u = i === ME ? { ...db.me, name: 'You' } : userById(i);
-      return `<div class="mrow static">${avatar(u)}<span class="mt">${esc(u.name)}${u.demo ? '<small>Demo club</small>' : ''}</span></div>`; }).join('')}</div>
-      <p class="small" style="text-align:center">Only people in your clubs can see who liked a thought.</p>`;
+    const p = db.posts.find(x => x.id === d.id), R = p ? reactsOf(p) : [];
+    inner = `${title('Reactions')}<div class="mgroup" style="margin-top:0">${R.map(r => { const u = r.u === ME ? { ...db.me, name: 'You' } : userById(r.u);
+      return `<div class="mrow static">${avatar(u)}<span class="mt">${esc(u.name)}${u.demo ? '<small>Demo club</small>' : ''}</span><span style="font-size:1.3rem">${rxEmoji(r.k)}</span></div>`; }).join('')}</div>
+      <p class="small" style="text-align:center">Only people in your clubs can see who reacted.</p>`;
   }
   if (ui.sheet === 'post-menu') {
     const g = db.groups.find(x => x.id === d.club), p = db.posts.find(x => x.id === d.id);
@@ -5301,7 +5326,7 @@ async function searchBooks(q) {
     const m = new Map();
     lists.forEach((L, si) => L.forEach((x, i) => {
       const k = key(x), hay = norm(x.title + ' ' + x.author), all = words.length && words.every(w => hay.includes(w)), nt = norm(x.title);
-      const sc = 60 - i * 3 + (all ? 40 : 0) + (nt === norm(q) || words.length && nt === words.join(' ') ? 25 : 0) + (x.coverUrl ? 8 : 0) + (x.author ? 4 : 0);
+      const foreign = /[a-z]/i.test(q) && !/[a-z]/i.test(x.title), sc = 60 - i * 3 - (foreign ? 60 : 0) + (all ? 40 : 0) + (nt === norm(q) || words.length && nt === words.join(' ') ? 25 : 0) + (x.coverUrl ? 8 : 0) + (x.author ? 4 : 0);
       const e = m.get(k);
       if (!e) m.set(k, { ...x, score: sc });
       else { e.score = Math.max(e.score, sc) + 20; if (!e.coverUrl && x.coverUrl) e.coverUrl = x.coverUrl; if (!e.pages && x.pages) e.pages = x.pages; if (si === 1 && x.coverUrl) e.coverUrl = x.coverUrl; e.subjects = [...e.subjects, ...x.subjects]; }
@@ -5685,6 +5710,8 @@ const actions = {
   },
   'club-photo-rm'(id) { const g = db.groups.find(x => x.id === id); if (g) setClubPhoto(g, ''); },
   like(id) { toggleLike(id); },
+  'post-react'(id, el) { toggleReact(id, el.dataset.k); },
+  'post-more'(id) { ui.openPosts = ui.openPosts || new Set(); ui.openPosts.has(id) ? ui.openPosts.delete(id) : ui.openPosts.add(id); if (ui.sheet) renderSheet(); render(); },
   likes(id) { openSheet('likes', { id }); },
   'pv-start'(k) { startPreview(k); },
   'open-admin'() { const w = window.open('admin.html', '_blank'); if (!w) location.href = 'admin.html'; },
