@@ -2351,6 +2351,10 @@ function showStampSoon() {
 }
 const wantToast = (title, undo) => toast(pick(CELE.want).replace('{t}', title), undo);
 const myCopy = title => myBooks().find(b => norm(b.title) === norm(title));
+/* same book = same title AND same author (surname), so "Zero Day" by Baldacci isn't "Zero Day" by Russinovich */
+const authorKey = a => (norm(String(a || '').split(',')[0]).split(' ').filter(Boolean).pop() || '');
+const sameAuthor = (a, b) => !authorKey(a) || !authorKey(b) || authorKey(a) === authorKey(b);
+const myCopyOf = (title, author) => myBooks().find(b => norm(b.title) === norm(title) && sameAuthor(b.author, author));
 function takeBack(b) { db.books = db.books.filter(x => x.id !== b.id); save(); render(); recheckStamps(); }
 function saveBtn(title, act, id, label, style) {
   const b = myCopy(title);
@@ -3766,7 +3770,7 @@ function readMilestone() {
 }
 
 /* ---------- a reading session ---------- */
-const BUILD = 58;   // shown on About; bump with every build
+const BUILD = 59;   // shown on About; bump with every build
 const sessKey = () => 'sm.session:' + ME;
 const sessGet = () => { try { return JSON.parse(localStorage.getItem(sessKey()) || 'null'); } catch (e) { return null; } };
 const sessSet = s => { try { s ? localStorage.setItem(sessKey(), JSON.stringify(s)) : localStorage.removeItem(sessKey()); } catch (e) {} sessNotify(s); };
@@ -5236,7 +5240,7 @@ function suggestions() {
   return out.slice(0, 6);
 }
 function resultRow(r, i, src) {
-  const mine = myCopy(r.title), inS = !!mine;
+  const mine = myCopyOf(r.title, r.author), inS = !!mine;
   return `<div class="result">${coverHTML(r, 36, 54)}
     <div class="grow"><div class="item-title clamp2">${esc(r.title)}</div><div class="meta">${esc(r.author || 'Unknown author')}${r.pages ? ' · ' + r.pages + ' pages' : ''}</div></div>
     ${inS ? (mine.status === 'want' && ui.sheetData.added && ui.sheetData.added.includes(mine.id) ? `<div class="row" style="gap:.2rem"><span class="pill ok">✓ Added</span><button class="link" data-act="unsave" data-id="${mine.id}">Undo</button></div>` : (ui.addFor === 'share' ? `<button class="btn primary" data-act="share-pick-existing" data-id="${mine.id}">Pick</button>` : '<span class="pill ok">On shelf</span>')) : `<div class="row" style="gap:.3rem">
@@ -5341,7 +5345,7 @@ async function searchBooks(q) {
 
 /* ---------- data actions ---------- */
 function addBook({ title, author = '', pages = 0, coverUrl = '', photo = '', status = 'want', from = '', genre = '' }) {
-  if (onMyShelf(title)) { toast('Already on your shelf'); return null; }
+  if (myCopyOf(title, author)) { toast('Already on your shelf'); return null; }
   const b = { id: uid(), userId: ME, title: title.trim(), author, pages: +pages || 0, page: 0, percent: 0, track: !!(+pages), status, coverUrl, photo, from, genre, updatedAt: Date.now() };
   const fmt = (ui.sheet === 'add' || ui.sheet === 'manual') && ui.addFor !== 'share' ? ui.addFmt : '';
   if (fmt === 'ebook') b.format = 'ebook';
